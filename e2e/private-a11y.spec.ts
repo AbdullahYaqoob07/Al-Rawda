@@ -1,0 +1,106 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { enterClassroomWithCode, noHorizontalOverflow, signInFamily, signInTeacher } from "./helpers";
+
+const WIDTHS = [320, 390, 768, 1440];
+
+async function checkPages(page: Page, paths: string[], heading = true) {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of paths) {
+      await page.goto(path);
+      if (heading) await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      expect(await noHorizontalOverflow(page), `${path} @ ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+}
+
+async function axe(page: Page, paths: string[]) {
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const res = await new AxeBuilder({ page }).analyze();
+    const bad = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(bad.map((v) => `${path}: ${v.id} (${v.nodes.length})`)).toEqual([]);
+  }
+}
+
+const LEARN = [
+  "/learn",
+  "/learn/arabic",
+  "/learn/quran",
+  "/learn/progress",
+  "/learn/stories",
+  "/learn/stories/today",
+  "/learn/lessons/ar-2",
+  "/learn/practice/pr-ar-2",
+  "/learn/assignments/as-ar-2",
+];
+const TEACH = [
+  "/teach",
+  "/teach/cohorts",
+  "/teach/cohorts/cohort-a",
+  "/teach/enrollments",
+  "/teach/lessons",
+  "/teach/lessons/ar-4",
+  "/teach/lessons/ar-2/activity",
+  "/teach/stories",
+  "/teach/reviews",
+];
+const FAMILY = ["/family", "/family/enroll", "/family/schedule", "/family/settings"];
+
+test("classroom: no overflow at 4 widths, child targets ≥ 48px, RTL Arabic, axe", async ({ page }) => {
+  await enterClassroomWithCode(page, "Amina");
+  await checkPages(page, LEARN);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/learn");
+  const tabs = page.getByRole("navigation", { name: "Classroom tabs" }).getByRole("link");
+  expect(await tabs.count()).toBeGreaterThanOrEqual(4);
+  for (const box of await Promise.all((await tabs.all()).map((t) => t.boundingBox()))) {
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+    expect(box!.width).toBeGreaterThanOrEqual(48);
+  }
+  await page.goto("/learn/practice/pr-ar-2");
+  for (const r of await page.locator("label:has(input[type=radio])").all()) {
+    expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  }
+  const ar = page.locator("[lang=ar]").first();
+  await expect(ar).toHaveAttribute("dir", "rtl");
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await axe(page, LEARN);
+});
+
+test("teacher and family workspaces: no overflow at 4 widths, axe", async ({ page }) => {
+  await signInTeacher(page);
+  await checkPages(page, TEACH);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await axe(page, TEACH);
+
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signInFamily(page);
+  await checkPages(page, FAMILY);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await axe(page, FAMILY);
+});
+
+test("keyboard: classroom skip link and visible focus on first control", async ({ page }) => {
+  await enterClassroomWithCode(page, "Amina");
+  // After in-app navigation focus is moved to the page heading; test a fresh load.
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to main content" });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  const outline = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const cs = getComputedStyle(el);
+    return { inMain: !!el.closest("main"), outline: cs.outlineStyle, shadow: cs.boxShadow };
+  });
+  expect(outline.inMain).toBe(true);
+  expect(outline.outline !== "none" || outline.shadow !== "none").toBe(true);
+});

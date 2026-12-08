@@ -1,0 +1,202 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { toast } from "sonner";
+import { useTeacher } from "@/components/shell/guard";
+import { AccessScreen, EnrollmentStatusBadge, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
+import { backToList } from "@/components/teach/use-url-filters";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/input";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/overlays";
+import { confirmEnrollment, requestCorrection } from "@/lib/actions";
+import { formatDateTime, formatYmd } from "@/lib/dates";
+import { ApiError } from "@/lib/store";
+import { AGE_BANDS } from "@/lib/types";
+import { formatMoney } from "@/lib/utils";
+
+export default function EnrollmentDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { state } = useTeacher();
+  const e = state.enrollments.find((x) => x.id === id && x.status !== "draft");
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [fixOpen, setFixOpen] = React.useState(false);
+  const [reason, setReason] = React.useState("");
+  const [reasonErr, setReasonErr] = React.useState<string | null>(null);
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [success, setSuccess] = React.useState<string | null>(null);
+  const [listHref, setListHref] = React.useState("/teach/enrollments");
+  React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore list filters after hydration
+    setListHref(backToList("/teach/enrollments", "alr:teach-enrollments"));
+  }, []);
+  useDocumentTitle(e ? `Enrollment ${e.reference}` : "Enrollment not found");
+
+  if (!e) {
+    return (
+      <AccessScreen tone="missing" title="Enrollment not found" actions={<LinkButton href="/teach/enrollments">Back to enrollments</LinkButton>}>
+        <p>It may have been removed, or the link is out of date.</p>
+      </AccessScreen>
+    );
+  }
+  const l = state.learners.find((x) => x.id === e.learnerId);
+  const f = state.families.find((x) => x.id === e.familyId);
+  const c = state.cohorts.find((x) => x.id === e.cohortId);
+  const amount = `${formatMoney(e.amountCents, e.currency)} ${e.currency}`;
+
+  async function doConfirm() {
+    setPending(true);
+    setError(null);
+    try {
+      await confirmEnrollment(e!.id);
+      setConfirmOpen(false);
+      setSuccess(`Payment confirmed. ${l?.displayName}’s classroom is open for both tracks, and the family can now create a classroom code.`);
+      toast.success(`${l?.displayName} confirmed`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn’t confirm. Nothing changed. Try again.");
+      setConfirmOpen(false);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function doCorrection(ev: React.FormEvent) {
+    ev.preventDefault();
+    if (reason.trim().length < 10) {
+      setReasonErr("Explain what the family needs to do, in at least 10 characters.");
+      return;
+    }
+    setPending(true);
+    try {
+      await requestCorrection(e!.id, reason);
+      setFixOpen(false);
+      setSuccess("Correction requested. The family sees your note on their enrollment.");
+    } catch (err) {
+      setReasonErr(err instanceof ApiError ? err.message : "Couldn’t send. Try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <Link href={listHref} className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4">
+        ← Back to enrollments
+      </Link>
+      <PageHeading eyebrow={`Enrollment ${e.reference}`} actions={<EnrollmentStatusBadge status={e.status} />}>
+        {l?.displayName}
+      </PageHeading>
+      {success ? <Alert tone="success" role="status">{success}</Alert> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {e.status === "needs_action" && e.issue ? <Alert tone="warning" title="Waiting on the family">{e.issue}</Alert> : null}
+
+      <section aria-labelledby="details-h" className="flex max-w-[760px] flex-col gap-4 rounded-[16px] border border-border bg-card p-5 sm:p-6">
+        <h2 id="details-h" className="font-display text-xl font-semibold">
+          Verify these details
+        </h2>
+        <dl className="grid gap-x-6 gap-y-3 text-[15px] sm:grid-cols-[160px_1fr]">
+          <dt className="text-muted-foreground">Learner</dt>
+          <dd>
+            {l?.displayName} · {AGE_BANDS.find((a) => a.value === l?.ageBand)?.label}
+          </dd>
+          <dt className="text-muted-foreground">Family</dt>
+          <dd className="break-all">
+            {f?.adultName || "—"} · {f?.email}
+          </dd>
+          <dt className="text-muted-foreground">Cohort</dt>
+          <dd>{c?.name}</dd>
+          <dt className="text-muted-foreground">Amount expected</dt>
+          <dd className="font-semibold">{amount}</dd>
+          <dt className="text-muted-foreground">Payment reference</dt>
+          <dd className="font-mono font-semibold">{e.reference}</dd>
+          <dt className="text-muted-foreground">Submitted</dt>
+          <dd>{e.submittedAt ? formatDateTime(e.submittedAt) : "—"}</dd>
+          {e.paymentDeadline ? (
+            <>
+              <dt className="text-muted-foreground">Pay by</dt>
+              <dd>{formatYmd(e.paymentDeadline)}</dd>
+            </>
+          ) : null}
+          {e.accessNote ? (
+            <>
+              <dt className="text-muted-foreground">Family note</dt>
+              <dd>{e.accessNote}</dd>
+            </>
+          ) : null}
+        </dl>
+        {e.status === "pending" || e.status === "needs_action" ? (
+          <div className="flex flex-wrap gap-3 border-t border-border pt-4">
+            <Button onClick={() => setConfirmOpen(true)}>Confirm payment</Button>
+            {e.status === "pending" ? (
+              <Button variant="secondary" onClick={() => setFixOpen(true)}>
+                Request correction
+              </Button>
+            ) : null}
+          </div>
+        ) : e.status === "confirmed" ? (
+          <p className="border-t border-border pt-4 text-[15px]">Confirmed {e.confirmedAt ? formatDateTime(e.confirmedAt) : ""}. Both tracks are open.</p>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="hist-h" className="flex flex-col gap-2">
+        <h2 id="hist-h" className="font-display text-xl font-semibold">
+          History
+        </h2>
+        <ol className="flex flex-col gap-2 border-s-2 border-border ps-4 text-[15px]">
+          {e.history.map((h) => (
+            <li key={h.at + h.label}>
+              <span className="font-medium">{h.label}</span> <span className="text-muted-foreground">· {formatDateTime(h.at)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={`Confirm payment for ${l?.displayName}?`}
+        description={`${amount} for ${c?.name}, reference ${e.reference}. This opens Arabic and Qur’an for ${l?.displayName} and lets the family create a classroom code.`}
+        confirmLabel="Confirm payment"
+        cancelLabel="Go back"
+        pending={pending}
+        pendingLabel="Confirming…"
+        onConfirm={doConfirm}
+      />
+      <Dialog open={fixOpen} onOpenChange={setFixOpen}>
+        <DialogContent title="Request a correction" description={`The family of ${l?.displayName} will see this note on their enrollment status.`}>
+          <form onSubmit={doCorrection} noValidate className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel htmlFor="reason" required>
+                What needs to change?
+              </FieldLabel>
+              <Textarea
+                id="reason"
+                value={reason}
+                onChange={(ev) => {
+                  setReason(ev.target.value);
+                  if (reasonErr) setReasonErr(null);
+                }}
+                aria-invalid={reasonErr ? true : undefined}
+                aria-describedby={reasonErr ? "reason-err" : undefined}
+                placeholder="For example: the transfer was $90, please send the remaining $6 with the same reference."
+              />
+              <FieldError id="reason-err">{reasonErr}</FieldError>
+            </Field>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" onClick={() => setFixOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" pending={pending} pendingLabel="Sending…">
+                Send to family
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

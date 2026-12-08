@@ -1,0 +1,36 @@
+"use client";
+
+import { CalendarDays, Home, UserRound } from "lucide-react";
+import { AreaGuard, useFamily } from "@/components/shell/guard";
+import { WorkspaceShell } from "@/components/shell/workspace-shell";
+
+function FamilyShell({ children }: { children: React.ReactNode }) {
+  const { family } = useFamily();
+  return (
+    <WorkspaceShell
+      areaName="Family"
+      homeHref="/family"
+      nav={[
+        { href: "/family", label: "Overview", Icon: Home, match: (p) => p === "/family" || p.startsWith("/family/enroll") },
+        { href: "/family/schedule", label: "Schedule", Icon: CalendarDays },
+        { href: "/family/settings", label: "Account", Icon: UserRound },
+      ]}
+      user={
+        <span className="flex flex-col">
+          <span className="font-semibold">{family.adultName || "Parent or guardian"}</span>
+          <span className="break-all text-muted-foreground">{family.email}</span>
+        </span>
+      }
+    >
+      {children}
+    </WorkspaceShell>
+  );
+}
+
+export default function FamilyLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <AreaGuard area="family">
+      <FamilyShell>{children}</FamilyShell>
+    </AreaGuard>
+  );
+}

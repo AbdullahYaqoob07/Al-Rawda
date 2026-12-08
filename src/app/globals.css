@@ -1,0 +1,290 @@
+@import "tailwindcss";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/noto-sans";
+@import "@fontsource-variable/noto-naskh-arabic";
+
+/* ------------------------------------------------------------------
+   Al Rawda design tokens (spec 02). Semantic shadcn/ui variables first,
+   brand extras after. Every surface in all four areas reads these.
+------------------------------------------------------------------- */
+:root {
+  --background: #f2ebde; /* parchment */
+  --foreground: #492310; /* coffee */
+  --card: #fff9ef; /* cream */
+  --card-foreground: #492310;
+  --popover: #fff9ef;
+  --popover-foreground: #492310;
+  --primary: #002f1c; /* pine */
+  --primary-foreground: #ffffff;
+  --primary-hover: #0d4229;
+  --secondary: #fff9ef;
+  --secondary-foreground: #492310;
+  --muted: #ebe2d3;
+  --muted-foreground: #655346;
+  --accent: #e5ebe1;
+  --accent-foreground: #002f1c;
+  --destructive: #892d2b;
+  --destructive-foreground: #ffffff;
+  --border: #d7c8b5;
+  --input: #c9b8a3;
+  --ring: #325c44;
+  --russet: #8a4526;
+  --syrup: #ecd9bf;
+  --syrup-strong: #e2c7a2;
+  --warning-bg: #f7e6c8;
+  --warning-fg: #6b3d0f;
+  --radius: 14px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+  --dur-3: 180ms;
+  --dur-4: 220ms;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-russet: var(--russet);
+  --color-syrup: var(--syrup);
+  --color-syrup-strong: var(--syrup-strong);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-fg: var(--warning-fg);
+
+  --font-display: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+  --font-sans: "Noto Sans Variable", "Noto Sans", system-ui, sans-serif;
+  --font-arabic: "Noto Naskh Arabic Variable", "Noto Naskh Arabic", "Geeza Pro", "Times New Roman", serif;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+
+  --ease-brand: var(--ease-out);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  /* Grid items may shrink below their content width (prevents truncated text widening a column). */
+  .grid > * {
+    min-width: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  [lang="ar"] {
+    font-family: var(--font-arabic);
+  }
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+  ::selection {
+    background: #cfe0d2;
+    color: #002f1c;
+  }
+}
+
+@layer components {
+  .arabic-learning {
+    font-family: var(--font-arabic);
+    font-size: 26px;
+    line-height: 42px;
+  }
+  .container-marketing {
+    width: 100%;
+    max-width: 1344px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+  @media (min-width: 640px) {
+    .container-marketing {
+      padding-inline: 24px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .container-marketing {
+      padding-inline: 52px;
+    }
+  }
+  .skip-link {
+    position: absolute;
+    left: 12px;
+    top: -100px;
+    z-index: 100;
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .skip-link:focus {
+    top: 12px;
+  }
+  .fade-in {
+    animation: fade-in var(--dur-3) var(--ease-out) both;
+  }
+  .rise-in {
+    animation: rise-in var(--dur-3) var(--ease-out) both;
+  }
+  .check-reveal {
+    animation: check-reveal var(--dur-2) var(--ease-out) both;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes check-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Radix overlay motion (Sheet 220ms, Dialog 160ms). */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sheet-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes sheet-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+.anim-overlay[data-state="open"] {
+  animation: overlay-in var(--dur-4) var(--ease-out);
+}
+.anim-sheet-right[data-state="open"] {
+  animation: sheet-in-right var(--dur-4) var(--ease-out);
+}
+.anim-sheet-left[data-state="open"] {
+  animation: sheet-in-left var(--dur-4) var(--ease-out);
+}
+.anim-dialog[data-state="open"] {
+  animation: dialog-in var(--dur-2) var(--ease-out);
+}
+.anim-accordion[data-state="open"] {
+  animation: accordion-down var(--dur-3) var(--ease-out);
+}
+.anim-accordion[data-state="closed"] {
+  animation: accordion-up var(--dur-3) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .anim-dialog[data-state="open"] {
+    animation: overlay-in 1ms;
+  }
+}

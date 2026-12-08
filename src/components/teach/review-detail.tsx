@@ -1,0 +1,146 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { CheckCircle2 } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox, Textarea } from "@/components/ui/input";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { ArabicAware } from "@/components/learn/lesson-view";
+import { sendFeedback } from "@/lib/actions";
+import { formatDateTime } from "@/lib/dates";
+import { ApiError } from "@/lib/store";
+import type { AppState, Attempt } from "@/lib/types";
+
+const schema = z.object({
+  nextStep: z
+    .string()
+    .trim()
+    .min(15, "Write one concrete next step the learner can practise (at least 15 characters).")
+    .max(400, "Keep feedback to one short next step (400 characters or fewer)."),
+  revisionAllowed: z.boolean(),
+});
+type Values = z.infer<typeof schema>;
+
+export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel = 2 }: { state: AppState; attempt: Attempt; reviewer: string; nextHref?: string; headingLevel?: 1 | 2 }) {
+  const learner = state.learners.find((l) => l.id === attempt.learnerId);
+  const asg = state.assignments.find((a) => a.id === attempt.assignmentId);
+  const history = state.attempts.filter((a) => a.learnerId === attempt.learnerId && a.assignmentId === attempt.assignmentId && a.id !== attempt.id);
+  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [sentNow, setSentNow] = React.useState(false);
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { nextStep: "", revisionAllowed: true }, mode: "onTouched" });
+  const { errors, isSubmitting } = form.formState;
+  const H = `h${headingLevel}` as "h2";
+  const statusRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (sentNow) statusRef.current?.focus();
+  }, [sentNow]);
+
+  async function onSubmit(v: Values) {
+    setServerError(null);
+    try {
+      await sendFeedback(attempt.id, v.nextStep, v.revisionAllowed, reviewer);
+      setSentNow(true);
+    } catch (e) {
+      setServerError(e instanceof ApiError ? e.message : "Feedback wasn’t sent. Your text is still here. Try again.");
+    }
+  }
+
+  return (
+    <article className="flex min-w-0 flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">
+          {asg?.track === "arabic" ? "Arabic" : "Qur’an"} · Attempt {attempt.number}
+        </p>
+        <H tabIndex={-1} className="font-display text-[26px] font-semibold leading-tight">
+          {learner?.displayName}: <ArabicAware text={asg?.title ?? ""} />
+        </H>
+        <p className="text-[15px] text-muted-foreground">Sent {formatDateTime(attempt.submittedAt)}</p>
+      </header>
+      <details className="rounded-[14px] border border-border bg-card px-4">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">Assignment instructions</summary>
+        <p className="pb-4 text-[15px]">
+          <ArabicAware text={asg?.instructions ?? ""} />
+        </p>
+      </details>
+      <section aria-label="Learner’s response" className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
+        <p className="text-sm font-semibold text-muted-foreground">Response</p>
+        {attempt.text ? (
+          <p dir="auto" className="whitespace-pre-wrap font-arabic text-[20px] leading-9">
+            {attempt.text}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">No written response.</p>
+        )}
+        {attempt.recording ? (
+          <p className="text-[15px]">
+            {attempt.recording.source === "in_class"
+              ? "Will read in class."
+              : `Recording: ${attempt.recording.name}${attempt.recording.sizeKb ? ` (${attempt.recording.sizeKb} KB)` : ""}. Audio isn’t stored in this prototype, so review the reading in class.`}
+          </p>
+        ) : null}
+      </section>
+      {history.length ? (
+        <section aria-label="Earlier attempts" className="flex flex-col gap-2">
+          <p className="text-sm font-semibold text-muted-foreground">Earlier attempts</p>
+          {history.map((h) => (
+            <div key={h.id} className="rounded-[12px] border border-border p-3 text-[15px]">
+              Attempt {h.number}: {h.feedback ? `“${h.feedback.nextStep}”` : "not reviewed"}
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {attempt.status === "reviewed" ? (
+        <div ref={statusRef} tabIndex={-1} role="status" className="flex flex-col gap-2 rounded-[14px] border border-[#b9cdb9] bg-accent p-4 text-primary">
+          <p className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="size-5" aria-hidden="true" /> Feedback sent{sentNow ? "" : ` by ${attempt.feedback?.reviewer}`}. {learner?.displayName} can see it in the classroom.
+          </p>
+          <p className="text-foreground">“{attempt.feedback?.nextStep}”</p>
+          <p className="text-sm text-foreground">
+            {attempt.feedback?.revisionAllowed ? "A new attempt is allowed." : "No new attempt requested."} · {attempt.feedback ? formatDateTime(attempt.feedback.reviewedAt) : ""}
+          </p>
+          {nextHref ? (
+            <Link href={nextHref} className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4">
+              Next submission →
+            </Link>
+          ) : null}
+        </div>
+      ) : (
+        <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-4">
+          {serverError ? <Alert tone="error">{serverError}</Alert> : null}
+          <Field>
+            <FieldLabel htmlFor={`fb-${attempt.id}`} required>
+              One next step
+            </FieldLabel>
+            <Textarea
+              id={`fb-${attempt.id}`}
+              rows={4}
+              dir="auto"
+              aria-invalid={errors.nextStep ? true : undefined}
+              aria-describedby={`fb-${attempt.id}-desc${errors.nextStep ? ` fb-${attempt.id}-err` : ""}`}
+              {...form.register("nextStep")}
+            />
+            <FieldDescription id={`fb-${attempt.id}-desc`}>
+              Be concrete and kind, for example: “Listen to the example again, then try the first sound.” No scores.
+            </FieldDescription>
+            <FieldError id={`fb-${attempt.id}-err`}>{errors.nextStep?.message}</FieldError>
+          </Field>
+          <label className="flex items-start gap-3">
+            <Checkbox {...form.register("revisionAllowed")} />
+            <span>Allow a new attempt after this feedback</span>
+          </label>
+          <Button type="submit" className="self-start" pending={isSubmitting} pendingLabel="Sending feedback…">
+            Send feedback
+          </Button>
+          <Badge tone="outline" className="self-start">Not sent yet</Badge>
+        </form>
+      )}
+    </article>
+  );
+}

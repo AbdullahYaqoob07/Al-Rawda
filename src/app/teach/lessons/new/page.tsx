@@ -1,0 +1,41 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { useTeacher } from "@/components/shell/guard";
+import { PageHeading, useDocumentTitle } from "@/components/shared/states";
+import { LessonEditor } from "@/components/teach/lesson-editor";
+import { newId } from "@/lib/actions";
+import { addDays, cohortToday } from "@/lib/dates";
+import type { Lesson } from "@/lib/types";
+
+export default function NewLessonPage() {
+  useDocumentTitle("New lesson");
+  const { state } = useTeacher();
+  const router = useRouter();
+  const [draft] = React.useState<Lesson>(() => ({
+    id: newId("ls"),
+    track: "arabic",
+    cohortId: state.cohorts[0].id,
+    week: 3,
+    title: "",
+    objective: "",
+    date: addDays(cohortToday(), 7),
+    time: "16:30",
+    durationMin: 45,
+    meetingUrl: "https://meet.example.org/al-rawda-a",
+    status: "draft",
+    session: "scheduled",
+    recap: "",
+    materials: [],
+    activity: "",
+    replay: "none",
+    updatedAt: "",
+  }));
+  return (
+    <>
+      <PageHeading eyebrow="Lessons">New lesson</PageHeading>
+      <LessonEditor state={state} lesson={draft} isNew onCreated={(id) => router.replace(`/teach/lessons/${id}`)} />
+    </>
+  );
+}
