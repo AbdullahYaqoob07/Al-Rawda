@@ -36,7 +36,7 @@ test("pending enrollment → teacher confirms → classroom code unlocks both tr
 
   // Parent issues code; Idris enters with it and both tracks are open
   await enterClassroomWithCode(page, "Idris");
-  await expect(page.getByRole("heading", { name: "Your tracks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your subjects" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Arabic", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Qur’an", exact: true }).first()).toBeVisible();
   await page.reload();

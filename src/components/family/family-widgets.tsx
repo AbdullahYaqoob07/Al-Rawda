@@ -1,6 +1,5 @@
 "use client";
 
-import { ExampleNotice, ExampleTag } from "@/components/shared/example";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,6 +11,7 @@ import { ConfirmDialog } from "@/components/ui/overlays";
 import { ProgressBar } from "@/components/ui/misc";
 import { focusNextHeading } from "@/components/shared/states";
 import { CODE_TTL_MIN, enterClassroomAsFamily, formatCode, issueClassroomCode } from "@/lib/actions";
+import { PILOT } from "@/content/pilot";
 import { formatDateTime } from "@/lib/dates";
 import { feedbackReady, progressOf, quranReviews, vocabCounts } from "@/lib/selectors";
 import { ApiError, simulateRead } from "@/lib/store";
@@ -184,12 +184,12 @@ export function WeeklySummary({ state, learner }: { state: AppState; learner: Le
             <div className="flex flex-col gap-3 rounded-[12px] border border-border p-4">
               <p className="text-sm font-semibold uppercase tracking-wider text-russet">Arabic</p>
               <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-[15px]">
-                <dt>Words practised</dt>
+                <dt>Words practiced</dt>
                 <dd className="font-semibold">{v.practised}</dd>
                 <dt>Recalled without help</dt>
                 <dd className="font-semibold">{v.independent}</dd>
               </dl>
-              <ProgressBar value={v.independent} max={Math.max(v.practised, 1)} label="Words recalled without help, out of words practised" />
+              <ProgressBar value={v.independent} max={Math.max(v.practised, 1)} label="Words recalled without help, out of words practiced" />
             </div>
             <div className="flex flex-col gap-3 rounded-[12px] border border-border p-4">
               <p className="text-sm font-semibold uppercase tracking-wider text-russet">Qur’an</p>
@@ -243,16 +243,15 @@ export function PaymentInstructions({ reference, amount, deadline }: { reference
       <h3 className="font-sans text-[16px] font-semibold">Payment instructions</h3>
       <dl className="grid grid-cols-[minmax(110px,auto)_1fr] gap-x-4 gap-y-2 text-[15px]">
         <dt className="text-muted-foreground">Amount</dt>
-        <dd className="font-semibold">
-          {amount}
-          <ExampleTag />
-        </dd>
+        <dd className="font-semibold">{amount}</dd>
         <dt className="text-muted-foreground">Method</dt>
         <dd>Bank transfer</dd>
         <dt className="text-muted-foreground">Account name</dt>
-        <dd>Al Rawda Learning (example)</dd>
+        <dd>{PILOT.bank.accountName}</dd>
         <dt className="text-muted-foreground">Account no.</dt>
-        <dd>00-0000-0000 (example)</dd>
+        <dd className="font-mono">{PILOT.bank.accountNumber}</dd>
+        <dt className="text-muted-foreground">Routing no.</dt>
+        <dd className="font-mono">{PILOT.bank.routingNumber}</dd>
         <dt className="text-muted-foreground">Reference</dt>
         <dd className="flex flex-wrap items-center gap-2">
           <span className="font-mono font-semibold">{reference}</span>
@@ -263,10 +262,7 @@ export function PaymentInstructions({ reference, amount, deadline }: { reference
         {deadline ? (
           <>
             <dt className="text-muted-foreground">Pay by</dt>
-            <dd>
-              {deadline}
-              <ExampleTag />
-            </dd>
+            <dd>{deadline}</dd>
           </>
         ) : null}
       </dl>
@@ -274,13 +270,12 @@ export function PaymentInstructions({ reference, amount, deadline }: { reference
         {copied ? "Reference copied." : ""}
       </p>
       <p className="text-sm text-muted-foreground">
-        Include the reference so the instructor can match your transfer. Confirmation usually takes up to three days.{" "}
-        <Link href="/how-it-works" className="underline">How payment works</Link>
+        Include the reference so the instructor can match your transfer. Confirmation usually takes up to three days. Questions,
+        or a screenshot of your transfer?{" "}
+        <Link href="/family/messages" className="font-medium underline">
+          Message the teacher
+        </Link>
       </p>
-      <ExampleNotice>
-        <strong>Demo only.</strong> The amount, account details and dates are examples. Don’t send money; nothing here is a
-        real invoice.
-      </ExampleNotice>
     </div>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
-import { ExampleTag } from "@/components/shared/example";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CheckCircle2, Clock, LogOut, XCircle } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useFamily } from "@/components/shell/guard";
 import { PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { copyText } from "@/components/family/family-widgets";
@@ -17,7 +16,7 @@ import { signOut, updateAdultName, updateLearnerProfile } from "@/lib/actions";
 import { formatDateTime } from "@/lib/dates";
 import { ApiError } from "@/lib/store";
 import { AGE_BANDS, type Learner } from "@/lib/types";
-import { formatMoney } from "@/lib/utils";
+import { cn, formatMoney } from "@/lib/utils";
 
 const profileSchema = z.object({
   displayName: z.string().trim().min(2, "Use at least 2 letters.").max(30, "Use 30 characters or fewer."),
@@ -87,7 +86,7 @@ export default function FamilySettingsPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Family" description="Profiles, payment history and sign-out. Nothing on this page appears in the classroom.">
+      <PageHeading description="Profiles, payment history and sign-out. Nothing on this page appears in the classroom.">
         Account
       </PageHeading>
 
@@ -109,14 +108,12 @@ export default function FamilySettingsPage() {
             {visible.map((e) => {
               const l = state.learners.find((x) => x.id === e.learnerId);
               const c = state.cohorts.find((x) => x.id === e.cohortId);
-              const Icon = e.status === "confirmed" ? CheckCircle2 : e.status === "pending" ? Clock : XCircle;
               const label = e.status === "confirmed" ? "Confirmed" : e.status === "pending" ? "Pending" : e.status === "needs_action" ? "Needs action" : "Cancelled";
               return (
                 <li key={e.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-semibold">
                       {l?.displayName} · {formatMoney(e.amountCents, e.currency)} {e.currency}
-                      <ExampleTag />
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {c?.name}
@@ -124,8 +121,13 @@ export default function FamilySettingsPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold">
-                      <Icon className="size-4" aria-hidden="true" /> {label}
+                    <span
+                      className={cn(
+                        "text-[14px] font-semibold",
+                        e.status === "confirmed" ? "text-primary" : e.status === "pending" ? "text-warning-fg" : e.status === "needs_action" ? "text-destructive" : "text-muted-foreground",
+                      )}
+                    >
+                      {label}
                     </span>
                     <Button size="sm" variant="ghost" onClick={() => copyText(e.reference, "Reference")}>
                       Copy reference <span className="font-mono">{e.reference}</span>

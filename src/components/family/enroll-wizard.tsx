@@ -1,6 +1,5 @@
 "use client";
 
-import { ExampleNotice, ExampleTag } from "@/components/shared/example";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -83,7 +82,6 @@ function FeeSummary({ state, enrollment, compact }: { state: AppState; enrollmen
         <span>Pilot fee · both tracks</span>
         <strong>
           {formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency}
-          <ExampleTag />
         </strong>
       </div>
     );
@@ -106,7 +104,6 @@ function FeeSummary({ state, enrollment, compact }: { state: AppState; enrollmen
           <span>Total</span>
           <strong className="text-lg">{formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency}</strong>
         </div>
-        <ExampleNotice />
       </div>
     </aside>
   );
@@ -123,7 +120,7 @@ export function EnrollWizard({ state, family, enrollment, step }: { state: AppSt
       <div className="flex min-w-0 flex-col gap-6">
         <Stepper step={step} enrollment={enrollment} />
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">Enroll in the pilot</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">Enrollment</p>
           <h1 ref={headingRef} tabIndex={-1} className="font-display text-[32px] font-semibold leading-[38px] lg:text-[40px] lg:leading-[48px]">
             Step {step} of 3: {STEPS[step - 1]}
           </h1>
@@ -330,7 +327,6 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
                 <span className="font-semibold">{c.name}</span>
                 <span className="text-[15px]">
                   {c.schedule}
-                  <ExampleTag />
                 </span>
                 <span className="text-[15px] text-muted-foreground">
                   {formatYmd(c.startDate, { month: "short", day: "numeric" })} – {formatYmd(c.endDate, { month: "short", day: "numeric", year: "numeric" })} · {c.accessPeriod}
@@ -344,11 +340,9 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
         })}
       </fieldset>
       <FieldError id="cohort-err">{errors.cohortId?.message}</FieldError>
-      <ExampleNotice className="lg:hidden" />
       <div className="rounded-[14px] border border-border bg-background/60 p-4 text-[15px]">
         <p>
-          <strong>One fee for both tracks:</strong> {formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency}
-          <ExampleTag /> for {PILOT.weeks} weeks of Arabic and Qur’an.
+          <strong>One fee for both tracks:</strong> {formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency} for {PILOT.weeks} weeks of Arabic and Qur’an.
         </p>
         <p className="mt-1 text-muted-foreground">Payment: {PILOT.paymentMethod}. You’ll see transfer details after submitting.</p>
       </div>
@@ -417,7 +411,6 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
         <p>{cohort?.name}</p>
         <p className="text-muted-foreground">
           {cohort?.schedule} · {PILOT.timezoneLabel}
-          <ExampleTag />
         </p>
         <p className="text-muted-foreground">{cohort?.accessPeriod}</p>
       </section>
@@ -442,10 +435,8 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
           <span>Total due · Arabic and Qur’an</span>
           <strong>
             {total}
-            <ExampleTag />
           </strong>
         </div>
-        <ExampleNotice className="lg:hidden" />
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button type="button" variant="secondary" size="lg" onClick={() => router.push(`/family/enroll/${enrollment.id}?step=2`)}>
             Back

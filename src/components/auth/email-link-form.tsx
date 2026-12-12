@@ -110,7 +110,7 @@ export function EmailLinkForm({
           </Button>
         </div>
         <DemoNote>
-          <p>No email is sent in this prototype. Open the link the email would contain:</p>
+          <p>Demo accounts don’t receive email. Open the sign-in link here:</p>
           <Button className="mt-2" onClick={() => router.push(verifyHref)}>
             Open sign-in link (demo)
           </Button>

@@ -1,10 +1,8 @@
 "use client";
 
-import { ExampleTag } from "@/components/shared/example";
 import * as React from "react";
 import { RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EnrollmentStatusBadge, LinkButton, PageHeading } from "@/components/shared/states";
 import { EnterClassroomButton, PaymentInstructions } from "@/components/family/family-widgets";
@@ -70,8 +68,8 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
               {enrollment.issue}
             </Alert>
             <p className="text-[15px]">
-              To resolve it, check the transfer details below, then reply to the instructor’s email with the transfer date and reference.
-              The status updates here when it’s sorted.
+              To resolve it, check the transfer details below, then message the teacher with the transfer date and reference. You can
+              attach a screenshot of the transfer. The status updates here when it’s sorted.
             </p>
             <PaymentInstructions reference={enrollment.reference} amount={amount} />
           </>
@@ -83,14 +81,9 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
               Payment confirmed {enrollment.confirmedAt ? formatDateTime(enrollment.confirmedAt) : ""}. Arabic and Qur’an are both open for{" "}
               {learner.displayName}.
             </Alert>
-            <div className="flex flex-wrap gap-2">
-              <Badge tone="positive">Arabic · open</Badge>
-              <Badge tone="positive">Qur’an · open</Badge>
-            </div>
             {upcoming ? (
               <p className="text-[15px]">
                 <strong>Next class:</strong> {upcoming.title} — {formatSession(upcoming.date, upcoming.time)}
-                <ExampleTag />
               </p>
             ) : null}
             <div className="flex flex-wrap gap-3">
@@ -104,6 +97,12 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
         ) : null}
 
         {enrollment.status === "cancelled" ? <Alert tone="info">This enrollment was cancelled.</Alert> : null}
+
+        {enrollment.status === "pending" || enrollment.status === "needs_action" ? (
+          <LinkButton href={`/family/messages?enrollment=${enrollment.id}`} className="self-start">
+            Message the teacher
+          </LinkButton>
+        ) : null}
 
         {enrollment.status !== "confirmed" ? (
           <div className="flex flex-col gap-2">

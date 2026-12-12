@@ -1,12 +1,14 @@
 "use client";
 
-import { ExampleTag } from "@/components/shared/example";
 import * as React from "react";
 import Link from "next/link";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarClock, GraduationCap, Plus } from "lucide-react";
 import { useFamily } from "@/components/shell/guard";
 import { EmptyState, EnrollmentStatusBadge, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { ClassroomCodePanel, EnterClassroomButton, WeeklySummary } from "@/components/family/family-widgets";
+import { GradeBadge, formatPct } from "@/components/grades/grade-ui";
+import { reportsFor, standing } from "@/lib/grades";
+import type { AppState } from "@/lib/types";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { cohortToday, formatSession, formatYmd } from "@/lib/dates";
@@ -32,7 +34,7 @@ export default function FamilyOverviewPage() {
   if (learners.length === 0) {
     return (
       <>
-        <PageHeading eyebrow="Family" description="Add a learner to start an enrollment. One enrollment covers both Arabic and Qur’an.">
+        <PageHeading description="Add a learner to start an enrollment. One enrollment covers both Arabic and Qur’an.">
           Welcome
         </PageHeading>
         {drafts[0] ? (
@@ -64,8 +66,7 @@ export default function FamilyOverviewPage() {
   return (
     <>
       <PageHeading
-        eyebrow="Family"
-        description="Enrollment status and the next decision for each learner come first. Payment and settings stay here, outside the classroom."
+        description="Enrollment, payments, classroom access and progress reports for your children."
         actions={
           <LinkButton href="/family/enroll" variant="secondary">
             <Plus aria-hidden="true" /> Enroll another learner
@@ -125,15 +126,13 @@ export default function FamilyOverviewPage() {
                   <dt className="text-muted-foreground">Group</dt>
                   <dd>{cohort?.name ?? "Not chosen yet"}</dd>
                   <dt className="text-muted-foreground">Tracks</dt>
-                  <dd className="flex flex-wrap gap-1.5">
-                    <Badge tone={enr.status === "confirmed" ? "positive" : "neutral"}>Arabic</Badge>
-                    <Badge tone={enr.status === "confirmed" ? "positive" : "neutral"}>Qur’an</Badge>
-                    {enr.status !== "confirmed" ? <span className="text-sm text-muted-foreground">open when confirmed</span> : null}
+                  <dd>
+                    Arabic and Qur’an
+                    <span className="text-muted-foreground">{enr.status === "confirmed" ? ", both open" : ", open once payment is confirmed"}</span>
                   </dd>
                   <dt className="text-muted-foreground">Fee</dt>
                   <dd>
                     {formatMoney(enr.amountCents, enr.currency)} {enr.currency}
-                    <ExampleTag />
                   </dd>
                   <dt className="text-muted-foreground">Reference</dt>
                   <dd className="font-mono">{enr.reference}</dd>
@@ -193,7 +192,9 @@ export default function FamilyOverviewPage() {
               <Link href="/family/schedule" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
                 Full schedule
               </Link>
+              <p className="text-[14px] text-muted-foreground">Classes run on Google Meet. Your child joins from the classroom with the Join class button.</p>
             </section>
+            {enr?.status === "confirmed" ? <FamilyGradesCard state={state} learnerId={learner.id} name={learner.displayName} /> : null}
             {enr?.status === "confirmed" ? <WeeklySummary key={learner.id} state={state} learner={learner} /> : null}
           </div>
         </div>
@@ -229,5 +230,41 @@ export default function FamilyOverviewPage() {
         </ul>
       </section>
     </>
+  );
+}
+
+function FamilyGradesCard({ state, learnerId, name }: { state: AppState; learnerId: string; name: string }) {
+  const st = standing(state, learnerId);
+  const latest = reportsFor(state, learnerId)[0];
+  return (
+    <section aria-labelledby="fg-h" className="lift flex flex-col gap-3 rounded-[16px] border border-border bg-card p-5 sm:p-6">
+      <div className="flex items-center gap-2">
+        <GraduationCap className="size-5 text-russet" aria-hidden="true" />
+        <h2 id="fg-h" className="font-display text-xl font-semibold">
+          Grades
+        </h2>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        {(
+          [
+            ["Arabic", st.arabic.pct],
+            ["Qur’an", st.quran.pct],
+            ["Overall", st.overall],
+          ] as const
+        ).map(([label, v]) => (
+          <div key={label} className="flex flex-col gap-1.5 rounded-[12px] bg-background/60 p-3">
+            <span className="text-[13px] text-muted-foreground">{label}</span>
+            <span className="font-display text-[22px] font-semibold leading-none tabular-nums">{formatPct(v)}</span>
+            <GradeBadge pct={v} size="sm" showLabel={false} />
+          </div>
+        ))}
+      </div>
+      <p className="text-[14.5px] text-muted-foreground">
+        {latest ? `Week ${latest.week} report published by ${latest.teacher}.` : `No weekly report for ${name} yet.`}
+      </p>
+      <Link href="/family/grades" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
+        Reports and marks history
+      </Link>
+    </section>
   );
 }

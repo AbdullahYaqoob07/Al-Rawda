@@ -1,7 +1,7 @@
 import { FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Visibly separate prototype-only helpers from product UI. */
+/** Visibly separates demo-only helpers (sample sign-ins, shortcuts) from product UI. */
 export function DemoNote({ children, className, title = "Demo" }: { children: React.ReactNode; className?: string; title?: string }) {
   return (
     <aside
