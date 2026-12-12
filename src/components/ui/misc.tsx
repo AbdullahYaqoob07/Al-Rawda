@@ -69,7 +69,7 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
   );
 }
 export function TabsContent({ className, ...props }: React.ComponentProps<typeof T.Content>) {
-  return <T.Content className={cn("mt-5", className)} {...props} />;
+  return <T.Content className={cn("anim-panel mt-5", className)} {...props} />;
 }
 
 /* ---------------- Progress ---------------- */

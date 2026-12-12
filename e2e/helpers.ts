@@ -47,3 +47,25 @@ export async function enterClassroomWithCode(page: Page, learner: string) {
 export async function noHorizontalOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
+
+/**
+ * Waits for entrance animations (fades, staggers) to finish so axe measures final colors.
+ * Infinite loops and view-transition pseudo-elements (torn down with the transition) are skipped,
+ * and the wait is capped so a stray animation can't hang a test.
+ */
+export async function settleAnimations(page: Page, capMs = 3000) {
+  await page.evaluate(
+    (cap) =>
+      Promise.race([
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .filter((a) => !((a.effect as KeyframeEffect | null)?.pseudoElement ?? "").startsWith("::view-transition"))
+            .map((a) => a.finished.catch(() => undefined)),
+        ),
+        new Promise((resolve) => setTimeout(resolve, cap)),
+      ]),
+    capMs,
+  );
+}

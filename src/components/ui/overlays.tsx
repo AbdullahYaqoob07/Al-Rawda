@@ -20,7 +20,7 @@ export function DialogContent({
 }: React.ComponentProps<typeof D.Content> & { title: React.ReactNode; description?: React.ReactNode }) {
   return (
     <D.Portal>
-      <D.Overlay className="anim-overlay fixed inset-0 z-50 bg-[#2a1609]/45" />
+      <D.Overlay className="anim-overlay fixed inset-0 z-50" />
       <D.Content
         className={cn(
           "anim-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100vw-32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-[18px] border border-border bg-card p-6 shadow-[0_18px_50px_-20px_rgba(73,35,16,0.45)]",
@@ -73,7 +73,7 @@ export function ConfirmDialog({
   return (
     <AD.Root open={open} onOpenChange={onOpenChange}>
       <AD.Portal>
-        <AD.Overlay className="anim-overlay fixed inset-0 z-50 bg-[#2a1609]/45" />
+        <AD.Overlay className="anim-overlay fixed inset-0 z-50" />
         <AD.Content
           onOpenAutoFocus={(e) => {
             e.preventDefault();
@@ -124,7 +124,7 @@ export function Sheet({
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Trigger asChild>{trigger}</D.Trigger>
       <D.Portal>
-        <D.Overlay className="anim-overlay fixed inset-0 z-50 bg-[#2a1609]/45" />
+        <D.Overlay className="anim-overlay fixed inset-0 z-50" />
         <D.Content
           className={cn(
             "fixed inset-y-0 z-50 flex w-[min(340px,88vw)] flex-col gap-4 overflow-y-auto border-border bg-card p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-xl",

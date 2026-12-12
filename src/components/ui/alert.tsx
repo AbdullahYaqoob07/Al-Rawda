@@ -1,12 +1,12 @@
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/** A calm callout: card surface, a thin rule on the leading edge, and the title in the tone's ink. */
 const tones = {
-  info: { cls: "border-border bg-card text-foreground", Icon: Info },
-  success: { cls: "border-[#b9cdb9] bg-accent text-primary", Icon: CheckCircle2 },
-  warning: { cls: "border-[#e2c38f] bg-warning-bg text-warning-fg", Icon: AlertTriangle },
-  error: { cls: "border-[#d9a9a3] bg-[#f9ebe8] text-destructive", Icon: XCircle },
+  info: { rule: "border-s-border", title: "text-foreground" },
+  success: { rule: "border-s-primary", title: "text-primary" },
+  warning: { rule: "border-s-[#b7802f]", title: "text-warning-fg" },
+  error: { rule: "border-s-destructive", title: "text-destructive" },
 };
 
 export function Alert({
@@ -22,16 +22,15 @@ export function Alert({
   title?: React.ReactNode;
   action?: React.ReactNode;
 }) {
-  const { cls, Icon } = tones[tone];
+  const t = tones[tone];
   return (
     <div
       role={role ?? (tone === "error" ? "alert" : undefined)}
-      className={cn("flex gap-3 rounded-[14px] border p-4", cls, className)}
+      className={cn("flex rounded-[12px] border border-border border-s-[3px] bg-card px-4 py-3.5 text-foreground", t.rule, className)}
       {...props}
     >
-      <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {title ? <p className="font-semibold">{title}</p> : null}
+        {title ? <p className={cn("font-semibold", t.title)}>{title}</p> : null}
         {children ? <div className="text-[15px] leading-6 [&_a]:underline">{children}</div> : null}
         {action ? <div className="mt-2 flex flex-wrap gap-2">{action}</div> : null}
       </div>

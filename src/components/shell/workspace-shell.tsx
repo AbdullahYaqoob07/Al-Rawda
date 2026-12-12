@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Menu, type LucideIcon } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
+import { PageTransition } from "@/components/shared/motion";
 import { Sheet } from "@/components/ui/overlays";
 import { buttonVariants } from "@/components/ui/button";
 import { signOut } from "@/lib/actions";
@@ -35,7 +36,7 @@ function NavLinks({ items, path, onNavigate, size = "md" }: { items: NavItem[]; 
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-[12px] px-3 font-medium text-foreground transition-colors duration-[var(--dur-1)] hover:bg-muted",
+                "flex items-center gap-3 rounded-[12px] px-3 font-medium text-foreground transition-[background-color,color,transform] duration-[var(--dur-2)] ease-[var(--ease-out)] hover:bg-muted active:scale-[0.98]",
                 size === "lg" ? "min-h-12 text-[17px]" : "min-h-11 text-[15.5px]",
                 active && "bg-primary text-primary-foreground hover:bg-primary",
               )}
@@ -43,12 +44,7 @@ function NavLinks({ items, path, onNavigate, size = "md" }: { items: NavItem[]; 
               <it.Icon className="size-5 shrink-0" aria-hidden="true" />
               <span className="flex-1">{it.label}</span>
               {it.badge ? (
-                <span
-                  className={cn(
-                    "min-w-6 rounded-full px-1.5 text-center text-[12px] font-bold leading-6",
-                    active ? "bg-white text-primary" : "bg-russet text-white",
-                  )}
-                >
+                <span className={cn("text-[13px] font-semibold tabular-nums", active ? "text-white/85" : "text-russet")}>
                   {it.badge}
                   <span className="sr-only"> waiting</span>
                 </span>
@@ -148,11 +144,11 @@ export function WorkspaceShell({
           id="main"
           tabIndex={-1}
           className={cn(
-            "mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:px-10 lg:py-10",
+            "mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-10 lg:py-10",
             mobileNav === "bottom" && "pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-10",
           )}
         >
-          {children}
+          <PageTransition className="flex min-w-0 flex-1 flex-col gap-8">{children}</PageTransition>
         </main>
       </div>
 
@@ -161,7 +157,7 @@ export function WorkspaceShell({
           aria-label={`${areaName} tabs`}
           className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/98 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-12px_rgba(73,35,16,0.3)] lg:hidden"
         >
-          <ul className="mx-auto grid max-w-[640px] grid-cols-4">
+          <ul className="mx-auto grid max-w-[640px]" style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}>
             {nav.map((it) => {
               const active = isActive(it, path);
               return (
@@ -170,16 +166,20 @@ export function WorkspaceShell({
                     href={it.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-[64px] flex-col items-center justify-center gap-1 text-[13px] font-semibold",
+                      "relative flex min-h-[64px] flex-col items-center justify-center gap-1 font-semibold transition-colors duration-[var(--dur-2)]",
+                      nav.length > 5 ? "text-[11.5px] tracking-[-0.01em] min-[400px]:text-[12.5px]" : "text-[12.5px]",
                       active ? "text-primary" : "text-muted-foreground",
                     )}
                   >
-                    <span className={cn("grid h-8 w-14 place-items-center rounded-full", active && "bg-accent")}>
+                    <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-[background-color,transform] duration-[var(--dur-3)] ease-[var(--ease-spring)]", active ? "scale-100 bg-accent" : "scale-90")}>
                       <it.Icon className="size-5" aria-hidden="true" />
                     </span>
                     {it.label}
                     {it.badge ? (
-                      <span className="absolute right-[calc(50%-26px)] top-1.5 size-2.5 rounded-full bg-russet" aria-label={`${it.badge} new`} />
+                      <span className="absolute right-[calc(50%-28px)] top-1 text-[11px] font-bold tabular-nums text-russet">
+                        {it.badge}
+                        <span className="sr-only"> waiting</span>
+                      </span>
                     ) : null}
                   </Link>
                 </li>

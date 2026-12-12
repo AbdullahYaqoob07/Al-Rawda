@@ -2,22 +2,23 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold leading-5 whitespace-nowrap [&_svg]:size-3.5",
-  {
-    variants: {
-      tone: {
-        neutral: "border-border bg-muted text-foreground",
-        positive: "border-[#b9cdb9] bg-accent text-primary",
-        warning: "border-[#e2c38f] bg-warning-bg text-warning-fg",
-        danger: "border-[#d9a9a3] bg-[#f6e3df] text-destructive",
-        russet: "border-syrup-strong bg-syrup text-russet",
-        outline: "border-input bg-transparent text-foreground",
-      },
+/**
+ * A quiet status label: words carry the meaning, color only reinforces it.
+ * No pills, dots, ticks or tinted backgrounds.
+ */
+const badgeVariants = cva("inline-flex items-baseline gap-1 whitespace-nowrap text-[13.5px] font-medium leading-5 [&_svg]:hidden", {
+  variants: {
+    tone: {
+      neutral: "text-muted-foreground",
+      positive: "text-primary",
+      warning: "text-warning-fg",
+      danger: "text-destructive",
+      russet: "text-russet",
+      outline: "text-muted-foreground",
     },
-    defaultVariants: { tone: "neutral" },
   },
-);
+  defaultVariants: { tone: "neutral" },
+});
 
 export function Badge({
   className,

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, Info, Lock, WifiOff, XCircle } from "lucide-react";
+import { Clock, Info, Lock, WifiOff } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
@@ -144,21 +144,17 @@ export function LinkButton({
 }
 
 const statusMap = {
-  confirmed: { label: "Confirmed", cls: "border-[#b9cdb9] bg-accent text-primary", Icon: CheckCircle2 },
-  pending: { label: "Payment pending", cls: "border-[#e2c38f] bg-warning-bg text-warning-fg", Icon: Clock },
-  needs_action: { label: "Needs action", cls: "border-[#d9a9a3] bg-[#f6e3df] text-destructive", Icon: XCircle },
-  draft: { label: "Draft", cls: "border-border bg-muted text-foreground", Icon: Info },
-  cancelled: { label: "Cancelled", cls: "border-border bg-muted text-muted-foreground", Icon: XCircle },
+  confirmed: { label: "Confirmed", cls: "text-primary" },
+  pending: { label: "Payment pending", cls: "text-warning-fg" },
+  needs_action: { label: "Needs action", cls: "text-destructive" },
+  draft: { label: "Draft", cls: "text-muted-foreground" },
+  cancelled: { label: "Cancelled", cls: "text-muted-foreground" },
 } as const;
 
+/** Enrollment status as a plain, colored label. The wording carries the meaning. */
 export function EnrollmentStatusBadge({ status }: { status: keyof typeof statusMap }) {
-  const { label, cls, Icon } = statusMap[status];
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold", cls)}>
-      <Icon className="size-3.5" aria-hidden="true" />
-      {label}
-    </span>
-  );
+  const { label, cls } = statusMap[status];
+  return <span className={cn("whitespace-nowrap text-[14px] font-semibold", cls)}>{label}</span>;
 }
 
 export function useOnline() {
