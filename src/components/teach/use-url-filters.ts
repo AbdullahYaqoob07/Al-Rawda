@@ -14,18 +14,23 @@ export function useUrlFilters<K extends string>(keys: readonly K[], storageKey: 
     sessionStorage.setItem(storageKey, qs);
   }, [storageKey, qs]);
 
-  function set(key: K, value: string) {
+  function setMany(patch: Partial<Record<K, string>>) {
     const next = new URLSearchParams(sp.toString());
-    if (!value || value === "all") next.delete(key);
-    else next.set(key, value);
+    for (const [key, value] of Object.entries(patch) as [K, string | undefined][]) {
+      if (!value || value === "all") next.delete(key);
+      else next.set(key, value);
+    }
     const s = next.toString();
     router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+  }
+  function set(key: K, value: string) {
+    setMany({ [key]: value } as Partial<Record<K, string>>);
   }
   function reset() {
     router.replace(pathname, { scroll: false });
   }
   const active = keys.some((k) => values[k]);
-  return { values, set, reset, active };
+  return { values, set, setMany, reset, active };
 }
 
 export function backToList(base: string, storageKey: string) {

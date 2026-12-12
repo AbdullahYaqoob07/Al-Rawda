@@ -1,6 +1,7 @@
 "use client";
 
-import { BookOpenText, ClipboardCheck, LayoutDashboard, NotebookPen, ReceiptText, UsersRound } from "lucide-react";
+import { BookOpenText, CalendarCheck, ClipboardCheck, LayoutDashboard, NotebookPen, ReceiptText, UsersRound } from "lucide-react";
+import { heldClasses, registerRoster, registerTaken } from "@/lib/attendance";
 import { AreaGuard, useTeacher } from "@/components/shell/guard";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
 
@@ -8,6 +9,10 @@ function TeacherShell({ children }: { children: React.ReactNode }) {
   const { state, teacher } = useTeacher();
   const pending = state.enrollments.filter((e) => e.status === "pending").length;
   const toReview = state.attempts.filter((a) => a.status === "submitted").length;
+  const registersDue = state.cohorts
+    .filter((c) => registerRoster(state, c.id).length > 0)
+    .flatMap((c) => heldClasses(state, c.id))
+    .filter((l) => !registerTaken(state, l.id)).length;
   return (
     <WorkspaceShell
       areaName="Teacher workspace"
@@ -15,6 +20,7 @@ function TeacherShell({ children }: { children: React.ReactNode }) {
       nav={[
         { href: "/teach", label: "Overview", Icon: LayoutDashboard, match: (p) => p === "/teach" },
         { href: "/teach/cohorts", label: "Cohorts", Icon: UsersRound },
+        { href: "/teach/attendance", label: "Attendance", Icon: CalendarCheck, badge: registersDue || undefined },
         { href: "/teach/enrollments", label: "Enrollments", Icon: ReceiptText, badge: pending || undefined },
         { href: "/teach/lessons", label: "Lessons", Icon: NotebookPen },
         { href: "/teach/stories", label: "Stories", Icon: BookOpenText },

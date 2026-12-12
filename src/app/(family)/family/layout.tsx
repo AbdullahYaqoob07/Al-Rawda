@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Home, UserRound } from "lucide-react";
+import { CalendarCheck, CalendarDays, GraduationCap, Home, UserRound } from "lucide-react";
 import { AreaGuard, useFamily } from "@/components/shell/guard";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
 
@@ -13,6 +13,8 @@ function FamilyShell({ children }: { children: React.ReactNode }) {
       nav={[
         { href: "/family", label: "Overview", Icon: Home, match: (p) => p === "/family" || p.startsWith("/family/enroll") },
         { href: "/family/schedule", label: "Schedule", Icon: CalendarDays },
+        { href: "/family/grades", label: "Grades", Icon: GraduationCap },
+        { href: "/family/attendance", label: "Attendance", Icon: CalendarCheck },
         { href: "/family/settings", label: "Account", Icon: UserRound },
       ]}
       user={
