@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
 import { useLearnerData } from "@/components/learn/use-learner-data";
 import { EmptyState, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
@@ -118,9 +117,7 @@ export default function StoryArchivePage() {
                 <span className="flex flex-wrap gap-2">
                   {s.series ? <Badge tone="russet">{s.series.name} · Part {s.series.part}</Badge> : null}
                   {progress.storiesRead[s.id] ? (
-                    <Badge tone="positive">
-                      <CheckCircle2 aria-hidden="true" /> Read
-                    </Badge>
+                    <Badge tone="positive">Read</Badge>
                   ) : null}
                 </span>
               </Link>

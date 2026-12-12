@@ -450,7 +450,7 @@ function Completion({
             Review answers
           </Button>
           <Button variant="ghost" size="child" onClick={() => restartPractice(learnerId, practice.id)}>
-            <RotateCcw aria-hidden="true" /> Practise again
+            <RotateCcw aria-hidden="true" /> Practice again
           </Button>
         </div>
       </section>

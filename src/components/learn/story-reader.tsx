@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BookMarked, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookMarked } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -114,8 +114,8 @@ export function StoryReader({
       {!preview && learnerId ? (
         <div className="flex flex-col gap-2">
           {readAt ? (
-            <p role="status" className="fade-in inline-flex items-center gap-2 text-[17px] font-semibold text-primary">
-              <CheckCircle2 className="size-6" aria-hidden="true" /> Marked as read
+            <p role="status" className="fade-in text-[17px] font-semibold text-primary">
+              Marked as read
             </p>
           ) : (
             <Button size="child" className="self-start" onClick={markRead} pending={pending} pendingLabel="Saving…">

@@ -35,7 +35,10 @@ test("assignment lifecycle: draft → submit → teacher feedback → student se
   await expect(page.getByRole("heading", { name: /Amina:/ })).toBeVisible();
   await page.getByRole("button", { name: "Send feedback" }).click();
   await expect(page.getByText(/Write one concrete next step/)).toBeVisible();
-  await page.getByLabel(/One next step/).fill("Lovely sentences. Next, add the word كَبِيرٌ after بَابٌ to describe the door.");
+  await expect(page.getByText("Enter a mark out of 10.")).toBeVisible();
+  await page.getByRole("group", { name: "Quick marks" }).getByRole("button", { name: "8", exact: true }).click();
+  await expect(page.getByLabel(/Mark \(out of 10\)/)).toHaveValue("8");
+  await page.getByLabel(/Feedback for the student/).fill("Lovely sentences. Next, add the word كَبِيرٌ after بَابٌ to describe the door.");
   await page.getByRole("button", { name: "Send feedback" }).click();
   await expect(page.getByText(/Feedback sent\. Amina can see it in the classroom/)).toBeVisible();
   await signOutViaDemo(page);
@@ -45,12 +48,16 @@ test("assignment lifecycle: draft → submit → teacher feedback → student se
   const fb = page.getByRole("link", { name: /Feedback ready/ });
   await expect(fb).toBeVisible();
   await fb.click();
-  await expect(page.getByRole("heading", { name: "Your teacher has one tip to practise" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your teacher has one tip to practice" })).toBeVisible();
   await expect(page.getByText(/add the word كَبِيرٌ after بَابٌ/)).toBeVisible();
   await page.goto("/learn");
   await expect(page.getByRole("link", { name: /Feedback ready/ })).toHaveCount(0);
-  await page.goto("/learn/progress");
-  await expect(page.getByText(/add the word كَبِيرٌ after بَابٌ/)).toBeVisible();
+  // The review becomes a homework mark in the student's marks history
+  await page.goto("/learn/grades?view=history");
+  const markRow = page.getByRole("listitem").filter({ hasText: /add the word كَبِيرٌ after بَابٌ/ });
+  await expect(markRow).toBeVisible();
+  await expect(markRow).toContainText("8/10");
+  await expect(markRow).toContainText("Homework");
   await page.goto("/learn/assignments/as-ar-2");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Attempt 2" })).toBeVisible();

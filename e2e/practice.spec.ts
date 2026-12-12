@@ -80,7 +80,7 @@ test("Arabic practice: resume, hints vs independent recall, refresh, completion"
   // Progress keeps hint-assisted words out of the independent count
   await page.goto("/learn/progress");
   // fixture: shams, qitta, kitab independent (3) + bayt, hadha now → 5 independent; qamar, qalam, bab not
-  await expect(page.locator("section[aria-labelledby='ar-h']")).toContainText("8 words practised");
+  await expect(page.locator("section[aria-labelledby='ar-h']")).toContainText("8 words practiced");
   await expect(page.locator("section[aria-labelledby='ar-h']")).toContainText("5 remembered on your own");
 });
 

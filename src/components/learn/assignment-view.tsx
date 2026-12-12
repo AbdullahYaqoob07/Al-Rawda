@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Clock, MessageSquareText } from "lucide-react";
+import { Clock, MessageSquareText } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -193,9 +193,9 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
           {/* Persistent status for the latest attempt */}
           {last && !canEdit ? (
             last.status === "submitted" ? (
-              <section aria-labelledby="status-h" className="flex flex-col gap-3 rounded-[16px] border border-[#b9cdb9] bg-accent p-5">
-                <h2 id="status-h" ref={statusHeading} tabIndex={-1} className="flex items-center gap-2 font-display text-[22px] font-semibold text-primary">
-                  <CheckCircle2 className="size-6" aria-hidden="true" /> Sent to your teacher
+              <section aria-labelledby="status-h" className="flex flex-col gap-3 rounded-[16px] border border-border border-s-[3px] border-s-primary bg-card p-5">
+                <h2 id="status-h" ref={statusHeading} tabIndex={-1} className="font-display text-[22px] font-semibold text-primary">
+                  Sent to your teacher
                 </h2>
                 <p>
                   Attempt {last.number} sent {formatDateTime(last.submittedAt)}. Your teacher will review this.
@@ -208,7 +208,7 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
             ) : (
               <section id="feedback" aria-labelledby="feedback-h" className="scroll-mt-24 flex flex-col gap-4 rounded-[16px] border-[1.5px] border-[#b9cdb9] bg-card p-5">
                 <h2 id="feedback-h" ref={statusHeading} tabIndex={-1} className="flex items-center gap-2 font-display text-[22px] font-semibold text-primary">
-                  <MessageSquareText className="size-6" aria-hidden="true" /> Your teacher has one tip to practise
+                  <MessageSquareText className="size-6" aria-hidden="true" /> Your teacher has one tip to practice
                 </h2>
                 <blockquote className="rounded-[12px] bg-accent p-4 text-[18px] leading-7">
                   <ArabicAware text={last.feedback!.nextStep} />

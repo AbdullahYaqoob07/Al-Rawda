@@ -23,7 +23,7 @@ export default function ArabicTrackPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Track" description="Words, sounds and short sentences. Practise a little on days without class.">
+      <PageHeading eyebrow="Track" description="Vocabulary, sounds and short sentences, with practice for the days between classes.">
         Arabic
       </PageHeading>
       {cur ? (
@@ -43,7 +43,7 @@ export default function ArabicTrackPage() {
             </Link>
             {practice ? (
               <Link href={`/learn/practice/${practice.id}`} className="inline-flex min-h-12 items-center rounded-[14px] border-[1.5px] border-foreground/70 px-6 font-semibold hover:bg-background">
-                {pp?.completed ? "Practise again" : pp && Object.keys(pp.answers).length ? `Continue practice (question ${pp.currentIndex + 1})` : "Start practice"}
+                {pp?.completed ? "Practice again" : pp && Object.keys(pp.answers).length ? `Continue practice (question ${pp.currentIndex + 1})` : "Start practice"}
               </Link>
             ) : null}
           </div>
@@ -55,7 +55,7 @@ export default function ArabicTrackPage() {
           Your words
         </h2>
         <p>
-          <strong>{v.practised}</strong> practised · <strong>{v.independent}</strong> remembered on your own
+          <strong>{v.practised}</strong> practiced · <strong>{v.independent}</strong> remembered on your own
         </p>
         <ProgressBar value={v.independent} max={Math.max(v.practised, 1)} label="Words remembered on your own" />
         <Link href="/learn/progress" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">

@@ -3,19 +3,25 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ArrowRight, MonitorPlay, Video } from "lucide-react";
+import { toast } from "sonner";
 import { useTeacher } from "@/components/shell/guard";
+import { GradeBadge, formatPct } from "@/components/grades/grade-ui";
 import { AccessScreen, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { sessionLabel } from "@/components/shared/schedule-list";
 import { useUrlFilters } from "@/components/teach/use-url-filters";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Checkbox, Input, NativeSelect } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Dialog, DialogContent, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/index";
-import { setLessonSession } from "@/lib/actions";
+import { normalizeMeetLink, setLessonMeetLink, setLessonSession } from "@/lib/actions";
 import { cohortToday, formatSession, isValidYmd } from "@/lib/dates";
+import { attendance, reportsFor, standing } from "@/lib/grades";
+import { joinInfo } from "@/lib/schedule";
 import { progressOf, publishedLessons, quranReviews, vocabCounts } from "@/lib/selectors";
+import { useNow } from "@/lib/use-now";
 import { ApiError } from "@/lib/store";
 import type { Lesson, SessionState } from "@/lib/types";
 
@@ -26,6 +32,7 @@ export default function CohortDetailPage() {
   const { values, set } = useUrlFilters(["tab", "q"] as const, `alr:teach-cohort-${id}`);
   const [editing, setEditing] = React.useState<Lesson | null>(null);
   const today = cohortToday();
+  const now = useNow(30_000);
   useDocumentTitle(cohort ? cohort.name : "Cohort not found");
   if (!cohort) {
     return (
@@ -38,7 +45,25 @@ export default function CohortDetailPage() {
     .filter((e) => e.cohortId === cohort.id && e.status === "confirmed")
     .map((e) => state.learners.find((l) => l.id === e.learnerId)!)
     .filter((l) => !values.q || l.displayName.toLowerCase().includes(values.q.toLowerCase()));
+  const allRoster = state.enrollments
+    .filter((e) => e.cohortId === cohort.id && e.status === "confirmed")
+    .map((e) => state.learners.find((l) => l.id === e.learnerId)!);
   const lessons = publishedLessons(state, cohort.id);
+  const nextUp = lessons.find((l) => {
+    const st = joinInfo(l, now).status;
+    return st === "upcoming" || st === "joinable" || st === "live";
+  });
+
+  async function startClass(l: Lesson) {
+    const win = window.open(l.meetingUrl, "_blank");
+    if (win) win.opener = null;
+    try {
+      if (l.session !== "open") await setLessonSession(l.id, "open");
+      toast.success("Class started. Students can join now.");
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Couldn’t open the class for students. Try again.");
+    }
+  }
 
   return (
     <>
@@ -51,6 +76,7 @@ export default function CohortDetailPage() {
       <Tabs value={values.tab || "roster"} onValueChange={(v) => set("tab", v === "roster" ? "" : v)}>
         <TabsList aria-label="Cohort views">
           <TabsTrigger value="roster">Roster</TabsTrigger>
+          <TabsTrigger value="gradebook">Gradebook</TabsTrigger>
           <TabsTrigger value="timetable">Timetable</TabsTrigger>
         </TabsList>
         <TabsContent value="roster" className="flex flex-col gap-4">
@@ -68,10 +94,13 @@ export default function CohortDetailPage() {
                 const q = quranReviews(state, l.id);
                 return (
                   <li key={l.id}>
-                    <Link href={`/teach/cohorts/${cohort.id}/learners/${l.id}`} className="flex flex-col gap-1 rounded-[14px] border border-border bg-card p-4 hover:border-foreground/50">
-                      <span className="font-semibold">{l.displayName}</span>
+                    <Link href={`/teach/cohorts/${cohort.id}/learners/${l.id}`} className="lift flex flex-col gap-1 rounded-[14px] border border-border bg-card p-4 hover:border-foreground/50">
+                      <span className="flex items-center justify-between gap-2 font-semibold">
+                        {l.displayName}
+                        <GradeBadge pct={standing(state, l.id).overall} size="sm" showLabel={false} />
+                      </span>
                       <span className="text-[15px] text-muted-foreground">
-                        {v.practised} words practised · {v.independent} independent · {q.count} reading reviews
+                        {v.practised} words practiced · {v.independent} without help · {q.count} reading assessments
                       </span>
                     </Link>
                   </li>
@@ -80,24 +109,88 @@ export default function CohortDetailPage() {
             </ul>
           )}
         </TabsContent>
+        <TabsContent value="gradebook" className="flex flex-col gap-3">
+          <p className="text-[15px] text-muted-foreground">Running grades for every confirmed student. Open a student to add marks or publish their weekly report.</p>
+          <div className="relative overflow-x-auto rounded-[16px] border border-border bg-card">
+            <table className="w-full min-w-[720px] text-[15px]">
+              <caption className="sr-only">Gradebook for {cohort.name}</caption>
+              <thead className="bg-muted/50 text-left text-[12.5px] uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-semibold">Student</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Arabic</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Qur’an</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Overall</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Attendance</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Latest report</th>
+                  <th scope="col" className="px-4 py-3"><span className="sr-only">Open</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {allRoster.map((l) => {
+                  const st = standing(state, l.id);
+                  const att = attendance(state, l.id, cohort.id, today);
+                  const rep = reportsFor(state, l.id)[0];
+                  return (
+                    <tr key={l.id} className="border-t border-border transition-colors hover:bg-background/40">
+                      <th scope="row" className="px-4 py-3 text-left font-semibold">{l.displayName}</th>
+                      {[st.arabic.pct, st.quran.pct, st.overall].map((v, i) => (
+                        <td key={i} className="px-4 py-3">
+                          <span className="flex items-center gap-2">
+                            <span className="w-11 tabular-nums">{formatPct(v)}</span>
+                            <GradeBadge pct={v} size="sm" showLabel={false} />
+                          </span>
+                        </td>
+                      ))}
+                      <td className="px-4 py-3 tabular-nums">{att.attended}/{att.total}</td>
+                      <td className="px-4 py-3">{rep ? <Badge tone="positive">Week {rep.week}</Badge> : <Badge tone="outline">None yet</Badge>}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Link href={`/teach/cohorts/${cohort.id}/learners/${l.id}`} className="inline-flex min-h-10 items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline">
+                          Open<span className="sr-only"> {l.displayName}</span> <ArrowRight className="size-4" aria-hidden="true" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </TabsContent>
         <TabsContent value="timetable" className="flex flex-col gap-3">
-          <p className="text-[15px] text-muted-foreground">Update a session to open the join window, reschedule or cancel. Learners and families see the change straight away.</p>
-          <ul className="flex flex-col gap-3">
+          <p className="text-[15px] text-muted-foreground">
+            Set the Google Meet link for each class. Students never see the link: they press Join class, which unlocks 10 minutes before the start or as soon as you start the class.
+          </p>
+          <ul className="stagger flex flex-col gap-3">
             {lessons.map((l) => {
-              const s = sessionLabel(l, today);
+              const s = sessionLabel(l, today, now);
+              const joined = state.joins.filter((j) => j.lessonId === l.id).length;
+              const st = joinInfo(l, now).status;
               return (
-                <li key={l.id} className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
+                <li key={l.id} className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="min-w-0">
                     <p className="font-semibold">
                       <span className="me-2 text-sm uppercase tracking-wider text-russet">{l.track === "arabic" ? "Arabic" : "Qur’an"}</span>
                       {l.title}
                     </p>
                     <p className="text-[15px] text-muted-foreground">{formatSession(l.date, l.time)}</p>
+                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13.5px] text-muted-foreground">
+                      <MonitorPlay className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{l.meetingUrl.replace("https://", "")}</span>
+                      {joined ? <span className="shrink-0">· {joined} joined</span> : null}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={s.tone}>{s.text}</Badge>
+                    {l.id === nextUp?.id && st !== "live" ? (
+                      <Button size="sm" onClick={() => startClass(l)}>
+                        <Video aria-hidden="true" /> Start class<span className="sr-only">: {l.title}</span>
+                      </Button>
+                    ) : st === "live" ? (
+                      <Button size="sm" onClick={() => startClass(l)}>
+                        <Video aria-hidden="true" /> Open Meet<span className="sr-only">: {l.title}</span>
+                      </Button>
+                    ) : null}
                     <Button size="sm" variant="secondary" onClick={() => setEditing(l)}>
-                      Update session<span className="sr-only">: {l.title}</span>
+                      Edit class<span className="sr-only">: {l.title}</span>
                     </Button>
                   </div>
                 </li>
@@ -115,17 +208,34 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
   const [state, setState] = React.useState<SessionState>(lesson.session);
   const [date, setDate] = React.useState(lesson.date);
   const [time, setTime] = React.useState(lesson.time);
+  const [meet, setMeet] = React.useState(lesson.meetingUrl);
+  const [applyAll, setApplyAll] = React.useState(false);
+  const [meetErr, setMeetErr] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
+  const trackName = lesson.track === "arabic" ? "Arabic" : "Qur’an";
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    const url = normalizeMeetLink(meet);
+    if (!url) {
+      setMeetErr("Paste a Google Meet link, for example https://meet.google.com/abc-defg-hij.");
+      return;
+    }
+    setMeetErr(null);
     if (state === "rescheduled" && (!isValidYmd(date) || !/^\d{2}:\d{2}$/.test(time))) {
       setErr("Enter the new date as YYYY-MM-DD and the time as HH:MM.");
       return;
     }
     setPending(true);
     try {
-      await setLessonSession(lesson.id, state, state === "rescheduled" ? { date, time } : undefined);
+      if (url !== lesson.meetingUrl || applyAll) {
+        const n = await setLessonMeetLink(lesson.id, url, applyAll);
+        if (applyAll) toast.success(`Meet link saved for ${n} ${trackName} ${n === 1 ? "class" : "classes"}`);
+      }
+      if (state !== lesson.session || state === "rescheduled") {
+        await setLessonSession(lesson.id, state, state === "rescheduled" ? { date, time } : undefined);
+      }
+      toast.success("Class updated");
       onClose();
     } catch (ex) {
       setErr(ex instanceof ApiError ? ex.message : "Couldn’t update. Try again.");
@@ -135,14 +245,33 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
   }
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="Update session" description={`${lesson.title} · ${formatSession(lesson.date, lesson.time)}`}>
+      <DialogContent title="Edit class" description={`${lesson.title} · ${formatSession(lesson.date, lesson.time)}`}>
         <form onSubmit={save} className="flex flex-col gap-4" noValidate>
           {err ? <Alert tone="error">{err}</Alert> : null}
           <Field>
-            <FieldLabel htmlFor="sess-state">Session state</FieldLabel>
+            <FieldLabel htmlFor="sess-meet" required>Google Meet link</FieldLabel>
+            <Input
+              id="sess-meet"
+              type="url"
+              inputMode="url"
+              value={meet}
+              onChange={(e) => setMeet(e.target.value)}
+              placeholder="https://meet.google.com/abc-defg-hij"
+              aria-invalid={meetErr ? true : undefined}
+              aria-describedby="sess-meet-help sess-meet-err"
+            />
+            <FieldDescription id="sess-meet-help">Students join with the Join class button and never see this link.</FieldDescription>
+            <FieldError id="sess-meet-err">{meetErr}</FieldError>
+          </Field>
+          <label className="flex items-start gap-3 text-[15px]">
+            <Checkbox checked={applyAll} onChange={(e) => setApplyAll(e.target.checked)} />
+            <span>Use this link for every upcoming {trackName} class in this cohort</span>
+          </label>
+          <Field>
+            <FieldLabel htmlFor="sess-state">Status</FieldLabel>
             <NativeSelect id="sess-state" value={state} onChange={(e) => setState(e.target.value as SessionState)}>
-              <option value="scheduled">Upcoming (join opens 10 min before)</option>
-              <option value="open">Join window open now</option>
+              <option value="scheduled">Scheduled (Join class unlocks 10 min before)</option>
+              <option value="open">Started (students can join now)</option>
               <option value="completed">Completed</option>
               <option value="rescheduled">Rescheduled</option>
               <option value="cancelled">Cancelled</option>
@@ -167,7 +296,7 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
               Cancel
             </Button>
             <Button type="submit" pending={pending} pendingLabel="Saving…">
-              Save session
+              Save class
             </Button>
           </div>
         </form>

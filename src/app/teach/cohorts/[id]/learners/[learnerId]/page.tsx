@@ -1,20 +1,34 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { FilePlus2, Plus } from "lucide-react";
 import { useTeacher } from "@/components/shell/guard";
 import { AccessScreen, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
-import { ProgressBar } from "@/components/ui/misc";
-import { formatDateTime, formatYmd } from "@/lib/dates";
+import { GradesSummary } from "@/components/grades/grades-view";
+import { ReportCardView } from "@/components/grades/report-card";
+import { MarkDialog, PublishReportDialog, TeacherMarksTable } from "@/components/teach/gradebook";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { PILOT } from "@/content/pilot";
+import { cohortToday, formatDateTime, formatYmd } from "@/lib/dates";
+import { reportsFor, weekOf } from "@/lib/grades";
 import { progressOf, quranReviews, vocabCounts } from "@/lib/selectors";
+import type { Mark } from "@/lib/types";
 
 export default function LearnerProgressPage() {
   const { id, learnerId } = useParams<{ id: string; learnerId: string }>();
-  const { state } = useTeacher();
+  const { state, teacher } = useTeacher();
   const learner = state.learners.find((l) => l.id === learnerId);
+  const cohort = state.cohorts.find((c) => c.id === id);
   const enrolled = state.enrollments.some((e) => e.learnerId === learnerId && e.cohortId === id && e.status === "confirmed");
-  useDocumentTitle(learner ? `${learner.displayName} · progress` : "Learner not found");
-  if (!learner || !enrolled) {
+  const [markOpen, setMarkOpen] = React.useState(false);
+  const [editing, setEditing] = React.useState<Mark | undefined>(undefined);
+  const [reportOpen, setReportOpen] = React.useState(false);
+  const today = cohortToday();
+  useDocumentTitle(learner ? `${learner.displayName} · grades` : "Learner not found");
+  if (!learner || !cohort || !enrolled) {
     return (
       <AccessScreen tone="missing" title="Learner not in this cohort" actions={<LinkButton href={`/teach/cohorts/${id}`}>Back to cohort</LinkButton>}>
         <p>Check the roster for the right learner.</p>
@@ -26,38 +40,92 @@ export default function LearnerProgressPage() {
   const q = quranReviews(state, learner.id);
   const check = state.readingChecks.find((r) => r.learnerId === learner.id);
   const attempts = state.attempts.filter((a) => a.learnerId === learner.id);
+  const reports = reportsFor(state, learner.id);
+  const currentWeek = weekOf(cohort.startDate, today, PILOT.weeks);
+  const currentPublished = reports.some((r) => r.week === currentWeek);
 
   return (
     <>
-      <Link href={`/teach/cohorts/${id}`} className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4">
-        ← Back to roster
+      <Link href={`/teach/cohorts/${id}?tab=gradebook`} className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4">
+        ← Back to gradebook
       </Link>
-      <PageHeading eyebrow="Private progress" description="Visible to the teacher and the learner’s family only.">
+      <PageHeading
+        eyebrow="Student record"
+        description="Grades, reports and work for this student. The student and their family see the same grades and published reports."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setEditing(undefined);
+                setMarkOpen(true);
+              }}
+            >
+              <Plus aria-hidden="true" /> Add a mark
+            </Button>
+            <Button onClick={() => setReportOpen(true)}>
+              <FilePlus2 aria-hidden="true" /> {currentPublished ? `Update week ${currentWeek} report` : `Publish week ${currentWeek} report`}
+            </Button>
+          </>
+        }
+      >
         {learner.displayName}
       </PageHeading>
+
+      <GradesSummary state={state} learner={learner} cohort={cohort} today={today} />
+
+      <section aria-labelledby="reports-h" className="flex flex-col gap-3">
+        <h2 id="reports-h" className="font-display text-[24px] font-semibold">
+          Weekly reports
+        </h2>
+        <div className="stagger flex flex-col gap-4">
+          {!currentPublished ? <ReportCardView state={state} learner={learner} cohort={cohort} week={currentWeek} today={today} /> : null}
+          {reports.map((r, i) => (
+            <ReportCardView key={r.id} state={state} learner={learner} cohort={cohort} week={r.week} report={r} today={today} defaultOpen={i === 0 && currentPublished} />
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="marks-h" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="marks-h" className="font-display text-[24px] font-semibold">
+            Marks
+          </h2>
+          <p className="text-[14px] text-muted-foreground">Homework marks come from Reviews. Practice quizzes are marked automatically.</p>
+        </div>
+        <TeacherMarksTable
+          state={state}
+          learner={learner}
+          onEdit={(m) => {
+            setEditing(m);
+            setMarkOpen(true);
+          }}
+        />
+      </section>
+
       <div className="grid gap-5 md:grid-cols-2">
-        <section className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-5" aria-labelledby="ar">
-          <h2 id="ar" className="font-display text-xl font-semibold">Arabic</h2>
-          <p>{v.practised} words practised</p>
-          <ProgressBar value={v.practised} max={20} label="Words practised" />
-          <p>{v.independent} recalled independently · {v.hintAssisted} hint-assisted only</p>
-          <ProgressBar value={v.independent} max={20} label="Words recalled independently" />
+        <section className="flex flex-col gap-3 rounded-[18px] border border-border bg-card p-5" aria-labelledby="ar">
+          <h2 id="ar" className="font-display text-xl font-semibold">Arabic vocabulary</h2>
+          <p>
+            {v.practised} words practiced · {v.independent} recalled without help · {v.hintAssisted} with a hint only
+          </p>
         </section>
-        <section className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-5" aria-labelledby="qu">
-          <h2 id="qu" className="font-display text-xl font-semibold">Qur’an</h2>
-          <p>{q.count} reading reviews</p>
+        <section className="flex flex-col gap-3 rounded-[18px] border border-border bg-card p-5" aria-labelledby="qu">
+          <h2 id="qu" className="font-display text-xl font-semibold">Qur’an reading</h2>
+          <p>{q.count} reading assessments</p>
           {check ? (
             <div className="rounded-[12px] bg-background/70 p-3 text-[15px]">
-              <p className="font-semibold">Initial reading check · {formatYmd(check.date, { month: "short", day: "numeric" })}</p>
-              <p>Level (private): {check.level}</p>
-              <p>Next step shared with learner: {check.nextStep}</p>
+              <p className="font-semibold">Placement reading · {formatYmd(check.date, { month: "short", day: "numeric" })}</p>
+              <p>Level (teacher only): {check.level}</p>
+              <p>Shared with the student: {check.nextStep}</p>
             </div>
           ) : (
-            <p className="text-muted-foreground">No reading check recorded yet.</p>
+            <p className="text-muted-foreground">No placement reading recorded yet.</p>
           )}
-          <p className="text-sm text-muted-foreground">{Object.keys(p.storiesRead).length} stories read (separate from reading progress)</p>
+          <p className="text-sm text-muted-foreground">{Object.keys(p.storiesRead).length} daily stories read (not graded)</p>
         </section>
       </div>
+
       <section aria-labelledby="att" className="flex flex-col gap-3">
         <h2 id="att" className="font-display text-xl font-semibold">Submissions</h2>
         {attempts.length === 0 ? (
@@ -66,19 +134,35 @@ export default function LearnerProgressPage() {
           <ul className="flex flex-col gap-2">
             {attempts.map((a) => (
               <li key={a.id}>
-                <Link href={`/teach/reviews/${a.id}`} className="flex flex-col rounded-[14px] border border-border bg-card p-4 hover:border-foreground/50">
-                  <span className="font-semibold">
+                <Link href={`/teach/reviews/${a.id}`} className="lift flex flex-col rounded-[14px] border border-border bg-card p-4 hover:border-foreground/50">
+                  <span className="flex flex-wrap items-center gap-2 font-semibold">
                     {state.assignments.find((s) => s.id === a.assignmentId)?.title} · attempt {a.number}
+                    <Badge tone={a.status === "reviewed" ? "positive" : "warning"}>{a.status === "reviewed" ? "Marked" : "To mark"}</Badge>
                   </span>
-                  <span className="text-sm text-muted-foreground">
-                    {a.status === "reviewed" ? "Feedback sent" : "Waiting for feedback"} · {formatDateTime(a.submittedAt)}
-                  </span>
+                  <span className="text-sm text-muted-foreground">Sent {formatDateTime(a.submittedAt)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {markOpen ? (
+        <MarkDialog
+          key={editing?.id ?? "new"}
+          state={state}
+          learner={learner}
+          cohort={cohort}
+          teacher={teacher.name}
+          mark={editing}
+          today={today}
+          open={markOpen}
+          onOpenChange={setMarkOpen}
+        />
+      ) : null}
+      {reportOpen ? (
+        <PublishReportDialog state={state} learner={learner} cohort={cohort} teacher={teacher.name} defaultWeek={currentWeek} open={reportOpen} onOpenChange={setReportOpen} />
+      ) : null}
     </>
   );
 }

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useTeacher } from "@/components/shell/guard";
 import { PageHeading, useDocumentTitle } from "@/components/shared/states";
-import { Badge } from "@/components/ui/badge";
 import { cohortToday, formatSession, formatYmd } from "@/lib/dates";
 import { nextClass } from "@/lib/selectors";
 
@@ -28,11 +27,9 @@ export default function CohortsPage() {
                 <span className="text-[15px]">
                   {formatYmd(c.startDate, { month: "short", day: "numeric" })} – {formatYmd(c.endDate, { month: "short", day: "numeric" })}
                 </span>
-                <span className="flex flex-wrap gap-2">
-                  <Badge tone="positive">{roster} confirmed learners</Badge>
-                  <Badge tone={c.status === "open" ? "neutral" : "warning"}>
-                    {c.seatsTaken}/{c.capacity} places · {c.status === "open" ? "open" : "full"}
-                  </Badge>
+                <span className="text-[14px] text-muted-foreground">
+                  {roster} confirmed {roster === 1 ? "student" : "students"} · {c.seatsTaken} of {c.capacity} places ·{" "}
+                  <span className={c.status === "open" ? "text-primary" : "text-warning-fg"}>{c.status === "open" ? "Open" : "Full"}</span>
                 </span>
                 <span className="text-sm text-muted-foreground">{next ? `Next: ${next.title} · ${formatSession(next.date, next.time)}` : "No upcoming sessions"}</span>
               </Link>

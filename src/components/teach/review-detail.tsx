@@ -2,26 +2,34 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CheckCircle2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Textarea } from "@/components/ui/input";
+import { Checkbox, Input, Textarea } from "@/components/ui/input";
+import { GradeBadge } from "@/components/grades/grade-ui";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { ArabicAware } from "@/components/learn/lesson-view";
 import { sendFeedback } from "@/lib/actions";
 import { formatDateTime } from "@/lib/dates";
 import { ApiError } from "@/lib/store";
 import type { AppState, Attempt } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export const HOMEWORK_OUT_OF = 10;
 
 const schema = z.object({
+  score: z
+    .string()
+    .trim()
+    .min(1, `Enter a mark out of ${HOMEWORK_OUT_OF}.`)
+    .refine((v) => /^\d+(\.5)?$/.test(v) && Number(v) <= HOMEWORK_OUT_OF, `Enter a mark from 0 to ${HOMEWORK_OUT_OF} (halves allowed).`),
   nextStep: z
     .string()
     .trim()
-    .min(15, "Write one concrete next step the learner can practise (at least 15 characters).")
+    .min(15, "Write one concrete next step the student can practice (at least 15 characters).")
     .max(400, "Keep feedback to one short next step (400 characters or fewer)."),
   revisionAllowed: z.boolean(),
 });
@@ -33,10 +41,12 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
   const history = state.attempts.filter((a) => a.learnerId === attempt.learnerId && a.assignmentId === attempt.assignmentId && a.id !== attempt.id);
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [sentNow, setSentNow] = React.useState(false);
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { nextStep: "", revisionAllowed: true }, mode: "onTouched" });
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { score: "", nextStep: "", revisionAllowed: true }, mode: "onTouched" });
   const { errors, isSubmitting } = form.formState;
   const H = `h${headingLevel}` as "h2";
   const statusRef = React.useRef<HTMLDivElement>(null);
+  const scoreValue = useWatch({ control: form.control, name: "score" });
+  const markRec = state.marks.find((m) => m.source?.attemptId === attempt.id);
   React.useEffect(() => {
     if (sentNow) statusRef.current?.focus();
   }, [sentNow]);
@@ -44,7 +54,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
   async function onSubmit(v: Values) {
     setServerError(null);
     try {
-      await sendFeedback(attempt.id, v.nextStep, v.revisionAllowed, reviewer);
+      await sendFeedback(attempt.id, v.nextStep, v.revisionAllowed, reviewer, { score: Number(v.score), outOf: HOMEWORK_OUT_OF });
       setSentNow(true);
     } catch (e) {
       setServerError(e instanceof ApiError ? e.message : "Feedback wasn’t sent. Your text is still here. Try again.");
@@ -81,7 +91,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
           <p className="text-[15px]">
             {attempt.recording.source === "in_class"
               ? "Will read in class."
-              : `Recording: ${attempt.recording.name}${attempt.recording.sizeKb ? ` (${attempt.recording.sizeKb} KB)` : ""}. Audio isn’t stored in this prototype, so review the reading in class.`}
+              : `Recording: ${attempt.recording.name}${attempt.recording.sizeKb ? ` (${attempt.recording.sizeKb} KB)` : ""}. Listen to the reading with the student in class.`}
           </p>
         ) : null}
       </section>
@@ -97,10 +107,18 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
       ) : null}
 
       {attempt.status === "reviewed" ? (
-        <div ref={statusRef} tabIndex={-1} role="status" className="flex flex-col gap-2 rounded-[14px] border border-[#b9cdb9] bg-accent p-4 text-primary">
-          <p className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="size-5" aria-hidden="true" /> Feedback sent{sentNow ? "" : ` by ${attempt.feedback?.reviewer}`}. {learner?.displayName} can see it in the classroom.
+        <div ref={statusRef} tabIndex={-1} role="status" className="flex flex-col gap-2 rounded-[12px] border border-border border-s-[3px] border-s-primary bg-card px-4 py-3.5">
+          <p className="font-semibold text-primary">
+            Feedback sent{sentNow ? "" : ` by ${attempt.feedback?.reviewer}`}. {learner?.displayName} can see it in the classroom.
           </p>
+          {markRec ? (
+            <p className="flex flex-wrap items-center gap-2 text-foreground">
+              <span className="font-display text-[22px] font-semibold tabular-nums">
+                {markRec.score}/{markRec.outOf}
+              </span>
+              <GradeBadge pct={(markRec.score / markRec.outOf) * 100} size="sm" />
+            </p>
+          ) : null}
           <p className="text-foreground">“{attempt.feedback?.nextStep}”</p>
           <p className="text-sm text-foreground">
             {attempt.feedback?.revisionAllowed ? "A new attempt is allowed." : "No new attempt requested."} · {attempt.feedback ? formatDateTime(attempt.feedback.reviewedAt) : ""}
@@ -115,8 +133,44 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
         <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-4">
           {serverError ? <Alert tone="error">{serverError}</Alert> : null}
           <Field>
+            <FieldLabel htmlFor={`mk-${attempt.id}`} required>
+              Mark (out of {HOMEWORK_OUT_OF})
+            </FieldLabel>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                id={`mk-${attempt.id}`}
+                inputMode="decimal"
+                className="w-24 text-center font-semibold tabular-nums"
+                aria-invalid={errors.score ? true : undefined}
+                aria-describedby={`mk-${attempt.id}-desc${errors.score ? ` mk-${attempt.id}-err` : ""}`}
+                {...form.register("score")}
+              />
+              <div role="group" aria-label="Quick marks" className="flex flex-wrap gap-1.5">
+                {[10, 9, 8, 7, 6, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => form.setValue("score", String(n), { shouldValidate: true, shouldDirty: true })}
+                    aria-pressed={scoreValue === String(n)}
+                    className={cn(
+                      "size-10 rounded-[10px] border text-[15px] font-semibold tabular-nums transition-[background-color,border-color,color,transform] duration-[var(--dur-2)] active:scale-95",
+                      scoreValue === String(n) ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:border-foreground/50",
+                    )}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              {scoreValue && !errors.score && /^\d+(\.5)?$/.test(scoreValue) && Number(scoreValue) <= HOMEWORK_OUT_OF ? (
+                <GradeBadge pct={(Number(scoreValue) / HOMEWORK_OUT_OF) * 100} size="sm" className="pop-in" />
+              ) : null}
+            </div>
+            <FieldDescription id={`mk-${attempt.id}-desc`}>Counts toward the homework part of the subject grade and appears on the weekly report.</FieldDescription>
+            <FieldError id={`mk-${attempt.id}-err`}>{errors.score?.message}</FieldError>
+          </Field>
+          <Field>
             <FieldLabel htmlFor={`fb-${attempt.id}`} required>
-              One next step
+              Feedback for the student
             </FieldLabel>
             <Textarea
               id={`fb-${attempt.id}`}
@@ -127,7 +181,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
               {...form.register("nextStep")}
             />
             <FieldDescription id={`fb-${attempt.id}-desc`}>
-              Be concrete and kind, for example: “Listen to the example again, then try the first sound.” No scores.
+              One concrete next step, for example: “Listen to the example again, then try the first sound.”
             </FieldDescription>
             <FieldError id={`fb-${attempt.id}-err`}>{errors.nextStep?.message}</FieldError>
           </Field>
@@ -135,7 +189,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
             <Checkbox {...form.register("revisionAllowed")} />
             <span>Allow a new attempt after this feedback</span>
           </label>
-          <Button type="submit" className="self-start" pending={isSubmitting} pendingLabel="Sending feedback…">
+          <Button type="submit" className="self-start" pending={isSubmitting} pendingLabel="Sending…">
             Send feedback
           </Button>
           <Badge tone="outline" className="self-start">Not sent yet</Badge>
