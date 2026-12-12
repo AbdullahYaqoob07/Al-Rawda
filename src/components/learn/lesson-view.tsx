@@ -2,16 +2,19 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ExternalLink, FileText, RefreshCw } from "lucide-react";
+import { ArrowRight, FileText, MonitorPlay } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/misc";
 import { LessonStateBadge } from "@/components/learn/learn-cards";
+import { JoinClassButton } from "@/components/shared/join-class";
 import { setLessonComplete } from "@/lib/actions";
 import { formatSession } from "@/lib/dates";
+import { canJoin, joinInfo } from "@/lib/schedule";
 import { attemptsFor } from "@/lib/selectors";
-import { ApiError, simulateRead } from "@/lib/store";
+import { ApiError } from "@/lib/store";
+import { useNow } from "@/lib/use-now";
 import type { AppState, LearnerProgress, Lesson } from "@/lib/types";
 
 const SECTIONS = [
@@ -70,7 +73,8 @@ export function LessonView({
   const [completeErr, setCompleteErr] = React.useState<string | null>(null);
   const [savingComplete, setSavingComplete] = React.useState(false);
   const [fileErr, setFileErr] = React.useState<string | null>(null);
-  const [linkState, setLinkState] = React.useState<"ok" | "checking" | "error">("ok");
+  const now = useNow(30_000);
+  const info = joinInfo(lesson, now);
 
   // Deep links bring focus to the requested section.
   React.useEffect(() => {
@@ -86,13 +90,8 @@ export function LessonView({
 
   // One leading action (spec 09)
   let lead: React.ReactNode = null;
-  if (lesson.session === "open") {
-    lead = (
-      <a href={lesson.meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-[14px] bg-primary px-6 text-[17px] font-semibold text-white hover:bg-primary-hover">
-        Join class <ExternalLink className="size-5" aria-hidden="true" />
-        <span className="sr-only">(opens the meeting in a new tab)</span>
-      </a>
-    );
+  if (canJoin(info) && !preview) {
+    lead = <JoinClassButton lesson={lesson} learnerId={learnerId} now={now} size="child" />;
   } else if (practice && !pp?.completed && lesson.date <= today) {
     lead = (
       <Link href={preview ? "#activity" : `/learn/practice/${practice.id}`} className="inline-flex min-h-12 items-center gap-2 rounded-[14px] bg-primary px-6 text-[17px] font-semibold text-white hover:bg-primary-hover">
@@ -174,35 +173,35 @@ export function LessonView({
           <h2 id="session-h" tabIndex={-1} className="font-display text-[24px] font-semibold">
             Live class
           </h2>
-          <div className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
-            <p className={lesson.session === "cancelled" ? "line-through" : "font-semibold"}>
-              {formatSession(lesson.date, lesson.time)} · {lesson.durationMin} minutes
-            </p>
-            {lesson.session === "open" ? (
-              <>
-                <p className="text-primary">The join window is open now.</p>
-                {linkState === "error" ? (
-                  <Alert tone="warning" action={<Button size="sm" variant="secondary" onClick={() => { setLinkState("checking"); simulateRead(500).then(() => setLinkState("ok")).catch(() => setLinkState("error")); }}><RefreshCw aria-hidden="true" /> Retry</Button>}>
-                    The class link isn’t available right now. The lesson details below are still here.
-                  </Alert>
-                ) : (
-                  <button type="button" className="self-start text-sm text-muted-foreground underline" onClick={() => setLinkState("error")}>
-                    Link not working?
-                  </button>
-                )}
-              </>
-            ) : lesson.session === "cancelled" ? (
-              <p>This class was cancelled. Your teacher will share what to do instead.</p>
-            ) : lesson.session === "rescheduled" && lesson.rescheduledFrom ? (
-              <p>
-                <strong>Moved.</strong> New time above. It was {formatSession(lesson.rescheduledFrom.date, lesson.rescheduledFrom.time)}.
+          <div className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-1">
+              <p className={lesson.session === "cancelled" ? "line-through" : "font-semibold"}>
+                {formatSession(lesson.date, lesson.time)} · {lesson.durationMin} minutes
               </p>
-            ) : lesson.date > today || lesson.session === "scheduled" ? (
-              <p className="text-muted-foreground">Join class becomes available 10 minutes before the start. Times are Eastern Time (ET).</p>
-            ) : (
-              <p className="text-muted-foreground">This class has finished. The recap is below.</p>
-            )}
+              <p className="flex items-center gap-1.5 text-[14.5px] text-muted-foreground">
+                <MonitorPlay className="size-4" aria-hidden="true" /> Google Meet
+              </p>
+              {lesson.session === "cancelled" ? (
+                <p>This class was cancelled. Your teacher will tell you what to do instead.</p>
+              ) : lesson.session === "rescheduled" && lesson.rescheduledFrom ? (
+                <p>
+                  <strong>Moved.</strong> The new time is shown above. It was {formatSession(lesson.rescheduledFrom.date, lesson.rescheduledFrom.time)}.
+                </p>
+              ) : info.status === "ended" ? (
+                <p className="text-muted-foreground">This class has finished. The recap is below.</p>
+              ) : (
+                <p className="text-[14.5px] text-muted-foreground">Join class unlocks 10 minutes before the start. Times are Eastern Time (ET).</p>
+              )}
+            </div>
+            {info.status !== "ended" && info.status !== "cancelled" && !preview ? (
+              <JoinClassButton lesson={lesson} learnerId={learnerId} now={now} className="sm:w-[220px] [&_button]:w-full" />
+            ) : null}
           </div>
+          {canJoin(info) && !preview ? (
+            <p className="text-[14px] text-muted-foreground">
+              If Google Meet doesn’t open, allow pop-ups for this site and press Join class again. Still stuck? Ask your parent or guardian to contact your teacher.
+            </p>
+          ) : null}
         </section>
 
         <section id="recap" aria-labelledby="recap-h" className="scroll-mt-24 flex flex-col gap-3">
@@ -269,7 +268,7 @@ export function LessonView({
                 </div>
                 {lesson.date <= today && !preview ? (
                   <Link href={`/learn/practice/${practice.id}`} className="inline-flex min-h-12 items-center rounded-[14px] border-[1.5px] border-foreground/70 px-5 font-semibold hover:bg-background">
-                    {pp?.completed ? "Practise again" : pp ? "Continue" : "Start"}
+                    {pp?.completed ? "Practice again" : pp ? "Continue" : "Start"}
                   </Link>
                 ) : null}
               </div>
@@ -305,7 +304,7 @@ export function LessonView({
             <Button variant={complete ? "secondary" : "primary"} size="child" className="self-start" onClick={toggleComplete} pending={savingComplete} pendingLabel="Saving…">
               {complete ? (
                 <>
-                  <CheckCircle2 aria-hidden="true" /> Lesson complete · Undo
+                  Lesson complete · Undo
                 </>
               ) : (
                 "Mark lesson complete"

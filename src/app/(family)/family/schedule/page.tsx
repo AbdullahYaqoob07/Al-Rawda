@@ -1,6 +1,5 @@
 "use client";
 
-import { ExampleNotice } from "@/components/shared/example";
 import { useFamily } from "@/components/shell/guard";
 import { EmptyState, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { ScheduleList } from "@/components/shared/schedule-list";
@@ -20,13 +19,9 @@ export default function FamilySchedulePage() {
 
   return (
     <>
-      <PageHeading eyebrow="Family" description={`All times are cohort time, ${PILOT.timezoneLabel}. The same sessions appear in your child’s classroom.`}>
+      <PageHeading description={`All times are cohort time, ${PILOT.timezoneLabel}. The same sessions appear in your child’s classroom.`}>
         Schedule
       </PageHeading>
-      <ExampleNotice>
-        <strong>Example schedule.</strong> Dates and class times are generated for this demo around today’s date. They are not
-        a real timetable.
-      </ExampleNotice>
       {cohortIds.length === 0 ? (
         <EmptyState title="No confirmed classes yet" action={<LinkButton href="/family">Back to overview</LinkButton>}>
           The schedule appears once an enrollment is confirmed.

@@ -1,27 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, ExternalLink } from "lucide-react";
+import { CalendarClock } from "lucide-react";
+import { JoinClassButton } from "@/components/shared/join-class";
 import { Badge } from "@/components/ui/badge";
 import { formatSession } from "@/lib/dates";
+import { canJoin, joinInfo } from "@/lib/schedule";
 import type { Lesson } from "@/lib/types";
+import { useNow } from "@/lib/use-now";
 
-export function sessionLabel(l: Lesson, today: string): { text: string; tone: "positive" | "warning" | "neutral" | "danger" | "russet" } {
-  if (l.session === "open") return { text: "Join window open", tone: "positive" };
+export function sessionLabel(l: Lesson, today: string, now: Date = new Date()): { text: string; tone: "positive" | "warning" | "neutral" | "danger" | "russet" } {
+  const info = joinInfo(l, now);
+  if (info.status === "live") return { text: "Live now", tone: "positive" };
+  if (info.status === "joinable") return { text: "Starting soon", tone: "positive" };
   if (l.session === "cancelled") return { text: "Cancelled", tone: "danger" };
-  if (l.session === "rescheduled") return { text: "Rescheduled", tone: "warning" };
-  if (l.session === "completed" || l.date < today) return { text: "Completed", tone: "neutral" };
+  if (l.session === "rescheduled" && info.status !== "ended") return { text: "Rescheduled", tone: "warning" };
+  if (info.status === "ended" || l.date < today) return { text: "Completed", tone: "neutral" };
   return { text: "Upcoming", tone: "russet" };
 }
 
-/** Agenda view shared by Family > Schedule and the classroom. */
+/** Agenda view shared by Family > Schedule and the classroom. The meeting link itself is never displayed. */
 export function ScheduleList({ lessons, today, learnerLinks }: { lessons: Lesson[]; today: string; learnerLinks?: boolean }) {
+  const now = useNow(30_000);
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="stagger flex flex-col gap-3">
       {lessons.map((l) => {
-        const s = sessionLabel(l, today);
+        const s = sessionLabel(l, today, now);
+        const info = joinInfo(l, now);
         return (
-          <li key={l.id} className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+          <li key={l.id} className="lift flex flex-col gap-3 rounded-[16px] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
               <CalendarClock className="mt-0.5 size-5 shrink-0 text-russet" aria-hidden="true" />
               <div className="min-w-0">
@@ -36,23 +43,16 @@ export function ScheduleList({ lessons, today, learnerLinks }: { lessons: Lesson
                   )}
                 </p>
                 <p className={l.session === "cancelled" ? "text-muted-foreground line-through" : "text-muted-foreground"}>
-                  {formatSession(l.date, l.time)} · {l.durationMin} min
+                  {formatSession(l.date, l.time)} · {l.durationMin} min · Google Meet
                 </p>
                 {l.session === "rescheduled" && l.rescheduledFrom ? (
-                  <p className="text-sm">
-                    New time above. Was {formatSession(l.rescheduledFrom.date, l.rescheduledFrom.time)}.
-                  </p>
+                  <p className="text-sm">New time above. Was {formatSession(l.rescheduledFrom.date, l.rescheduledFrom.time)}.</p>
                 ) : null}
               </div>
             </div>
             <div className="flex items-center gap-3 ps-8 sm:ps-0">
               <Badge tone={s.tone}>{s.text}</Badge>
-              {l.session === "open" ? (
-                <a href={l.meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline underline-offset-4">
-                  Join class <ExternalLink className="size-4" aria-hidden="true" />
-                  <span className="sr-only">(opens the meeting in a new tab)</span>
-                </a>
-              ) : null}
+              {canJoin(info) ? <JoinClassButton lesson={l} now={now} size="sm" showStatus={false} /> : null}
             </div>
           </li>
         );

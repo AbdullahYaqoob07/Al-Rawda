@@ -7,7 +7,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/overlays";
-import { createExpiredLink, setDemoFailNext, signOut } from "@/lib/actions";
+import { createExpiredLink, setDemoFailNext, setLessonSession, signOut } from "@/lib/actions";
+import { cohortToday } from "@/lib/dates";
+import { nextClass } from "@/lib/selectors";
 import { DEMO } from "@/lib/fixtures";
 import { resetDemo, useAppState } from "@/lib/store";
 import { useSession } from "@/lib/session";
@@ -52,8 +54,11 @@ export function DemoPanel() {
         <CardContent>
           <ol className="list-decimal space-y-2 ps-5">
             <li>Teacher confirms Idris’s pending enrollment → parent creates a code → Idris enters the classroom with both tracks.</li>
-            <li>Amina resumes Arabic practice at question 2, uses a hint, refreshes, and finishes.</li>
-            <li>Amina submits her Arabic assignment → teacher sends feedback in Reviews → Amina sees “Feedback ready”.</li>
+            <li>Press “Start the next class now” below → Amina’s Home and Schedule show Join class, which opens Google Meet in a new tab.</li>
+            <li>Teacher edits a class in Cohorts → Timetable to change its Google Meet link for one class or every upcoming class.</li>
+            <li>Amina resumes Arabic practice at question 2, uses a hint, refreshes, and finishes. The quiz is marked automatically.</li>
+            <li>Amina submits her Arabic assignment → teacher gives a mark and feedback in Reviews → the mark appears in Amina’s Grades.</li>
+            <li>Teacher opens Amina in the Gradebook, adds a recitation mark and publishes the week’s report → the parent sees it under Grades.</li>
             <li>Teacher schedules the draft story on an occupied date to see conflict recovery, then picks a free date.</li>
             <li>Teacher moves today’s story to another day to see the learner’s “no new story today” state.</li>
             <li>The Yunus story has a narration file that is intentionally missing, to show “Audio couldn’t load”.</li>
@@ -100,6 +105,21 @@ export function DemoPanel() {
             >
               Open an expired sign-in link
             </Button>
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                const s0 = state;
+                const l = s0 ? nextClass(s0, s0.cohorts[0].id, cohortToday()) : undefined;
+                if (!l) {
+                  toast("There’s no upcoming class to start.");
+                  return;
+                }
+                await setLessonSession(l.id, "open");
+                toast.success(`Started “${l.title}”. Join class is now available to students.`);
+              }}
+            >
+              Start the next class now
+            </Button>
             <Button variant="destructive" onClick={() => setConfirmReset(true)}>
               Reset demo data
             </Button>
@@ -118,7 +138,7 @@ export function DemoPanel() {
         open={confirmReset}
         onOpenChange={setConfirmReset}
         title="Reset all demo data?"
-        description="This restores the sample enrollments, lessons, stories, progress and feedback, and signs you out. Changes you made in this browser will be lost."
+        description="This restores the sample enrollments, lessons, stories, marks, reports and feedback, and signs you out. Changes you made in this browser will be lost."
         confirmLabel="Reset demo data"
         destructive
         onConfirm={() => {

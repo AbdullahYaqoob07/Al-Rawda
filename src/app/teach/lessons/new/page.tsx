@@ -23,7 +23,9 @@ export default function NewLessonPage() {
     date: addDays(cohortToday(), 7),
     time: "16:30",
     durationMin: 45,
-    meetingUrl: "https://meet.example.org/al-rawda-a",
+    // Reuse the cohort's existing Arabic Meet room; the teacher can change it.
+    meetingUrl:
+      [...state.lessons].reverse().find((l) => l.cohortId === state.cohorts[0].id && l.track === "arabic")?.meetingUrl ?? "",
     status: "draft",
     session: "scheduled",
     recap: "",

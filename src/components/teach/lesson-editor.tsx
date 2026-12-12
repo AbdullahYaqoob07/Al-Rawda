@@ -14,7 +14,7 @@ import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/ui/overlays";
 import { copyText } from "@/components/family/family-widgets";
-import { saveLesson, setLessonPublished } from "@/lib/actions";
+import { normalizeMeetLink, saveLesson, setLessonPublished } from "@/lib/actions";
 import { formatSession, isValidYmd } from "@/lib/dates";
 import { ApiError, getState } from "@/lib/store";
 import type { AppState, Lesson } from "@/lib/types";
@@ -28,7 +28,7 @@ const schema = z.object({
   date: z.string().refine(isValidYmd, "Enter the date as YYYY-MM-DD."),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Enter the time as HH:MM."),
   durationMin: z.coerce.number().int().min(15, "At least 15 minutes.").max(120, "At most 120 minutes."),
-  meetingUrl: z.string().trim().url("Enter a full meeting link starting with https://").refine((v) => v.startsWith("https://"), "Use a secure https:// link."),
+  meetingUrl: z.string().trim().refine((v) => normalizeMeetLink(v) !== null, "Paste a Google Meet link, for example https://meet.google.com/abc-defg-hij."),
   recap: z.string().max(1200, "Keep the recap under 1200 characters."),
   activity: z.string().max(600, "Keep the activity under 600 characters."),
   materials: z.array(
@@ -72,7 +72,7 @@ function fromForm(base: Lesson, v: FormIn): Lesson {
     date: v.date,
     time: v.time,
     durationMin: Number(v.durationMin) || 45,
-    meetingUrl: v.meetingUrl.trim(),
+    meetingUrl: normalizeMeetLink(v.meetingUrl) ?? v.meetingUrl.trim(),
     recap: v.recap,
     activity: v.activity,
     materials: [
@@ -291,8 +291,9 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="le-meetingUrl" required>Meeting link</FieldLabel>
-              <Input id="le-meetingUrl" type="url" inputMode="url" aria-invalid={errors.meetingUrl ? true : undefined} aria-describedby="le-url-err" {...form.register("meetingUrl")} />
+              <FieldLabel htmlFor="le-meetingUrl" required>Google Meet link</FieldLabel>
+              <Input id="le-meetingUrl" type="url" inputMode="url" placeholder="https://meet.google.com/abc-defg-hij" aria-invalid={errors.meetingUrl ? true : undefined} aria-describedby="le-url-help le-url-err" {...form.register("meetingUrl")} />
+              <FieldDescription id="le-url-help">Students see a Join class button, never the link. It unlocks 10 minutes before the class.</FieldDescription>
               <FieldError id="le-url-err">{errors.meetingUrl?.message}</FieldError>
             </Field>
           </FieldSet>
