@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenText, CalendarDays, GraduationCap, House, Languages } from "lucide-react";
+import { BookOpenText, CalendarDays, FolderOpen, GraduationCap, House, Languages } from "lucide-react";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
 import { useLearnerData } from "@/components/learn/use-learner-data";
 import { feedbackReady } from "@/lib/selectors";
@@ -20,6 +20,7 @@ export default function ClassroomShellLayout({ children }: { children: React.Rea
         { href: "/learn/arabic", label: "Arabic", Icon: Languages },
         { href: "/learn/quran", label: "Qur’an", Icon: BookOpenText, match: (p) => p.startsWith("/learn/quran") || p.startsWith("/learn/stories") },
         { href: "/learn/grades", label: "Grades", Icon: GraduationCap, match: (p) => p.startsWith("/learn/grades") || p.startsWith("/learn/progress") },
+        { href: "/learn/materials", label: "Materials", Icon: FolderOpen },
       ]}
       user={
         <span className="flex flex-col">

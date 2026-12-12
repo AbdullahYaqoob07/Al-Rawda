@@ -281,6 +281,61 @@ export interface AttendanceRecord {
   takenAt: string;
 }
 
+/** File metadata. The bytes live outside app state (browser storage here, private object storage in production). */
+export interface Asset {
+  id: string;
+  name: string;
+  mediaType: string;
+  byteCount: number;
+  uploadedBy: string;
+  uploadedAt: string;
+  /** Static file shipped with the seeded data, used instead of stored bytes. */
+  seedUrl?: string;
+}
+
+/** One private conversation between a family and the teacher about one enrollment. */
+export interface ChatThread {
+  id: string;
+  enrollmentId: string;
+  familyId: string;
+  createdAt: string;
+  lastMessageAt: string;
+  familyReadAt?: string;
+  teacherReadAt?: string;
+}
+
+/**
+ * message: text and/or files. bank_request: a family asks for transfer details.
+ * bank_details: the teacher shares the current transfer details (resolved when read).
+ * payment_proof: a family message with at least one screenshot or receipt.
+ */
+export type ChatMessageKind = "message" | "bank_request" | "bank_details" | "payment_proof";
+
+export interface ChatMessage {
+  id: string;
+  threadId: string;
+  kind: ChatMessageKind;
+  author: "family" | "teacher";
+  authorName: string;
+  body: string;
+  attachments: Asset[];
+  sentAt: string;
+}
+
+/** A material uploaded once and shared with whole cohorts and/or individual classes. */
+export interface Resource {
+  id: string;
+  title: string;
+  description?: string;
+  track?: Track;
+  files: Asset[];
+  cohortIds: string[];
+  lessonIds: string[];
+  uploadedBy: string;
+  uploadedAt: string;
+  updatedAt: string;
+}
+
 export interface MagicLink {
   token: string;
   role: "teacher" | "family";
@@ -309,6 +364,9 @@ export interface AppState {
   reports: ReportCard[];
   joins: ClassJoin[];
   attendance: AttendanceRecord[];
+  threads: ChatThread[];
+  messages: ChatMessage[];
+  resources: Resource[];
   magicLinks: MagicLink[];
   codeAttempts: { at: string }[];
   demo: { failNext: boolean };

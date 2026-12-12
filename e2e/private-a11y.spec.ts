@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { enterClassroomWithCode, noHorizontalOverflow, signInFamily, signInTeacher } from "./helpers";
+import { enterClassroomWithCode, noHorizontalOverflow, settleAnimations, signInFamily, signInTeacher } from "./helpers";
 
 const WIDTHS = [320, 390, 768, 1440];
 
@@ -19,6 +19,7 @@ async function axe(page: Page, paths: string[]) {
   for (const path of paths) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await settleAnimations(page);
     const res = await new AxeBuilder({ page }).analyze();
     const bad = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(bad.map((v) => `${path}: ${v.id} (${v.nodes.length})`)).toEqual([]);
@@ -30,6 +31,10 @@ const LEARN = [
   "/learn/arabic",
   "/learn/quran",
   "/learn/progress",
+  "/learn/schedule",
+  "/learn/grades",
+  "/learn/grades?view=history",
+  "/learn/materials",
   "/learn/stories",
   "/learn/stories/today",
   "/learn/lessons/ar-2",
@@ -40,16 +45,24 @@ const TEACH = [
   "/teach",
   "/teach/cohorts",
   "/teach/cohorts/cohort-a",
+  "/teach/cohorts/cohort-a?tab=gradebook",
+  "/teach/cohorts/cohort-a/learners/lr-amina",
+  "/teach/attendance",
+  "/teach/attendance?view=overview",
   "/teach/enrollments",
+  "/teach/messages",
+  "/teach/messages?enrollment=enr-idris",
+  "/teach/materials",
   "/teach/lessons",
   "/teach/lessons/ar-4",
   "/teach/lessons/ar-2/activity",
   "/teach/stories",
   "/teach/reviews",
 ];
-const FAMILY = ["/family", "/family/enroll", "/family/schedule", "/family/settings"];
+const FAMILY = ["/family", "/family/enroll", "/family/schedule", "/family/grades", "/family/attendance", "/family/messages", "/family/messages?enrollment=enr-idris", "/family/settings"];
 
 test("classroom: no overflow at 4 widths, child targets ≥ 48px, RTL Arabic, axe", async ({ page }) => {
+  test.slow(); // sweeps every classroom page at four widths
   await enterClassroomWithCode(page, "Amina");
   await checkPages(page, LEARN);
 
@@ -73,6 +86,7 @@ test("classroom: no overflow at 4 widths, child targets ≥ 48px, RTL Arabic, ax
 });
 
 test("teacher and family workspaces: no overflow at 4 widths, axe", async ({ page }) => {
+  test.slow(); // sweeps every workspace page at four widths
   await signInTeacher(page);
   await checkPages(page, TEACH);
   await page.setViewportSize({ width: 1440, height: 900 });

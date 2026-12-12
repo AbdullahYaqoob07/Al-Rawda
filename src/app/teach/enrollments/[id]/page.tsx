@@ -131,6 +131,9 @@ export default function EnrollmentDetailPage() {
         {e.status === "pending" || e.status === "needs_action" ? (
           <div className="flex flex-wrap gap-3 border-t border-border pt-4">
             <Button onClick={() => setConfirmOpen(true)}>Confirm payment</Button>
+            <LinkButton href={`/teach/messages?enrollment=${e.id}`} variant="secondary">
+              Message family
+            </LinkButton>
             {e.status === "pending" ? (
               <Button variant="secondary" onClick={() => setFixOpen(true)}>
                 Request correction

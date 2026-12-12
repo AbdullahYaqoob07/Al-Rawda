@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/misc";
 import { LessonStateBadge } from "@/components/learn/learn-cards";
 import { JoinClassButton } from "@/components/shared/join-class";
+import { AttachmentLink } from "@/components/files/file-ui";
+import { resourcesForLesson } from "@/lib/materials";
 import { setLessonComplete } from "@/lib/actions";
 import { formatSession } from "@/lib/dates";
 import { canJoin, joinInfo } from "@/lib/schedule";
@@ -70,6 +72,7 @@ export function LessonView({
   const last = attempts[attempts.length - 1];
   const complete = progress.lessonsComplete.includes(lesson.id);
   const asgOpen = !!assignment && (assignment.availableFrom ?? lesson.date) <= today;
+  const shared = resourcesForLesson(state, lesson);
   const [completeErr, setCompleteErr] = React.useState<string | null>(null);
   const [savingComplete, setSavingComplete] = React.useState(false);
   const [fileErr, setFileErr] = React.useState<string | null>(null);
@@ -224,7 +227,16 @@ export function LessonView({
           <h2 id="materials-h" tabIndex={-1} className="font-display text-[24px] font-semibold">
             Materials
           </h2>
-          {lesson.materials.length === 0 ? <p className="text-muted-foreground">No materials for this lesson.</p> : null}
+          {lesson.materials.length === 0 && shared.length === 0 ? <p className="text-muted-foreground">No materials for this lesson.</p> : null}
+          {shared.map((r) => (
+            <div key={r.id} className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
+              <h3 className="font-sans font-semibold">{r.title}</h3>
+              {r.description ? <p className="text-[15px] text-muted-foreground">{r.description}</p> : null}
+              {r.files.map((f) => (
+                <AttachmentLink key={f.id} asset={f} />
+              ))}
+            </div>
+          ))}
           {lesson.materials.map((m) =>
             m.kind === "text" ? (
               <div key={m.id} className="rounded-[14px] border border-border bg-card p-4">

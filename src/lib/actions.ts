@@ -6,10 +6,16 @@ import { DEMO } from "./fixtures";
 import { addDays, cohortToday, isValidYmd } from "./dates";
 import { governingEnrollment, storySlotConflict } from "./selectors";
 import { quizPoints } from "./grades";
+import { deleteBlob, storeFiles } from "./files";
+import { canChat } from "./messages";
 import type {
   AgeBand,
   AppState,
   AnswerState,
+  Asset,
+  ChatMessage,
+  ChatMessageKind,
+  Resource,
   AssessmentKind,
   AttendanceStatus,
   Lesson,
@@ -556,6 +562,141 @@ export function saveRegister(lessonId: string, lines: RegisterLine[], takenBy: s
     },
     { key: `register:${lessonId}` },
   );
+}
+
+/* ============================== Messages ============================== */
+
+export interface SendMessageInput {
+  enrollmentId: string;
+  author: "family" | "teacher";
+  authorName: string;
+  kind?: ChatMessageKind;
+  body: string;
+  files: File[];
+}
+
+/** Sends a message (and any files) about one enrollment, creating the conversation on first use. */
+export async function sendMessage(input: SendMessageInput) {
+  const body = input.body.trim();
+  const kind = input.kind ?? "message";
+  if (kind === "message" || kind === "payment_proof") {
+    if (!body && input.files.length === 0) throw new ApiError("invalid", "Write a message or attach a file.", "body");
+  }
+  if (kind === "payment_proof" && input.files.length === 0) throw new ApiError("invalid", "Attach a screenshot or receipt of the transfer.", "files");
+  if ((kind === "bank_request" || kind === "bank_details") && input.files.length) throw new ApiError("invalid", "Bank details messages can’t include files.");
+  if (body.length > 4000) throw new ApiError("invalid", "Messages can be up to 4,000 characters.", "body");
+  const assets = input.files.length ? await storeFiles(input.files, input.authorName, () => rid("as")) : [];
+  try {
+    return await mutate(
+      (d) => {
+        const e = d.enrollments.find((x) => x.id === input.enrollmentId);
+        if (!e || !canChat(e)) {
+          throw new ApiError("forbidden", "This conversation is closed because the enrollment is no longer active.");
+        }
+        if (input.author === "family" && kind === "bank_details") throw new ApiError("forbidden", "Only the teacher can share bank details.");
+        if (input.author === "teacher" && (kind === "bank_request" || kind === "payment_proof")) throw new ApiError("invalid", "That message type is for families.");
+        const at = nowIso();
+        let t = d.threads.find((x) => x.enrollmentId === e.id);
+        if (!t) {
+          t = { id: rid("th"), enrollmentId: e.id, familyId: e.familyId, createdAt: at, lastMessageAt: at };
+          d.threads.push(t);
+        }
+        const msg: ChatMessage = { id: rid("msg"), threadId: t.id, kind, author: input.author, authorName: input.authorName, body, attachments: assets, sentAt: at };
+        d.messages.push(msg);
+        t.lastMessageAt = at;
+        if (input.author === "family") t.familyReadAt = at;
+        else t.teacherReadAt = at;
+        return msg;
+      },
+      { delay: 380 },
+    );
+  } catch (e) {
+    await Promise.all(assets.map((a) => deleteBlob(a.id).catch(() => undefined)));
+    throw e;
+  }
+}
+
+/** Advances one side's read position. Local only, so opening a conversation never waits. */
+export function markThreadRead(threadId: string, who: "family" | "teacher") {
+  const t = getState().threads.find((x) => x.id === threadId);
+  if (!t) return;
+  const last = t.lastMessageAt;
+  const seen = who === "family" ? t.familyReadAt : t.teacherReadAt;
+  if (seen && seen >= last) return;
+  update((d) => {
+    const x = d.threads.find((y) => y.id === threadId);
+    if (!x) return;
+    if (who === "family") x.familyReadAt = last;
+    else x.teacherReadAt = last;
+  });
+}
+
+/* ============================== Materials ============================== */
+
+export interface ResourceInput {
+  id?: string;
+  title: string;
+  description?: string;
+  track?: Track;
+  cohortIds: string[];
+  lessonIds: string[];
+  keepFiles: Asset[];
+  newFiles: File[];
+}
+
+/** Uploads a material once and shares it with every selected cohort and class. Saving with an id edits it. */
+export async function saveResource(input: ResourceInput, uploadedBy: string) {
+  const title = input.title.trim();
+  const description = input.description?.trim() ?? "";
+  if (title.length < 2 || title.length > 120) throw new ApiError("invalid", "Give the material a title of 2 to 120 characters.", "title");
+  if (description.length > 600) throw new ApiError("invalid", "Keep the description under 600 characters.", "description");
+  if (!input.cohortIds.length && !input.lessonIds.length) throw new ApiError("invalid", "Choose at least one cohort or class.", "audience");
+  if (!input.keepFiles.length && !input.newFiles.length) throw new ApiError("invalid", "Add at least one file.", "files");
+  if (input.keepFiles.length + input.newFiles.length > 10) throw new ApiError("invalid", "A material can have up to 10 files.", "files");
+  const added = input.newFiles.length ? await storeFiles(input.newFiles, uploadedBy, () => rid("as")) : [];
+  let removed: Asset[] = [];
+  try {
+    const saved = await mutate((d) => {
+      const at = nowIso();
+      for (const c of input.cohortIds) if (!d.cohorts.some((x) => x.id === c)) throw new ApiError("conflict", "One of the selected cohorts no longer exists. Check the audience.", "audience");
+      const lessons = input.lessonIds.map((id) => d.lessons.find((l) => l.id === id));
+      if (lessons.some((l) => !l)) throw new ApiError("conflict", "One of the selected classes no longer exists. Check the audience.", "audience");
+      // A class inside a cohort that is already shared in full adds nothing, so keep the list tidy.
+      const lessonIds = [...new Set(lessons.filter((l) => !input.cohortIds.includes(l!.cohortId)).map((l) => l!.id))];
+      const existing = input.id ? d.resources.find((r) => r.id === input.id) : undefined;
+      if (input.id && !existing) throw new ApiError("conflict", "This material was removed. Upload it again.");
+      removed = existing ? existing.files.filter((f) => !input.keepFiles.some((k) => k.id === f.id)) : [];
+      const next: Resource = {
+        id: existing?.id ?? rid("res"),
+        title,
+        description: description || undefined,
+        track: input.track,
+        files: [...input.keepFiles, ...added],
+        cohortIds: [...new Set(input.cohortIds)],
+        lessonIds,
+        uploadedBy,
+        uploadedAt: existing?.uploadedAt ?? at,
+        updatedAt: at,
+      };
+      d.resources = existing ? d.resources.map((r) => (r.id === existing.id ? next : r)) : [next, ...d.resources];
+      return next;
+    });
+    await Promise.all(removed.filter((f) => !f.seedUrl).map((f) => deleteBlob(f.id).catch(() => undefined)));
+    return saved;
+  } catch (e) {
+    await Promise.all(added.map((a) => deleteBlob(a.id).catch(() => undefined)));
+    throw e;
+  }
+}
+
+/** Withdraws a material from every cohort and class it was shared with. */
+export async function deleteResource(id: string) {
+  let files: Asset[] = [];
+  await mutate((d) => {
+    files = d.resources.find((r) => r.id === id)?.files ?? [];
+    d.resources = d.resources.filter((r) => r.id !== id);
+  });
+  await Promise.all(files.filter((f) => !f.seedUrl).map((f) => deleteBlob(f.id).catch(() => undefined)));
 }
 
 /* ============================== Learner ============================== */

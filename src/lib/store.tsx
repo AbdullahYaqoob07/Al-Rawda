@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useSyncExternalStore } from "react";
 import { seedState, STATE_VERSION } from "./fixtures";
+import { clearBlobs } from "./files";
 import type { AppState } from "./types";
 
 /**
@@ -19,7 +20,7 @@ let recoveredFromCorruption = false;
 function isValidState(v: unknown): v is AppState {
   if (!v || typeof v !== "object") return false;
   const s = v as Record<string, unknown>;
-  const arrays = ["families", "learners", "cohorts", "enrollments", "codes", "lessons", "practices", "assignments", "attempts", "stories", "readingChecks", "marks", "reports", "joins", "attendance", "magicLinks", "codeAttempts"];
+  const arrays = ["families", "learners", "cohorts", "enrollments", "codes", "lessons", "practices", "assignments", "attempts", "stories", "readingChecks", "marks", "reports", "joins", "attendance", "threads", "messages", "resources", "magicLinks", "codeAttempts"];
   return (
     s.version === STATE_VERSION &&
     typeof s.seededOn === "string" &&
@@ -77,6 +78,7 @@ export function update(fn: (draft: AppState) => void) {
 }
 
 export function resetDemo() {
+  clearBlobs().catch(() => undefined);
   const fresh = seedState();
   recoveredFromCorruption = false;
   commit(fresh);

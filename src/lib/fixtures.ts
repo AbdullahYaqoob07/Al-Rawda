@@ -1,9 +1,9 @@
 import { PILOT } from "@/content/pilot";
 import { STORY_CONTENT } from "@/content/stories";
 import { addDays, cohortToday, dayOfWeek } from "./dates";
-import type { AppState, AttendanceRecord, Lesson, Mark, Practice, ReportCard, Story } from "./types";
+import type { AppState, Asset, AttendanceRecord, ChatMessage, ChatThread, Lesson, Mark, Practice, ReportCard, Resource, Story } from "./types";
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 export const DEMO = {
   teacherEmail: "teacher@alrawda.example",
   teacherName: "Ustadha Huda",
@@ -351,6 +351,42 @@ export function seedState(today = cohortToday()): AppState {
         ]
       : [];
 
+  /* Messages: Idris’s parent asked for bank details and has an unread reply; Hana’s family answered a correction request. */
+  const teacherName = DEMO.teacherName;
+  const threads: ChatThread[] = [
+    { id: "th-idris", enrollmentId: "enr-idris", familyId: "fam-demo", createdAt: iso(addDays(T, -2), "18:10"), lastMessageAt: iso(addDays(T, -2), "19:05"), familyReadAt: iso(addDays(T, -2), "18:10"), teacherReadAt: iso(addDays(T, -2), "19:05") },
+    { id: "th-hana", enrollmentId: "enr-hana", familyId: "fam-c", createdAt: iso(addDays(S, -3), "12:05"), lastMessageAt: iso(addDays(T, -1), "09:40"), familyReadAt: iso(addDays(T, -1), "09:40"), teacherReadAt: iso(addDays(S, -3), "12:05") },
+  ];
+  const messages: ChatMessage[] = [
+    { id: "msg-idris-1", threadId: "th-idris", kind: "bank_request", author: "family", authorName: "Maryam Hassan", attachments: [], sentAt: iso(addDays(T, -2), "18:10"),
+      body: "Assalamu alaikum. Could you send the bank details for Idris’s enrollment? I’d like to pay this week." },
+    { id: "msg-idris-2", threadId: "th-idris", kind: "bank_details", author: "teacher", authorName: teacherName, attachments: [], sentAt: iso(addDays(T, -2), "19:05"),
+      body: "Wa alaikum assalam. Here are the transfer details. Please include the reference so I can match your payment." },
+    { id: "msg-hana-1", threadId: "th-hana", kind: "message", author: "teacher", authorName: teacherName, attachments: [], sentAt: iso(addDays(S, -3), "12:05"),
+      body: "The transfer we received didn’t include the payment reference. Could you tell me the date you sent it so I can match it?" },
+    { id: "msg-hana-2", threadId: "th-hana", kind: "message", author: "family", authorName: "Khadija Rahman", attachments: [], sentAt: iso(addDays(T, -1), "09:40"),
+      body: "Sorry about that. I sent it on Monday afternoon, $96 from our joint account. I can send a screenshot if that helps." },
+  ];
+
+  /* Materials: one file for the whole of group A, one shared with a single class. */
+  const seedFile = (id: string, name: string, byteCount: number, at: string): Asset => ({
+    id, name, mediaType: "application/pdf", byteCount, uploadedBy: teacherName, uploadedAt: at, seedUrl: `/materials/${name}`,
+  });
+  const resources: Resource[] = [
+    {
+      id: "res-word-cards", title: "Week 2 word cards", track: "arabic",
+      description: "Print one set and cut along the lines. We use them in Tuesday’s class.",
+      files: [seedFile("as-seed-cards", "week-2-word-cards.pdf", 1858, iso(addDays(T, -3), "17:20"))],
+      cohortIds: ["cohort-a"], lessonIds: [], uploadedBy: teacherName, uploadedAt: iso(addDays(T, -3), "17:20"), updatedAt: iso(addDays(T, -3), "17:20"),
+    },
+    {
+      id: "res-vowels", title: "Short vowels practice", track: "quran",
+      description: "Read one row a day before Thursday’s class.",
+      files: [seedFile("as-seed-vowels", "short-vowels-practice.pdf", 1723, iso(addDays(T, -2), "16:45"))],
+      cohortIds: [], lessonIds: ["qu-2"], uploadedBy: teacherName, uploadedAt: iso(addDays(T, -2), "16:45"), updatedAt: iso(addDays(T, -2), "16:45"),
+    },
+  ];
+
   return {
     version: STATE_VERSION,
     seededOn: T,
@@ -526,6 +562,9 @@ export function seedState(today = cohortToday()): AppState {
     reports,
     joins: [],
     attendance,
+    threads,
+    messages,
+    resources,
     magicLinks: [],
     codeAttempts: [],
     demo: { failNext: false },

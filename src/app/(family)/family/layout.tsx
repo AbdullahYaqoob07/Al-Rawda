@@ -1,11 +1,13 @@
 "use client";
 
-import { CalendarCheck, CalendarDays, GraduationCap, Home, UserRound } from "lucide-react";
+import { CalendarCheck, CalendarDays, GraduationCap, Home, MessagesSquare, UserRound } from "lucide-react";
 import { AreaGuard, useFamily } from "@/components/shell/guard";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
+import { familyUnread } from "@/lib/messages";
 
 function FamilyShell({ children }: { children: React.ReactNode }) {
-  const { family } = useFamily();
+  const { state, family } = useFamily();
+  const unread = familyUnread(state, family.id);
   return (
     <WorkspaceShell
       areaName="Family"
@@ -15,6 +17,7 @@ function FamilyShell({ children }: { children: React.ReactNode }) {
         { href: "/family/schedule", label: "Schedule", Icon: CalendarDays },
         { href: "/family/grades", label: "Grades", Icon: GraduationCap },
         { href: "/family/attendance", label: "Attendance", Icon: CalendarCheck },
+        { href: "/family/messages", label: "Messages", Icon: MessagesSquare, badge: unread || undefined },
         { href: "/family/settings", label: "Account", Icon: UserRound },
       ]}
       user={
