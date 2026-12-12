@@ -127,7 +127,7 @@ export const STORY_CONTENT: Record<string, StoryContent> = {
       { ar: "حِكْمَةٌ", en: "wisdom" },
       { ar: "بُنَيَّ", en: "my dear son" },
     ],
-    question: "Which piece of Luqman’s advice would you like to practise this week?",
+    question: "Which piece of Luqman’s advice would you like to practice this week?",
     reference: "Surah Luqman 31:12–19",
     narration: { kind: "speech" },
   },

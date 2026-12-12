@@ -31,7 +31,7 @@ export function SiteHeader() {
                 href={l.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md py-2 text-[16px] font-medium text-foreground underline-offset-[6px] hover:underline",
+                  "rounded-md py-2 text-[16px] font-medium text-foreground underline-offset-[6px] transition-[text-decoration-color] duration-[var(--dur-2)] hover:underline",
                   active && "underline decoration-2",
                 )}
               >
@@ -39,13 +39,18 @@ export function SiteHeader() {
               </Link>
             );
           })}
-          <Link
-            href="/sign-in"
-            className={cn(buttonVariants({ variant: "outline", size: "md" }), "h-11 rounded-full px-6")}
-            aria-current={pathname === "/sign-in" ? "page" : undefined}
-          >
-            Sign in
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/sign-in"
+              className={cn(buttonVariants({ variant: "outline", size: "md" }), "h-11 rounded-full px-6")}
+              aria-current={pathname === "/sign-in" ? "page" : undefined}
+            >
+              Sign in
+            </Link>
+            <Link href="/family/sign-in?next=/family/enroll" className={cn(buttonVariants({ variant: "primary", size: "md" }), "hidden h-11 rounded-full px-6 lg:inline-flex")}>
+              Enroll
+            </Link>
+          </div>
         </nav>
         <div className="md:hidden">
           <Sheet
@@ -63,7 +68,7 @@ export function SiteHeader() {
             }
           >
             <nav aria-label="Main" className="flex flex-col gap-1">
-              {[...links, { href: "/", label: "Home" }].map((l) => (
+              {[{ href: "/", label: "Home" }, ...links].map((l) => (
                 <Link
                   key={l.href}
                   href={l.href}
@@ -86,7 +91,7 @@ export function SiteHeader() {
                 onClick={() => setOpen(false)}
                 className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-2 w-full")}
               >
-                Enroll in the pilot
+                Enroll your child
               </Link>
             </nav>
           </Sheet>

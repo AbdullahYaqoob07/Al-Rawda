@@ -1,8 +1,8 @@
+import Link from "next/link";
 import { TrackIconTile } from "@/components/brand/track-icons";
 import { Breadcrumb } from "@/components/public/breadcrumb";
 import { EnrollCta } from "@/components/public/enroll-cta";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/misc";
-import { ExampleNotice, ExampleTag } from "@/components/shared/example";
 import { PILOT } from "@/content/pilot";
 
 export function CourseDetail({
@@ -11,6 +11,7 @@ export function CourseDetail({
   lede,
   overview,
   example,
+  assessment,
   faq,
 }: {
   track: "arabic" | "quran";
@@ -18,6 +19,7 @@ export function CourseDetail({
   lede: string;
   overview: string[];
   example: React.ReactNode;
+  assessment: { label: string; weight: number; detail: string }[];
   faq: { q: string; a: string }[];
 }) {
   return (
@@ -43,6 +45,27 @@ export function CourseDetail({
             ))}
           </section>
           {example}
+          <section aria-labelledby="assess-h" className="flex flex-col gap-3">
+            <h2 id="assess-h" className="font-display text-[28px] font-semibold">
+              Assessment
+            </h2>
+            <p className="max-w-[680px] text-muted-foreground">
+              The {title} grade is a weighted average of the categories below, on a scale from A (Excellent) to E (Needs support). It
+              appears on the weekly report with the teacher’s comments.{" "}
+              <Link href="/how-it-works#grading" className="font-medium text-foreground underline underline-offset-4">
+                Grade scale
+              </Link>
+            </p>
+            <ul className="stagger grid gap-3 sm:grid-cols-3">
+              {assessment.map((a) => (
+                <li key={a.label} className="flex flex-col gap-1.5 rounded-[16px] border border-border bg-card p-4">
+                  <span className="font-display text-[28px] font-semibold leading-none">{a.weight}%</span>
+                  <span className="font-semibold">{a.label}</span>
+                  <span className="text-[14.5px] text-muted-foreground">{a.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
           <section aria-labelledby="faq-h" className="flex flex-col gap-3">
             <h2 id="faq-h" className="font-display text-[28px] font-semibold">
               Questions
@@ -59,7 +82,7 @@ export function CourseDetail({
         </div>
         <aside aria-label="Enrollment summary" className="lg:sticky lg:top-6 lg:self-start">
           <div className="flex flex-col gap-4 rounded-[18px] border border-border bg-card p-6">
-            <h2 className="font-display text-xl font-semibold">Pilot details</h2>
+            <h2 className="font-display text-xl font-semibold">Course details</h2>
             <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-3 text-[15px]">
               <dt className="text-muted-foreground">Ages</dt>
               <dd>{PILOT.ages}</dd>
@@ -68,20 +91,18 @@ export function CourseDetail({
               <dt className="text-muted-foreground">Schedule</dt>
               <dd>
                 {PILOT.classPattern}
-                <ExampleTag />
               </dd>
+              <dt className="text-muted-foreground">Classes</dt>
+              <dd>Live on Google Meet, 45 minutes</dd>
+              <dt className="text-muted-foreground">Reports</dt>
+              <dd>Weekly, with grades and comments</dd>
               <dt className="text-muted-foreground">Access</dt>
               <dd>Classroom stays open two weeks after the last class</dd>
               <dt className="text-muted-foreground">Fee</dt>
               <dd>
-                <strong>{PILOT.feeLabel} {PILOT.currency}</strong>
-                <ExampleTag /> covers Arabic and Qur’an
+                <strong>{PILOT.feeLabel} {PILOT.currency}</strong> covers Arabic and Qur’an
               </dd>
             </dl>
-            <ExampleNotice>
-              <strong>Example values.</strong> Fee and class times are illustrative for this demo, not real enrollment terms.
-              Payment would be by bank transfer, confirmed by the instructor.
-            </ExampleNotice>
             <EnrollCta className="w-full" />
           </div>
         </aside>

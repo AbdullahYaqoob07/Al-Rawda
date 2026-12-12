@@ -16,11 +16,11 @@ export default function QuranCoursePage() {
     <CourseDetail
       track="quran"
       title="Qur’an"
-      lede="Guided reading with a patient teacher, plus a short Qur’an story to return to every day."
+      lede="Reading with correct vowels and joining, assessed by the teacher every week, and a short Qur’an story for each day."
       overview={[
-        "The Qur’an track has two parts that stay separate. Reading practice is teacher-led: in the first class your teacher listens to your child read and decides where to start. After that, each week brings one reading task, such as short vowels or a verse, and the teacher writes one clear next step after listening.",
-        "Recitation is reviewed live in class. Recording at home is optional. When it is offered, your child presses Record, listens back and chooses whether to send it. Only the teacher hears it.",
-        "Every pilot day also has a three-to-five-minute story from the Qur’an, retold for children with its surah and verse reference and one question to talk about together. Stories are read for enjoyment and are never graded.",
+        "The first class is a placement reading. The teacher listens to each student read and decides where they start, from single letters to short verses.",
+        "Each week has a reading focus, such as short vowels or the opening verses of Al-Fātiḥa. Recitation is assessed live in class and marked out of 10. Students can also record a line at home and send it to the teacher; only the teacher hears it.",
+        "Every day of the course has a three-to-five-minute story from the Qur’an, retold for children with its surah and verse reference and one question to discuss at home. Stories are for reading and discussion and are not graded.",
       ]}
       example={
         <section id="story-sample" aria-labelledby="story-h" className="flex scroll-mt-6 flex-col gap-4">
@@ -42,10 +42,15 @@ export default function QuranCoursePage() {
           </article>
         </section>
       }
+      assessment={[
+        { label: "Recitation", weight: 60, detail: "Assessed live in class each week and marked out of 10." },
+        { label: "Reading tasks", weight: 20, detail: "Weekly reading practice set by the teacher." },
+        { label: "Class participation", weight: 20, detail: "Marked by the teacher after each live class." },
+      ]}
       faq={[
-        { q: "What if my child has never read the Qur’an?", a: "That’s fine. The first reading check finds the right starting point, from letters to short verses." },
-        { q: "Are recordings required?", a: "No. The teacher always reviews reading live in class. Recording is optional for some tasks." },
-        { q: "Who writes the stories?", a: "The instructor prepares and approves every retelling, with the surah and verse reference shown on each story." },
+        { q: "What if my child has never read the Qur’an?", a: "The placement reading finds the right starting point. Many students begin with letters and short vowels." },
+        { q: "Are recordings required?", a: "No. Recitation is always assessed live in class. Recording at home is optional." },
+        { q: "Who writes the stories?", a: "The teacher prepares and approves each retelling. The surah and verse reference is shown with every story." },
       ]}
     />
   );

@@ -1,26 +1,26 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { noHorizontalOverflow } from "./helpers";
+import { noHorizontalOverflow, settleAnimations } from "./helpers";
 
 test("homepage hero, courses and navigation", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Arabic and Qur’an\s*for young\s*learners/);
-  await expect(page.getByText("Online lessons and playful practice for children up to age 12.")).toBeVisible();
-  await expect(page.getByRole("img", { name: /child seen from behind/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Live Arabic and Qur’an classes for children/);
+  await expect(page.getByText(/Small groups with one teacher on Google Meet/)).toBeVisible();
+  await expect(page.getByRole("img", { name: /takes notes during an online class/ })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Courses" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "How it works" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Sign in" })).toBeVisible();
-  await page.getByRole("link", { name: "Explore courses" }).click();
+  await page.getByRole("link", { name: "View courses" }).click();
   await expect(page).toHaveURL(/#courses$/);
-  await expect(page.getByRole("heading", { name: "Explore our courses" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Two subjects, one enrollment" })).toBeVisible();
   await page.locator("#courses").getByRole("link", { name: "Arabic", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Arabic" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Enroll in the pilot" }).first()).toHaveAttribute("href", "/family/sign-in?next=/family/enroll");
+  await expect(page.getByRole("link", { name: "Enroll your child" }).first()).toHaveAttribute("href", "/family/sign-in?next=/family/enroll");
   await page.goto("/courses/quran");
   await expect(page.getByRole("heading", { name: /Sample story: Sulayman and the ant/ })).toBeVisible();
   await page.goto("/how-it-works");
-  await expect(page.getByRole("heading", { level: 1, name: "How the pilot works" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "How Al Rawda works" })).toBeVisible();
 });
 
 test("sign-in offers exactly Teacher and Student, with family link in Student", async ({ page }) => {
@@ -71,13 +71,14 @@ test("no horizontal overflow on public pages at 320/390/768/1440", async ({ page
 test("axe: no serious or critical issues on public pages", async ({ page }) => {
   for (const p of ["/", "/courses", "/courses/arabic", "/courses/quran", "/how-it-works", "/sign-in", "/sign-in?role=teacher", "/family/sign-in"]) {
     await page.goto(p);
+    await settleAnimations(page);
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(bad.map((v) => `${p}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
   }
 });
 
-test("reduced motion is honoured", async ({ browser }) => {
+test("reduced motion is honored", async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await page.goto("/");

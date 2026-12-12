@@ -9,11 +9,11 @@ export default function ArabicCoursePage() {
     <CourseDetail
       track="arabic"
       title="Arabic"
-      lede="First words and sentences for children aged 8 to 12, taught in small steps they can practise alone."
+      lede="Vocabulary, pronunciation and first sentences for children aged 8 to 12, starting from greetings and single words."
       overview={[
-        "Each week starts with a 45-minute live class. The teacher introduces four or five new words with pictures, sounds and gestures, then the group builds simple sentences together.",
-        "Between classes, children practise in short sessions: listen to a word, choose the picture, match words to pictures and build a phrase. Every word is shown with full vowel marks, and a hint is always one tap away. We count hint-assisted answers separately so the progress view stays honest.",
-        "One short written assignment each week gets a personal next step from the teacher.",
+        "Each week begins with a 45-minute live class on Google Meet. The teacher introduces four or five new words with pictures and audio, then the group uses them in short sentences.",
+        "On other days students complete short exercises: listening and choosing the right picture, matching words to pictures and building a phrase. Every word is written with full vowel marks, and a hint is available on each question. Answers given with a hint are recorded separately, so progress reflects what a student can recall unaided.",
+        "One written assignment each week is marked out of 10, with a comment from the teacher on what to work on next.",
       ]}
       example={
         <section aria-labelledby="example-h" className="flex flex-col gap-3">
@@ -22,15 +22,20 @@ export default function ArabicCoursePage() {
           </h2>
           <p className="max-w-[680px] text-muted-foreground">
             Week 2 introduces <span lang="ar" dir="rtl" className="font-arabic text-[20px] text-foreground">هٰذَا</span> (this is)
-            with كِتَابٌ, قَلَمٌ, بَابٌ and بَيْتٌ. Try the first practice card:
+            with كِتَابٌ, قَلَمٌ, بَابٌ and بَيْتٌ. Try the first exercise:
           </p>
           <SampleWord />
         </section>
       }
+      assessment={[
+        { label: "Homework", weight: 40, detail: "One written assignment a week, marked out of 10 with a comment." },
+        { label: "Quizzes", weight: 40, detail: "Practice exercises, marked automatically, and short oral checks in class." },
+        { label: "Class participation", weight: 20, detail: "Marked by the teacher after each live class." },
+      ]}
       faq={[
-        { q: "Does my child need to read Arabic already?", a: "No. The pilot starts from greetings and single words. Children who already read Arabic letters still enjoy the speaking and sentence work." },
-        { q: "How long is daily practice?", a: "About 10 to 15 minutes on non-class days. Children can stop at any point with Save and exit and pick up at the same question." },
-        { q: "Is there homework?", a: "One short assignment a week, usually writing three sentences. The teacher replies with one concrete next step." },
+        { q: "Does my child need to read Arabic already?", a: "No. The course starts with greetings and single words. Children who already read Arabic letters still benefit from the speaking and sentence work." },
+        { q: "How much practice is there between classes?", a: "About 10 to 15 minutes on days without a class. Students can stop at any point with Save and exit and continue from the same question later." },
+        { q: "How is homework marked?", a: "Each assignment is marked out of 10 with one written next step. If the teacher allows a second attempt, the new mark replaces the first." },
       ]}
     />
   );
