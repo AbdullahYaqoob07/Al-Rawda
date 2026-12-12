@@ -227,6 +227,60 @@ export interface ReadingCheck {
   nextStep: string;
 }
 
+/* ---------------- Assessment ---------------- */
+
+/** What a mark was awarded for. Category weights live in `lib/grades.ts`. */
+export type AssessmentKind = "homework" | "quiz" | "recitation" | "participation";
+
+export interface Mark {
+  id: string;
+  learnerId: string;
+  track: Track;
+  kind: AssessmentKind;
+  title: string;
+  week: number;
+  /** Cohort-local YYYY-MM-DD the work was done or assessed. */
+  date: string;
+  score: number;
+  outOf: number;
+  comment?: string;
+  source?: { attemptId?: string; practiceId?: string; lessonId?: string };
+  /** Teacher name, or "Marked automatically" for practice quizzes. */
+  gradedBy: string;
+  gradedAt: string;
+}
+
+/** A weekly report the teacher publishes to the learner and family. Numbers are derived from marks up to `week`. */
+export interface ReportCard {
+  id: string;
+  learnerId: string;
+  cohortId: string;
+  week: number;
+  publishedAt: string;
+  teacher: string;
+  comments: { arabic: string; quran: string; overall: string };
+}
+
+/** Recorded when a learner presses Join class (used for the teacher's attendance view). */
+export interface ClassJoin {
+  lessonId: string;
+  learnerId: string;
+  at: string;
+}
+
+export type AttendanceStatus = "present" | "late" | "absent" | "excused";
+
+/** One line of a class register, taken (or confirmed) by the teacher. */
+export interface AttendanceRecord {
+  lessonId: string;
+  learnerId: string;
+  status: AttendanceStatus;
+  minutesLate?: number;
+  note?: string;
+  takenBy: string;
+  takenAt: string;
+}
+
 export interface MagicLink {
   token: string;
   role: "teacher" | "family";
@@ -251,6 +305,10 @@ export interface AppState {
   stories: Story[];
   progress: Record<string, LearnerProgress>;
   readingChecks: ReadingCheck[];
+  marks: Mark[];
+  reports: ReportCard[];
+  joins: ClassJoin[];
+  attendance: AttendanceRecord[];
   magicLinks: MagicLink[];
   codeAttempts: { at: string }[];
   demo: { failNext: boolean };

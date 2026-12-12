@@ -1,14 +1,21 @@
 import { PILOT } from "@/content/pilot";
 import { STORY_CONTENT } from "@/content/stories";
 import { addDays, cohortToday, dayOfWeek } from "./dates";
-import type { AppState, Lesson, Practice, Story } from "./types";
+import type { AppState, AttendanceRecord, Lesson, Mark, Practice, ReportCard, Story } from "./types";
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 5;
 export const DEMO = {
   teacherEmail: "teacher@alrawda.example",
   teacherName: "Ustadha Huda",
   familyEmail: "parent@example.com",
   invitedTeachers: ["teacher@alrawda.example"],
+};
+
+/** Sample Google Meet rooms (one recurring room per track, as most teachers set them up). */
+export const SAMPLE_MEET = {
+  arabic: "https://meet.google.com/alr-arab-grpa",
+  quran: "https://meet.google.com/alr-qurn-grpa",
+  saturday: "https://meet.google.com/alr-satd-grpb",
 };
 
 const iso = (ymd: string, hhmm = "12:00") => new Date(`${ymd}T${hhmm}:00-05:00`).toISOString();
@@ -32,7 +39,7 @@ export function seedState(today = cohortToday()): AppState {
     cohortId: "cohort-a",
     time: "16:30",
     durationMin: 45,
-    meetingUrl: "https://meet.example.org/al-rawda-a",
+    meetingUrl: SAMPLE_MEET[l.track],
     status: "published",
     session: l.date < T ? "completed" : "scheduled",
     recap: "",
@@ -50,7 +57,7 @@ export function seedState(today = cohortToday()): AppState {
       track: "arabic",
       week: 1,
       title: "Hello! Sun, moon and cat",
-      objective: "Greet the class in Arabic and recognise three picture words: sun, moon and cat.",
+      objective: "Greet the class in Arabic and recognize three picture words: sun, moon and cat.",
       date: tue(1),
       recap:
         "We said اَلسَّلَامُ عَلَيْكُمْ to each other and met three words: شَمْسٌ (sun), قَمَرٌ (moon) and قِطَّةٌ (cat). Everyone found the moon on their picture card.",
@@ -68,7 +75,7 @@ export function seedState(today = cohortToday()): AppState {
       objective: "Use هٰذَا (this is) with four classroom and home words to make a short sentence.",
       date: tue(2),
       recap:
-        "We learned هٰذَا (this is) and built sentences like هٰذَا كِتَابٌ (This is a book). We practised كِتَابٌ, قَلَمٌ, بَابٌ and بَيْتٌ, then described a big book with كَبِيرٌ.",
+        "We learned هٰذَا (this is) and built sentences like هٰذَا كِتَابٌ (This is a book). We practiced كِتَابٌ, قَلَمٌ, بَابٌ and بَيْتٌ, then described a big book with كَبِيرٌ.",
       materials: [
         {
           id: "m1",
@@ -78,7 +85,7 @@ export function seedState(today = cohortToday()): AppState {
         },
         { id: "m2", label: "Printable word cards", kind: "file", fileType: "PDF", sizeKb: 240 },
       ],
-      activity: "Practise the five words in the practice player, then write your sentences in the assignment.",
+      activity: "Practice the five words in the practice player, then write your sentences in the assignment.",
       replay: "unavailable",
       practiceId: "pr-ar-2",
       assignmentId: "as-ar-2",
@@ -149,9 +156,10 @@ export function seedState(today = cohortToday()): AppState {
       track: "arabic",
       week: 1,
       title: "Hello! Sun, moon and cat",
-      objective: "Greet the class and recognise three picture words.",
+      objective: "Greet the class and recognize three picture words.",
       date: addDays(S, 5),
       time: "10:00",
+      meetingUrl: SAMPLE_MEET.saturday,
     }),
   ];
 
@@ -268,14 +276,89 @@ export function seedState(today = cohortToday()): AppState {
     updatedAt: now,
   }));
 
+  // Marks for classes and work that have already happened (strictly before today).
+  const teacher = DEMO.teacherName;
+  const mark = (
+    id: string,
+    learnerId: string,
+    m: Omit<Mark, "id" | "learnerId" | "gradedBy" | "gradedAt"> & { gradedBy?: string },
+  ): Mark => ({ id, learnerId, ...m, gradedBy: m.gradedBy ?? teacher, gradedAt: iso(m.date, "18:30") });
+  const marks: Mark[] = [
+    mark("mk-am-1", "lr-amina", { track: "arabic", kind: "quiz", week: 1, date: tue(1), title: "Practice quiz: Sun, moon and cat", score: 5, outOf: 6, gradedBy: "Marked automatically", source: { practiceId: "pr-ar-1" } }),
+    mark("mk-am-2", "lr-amina", { track: "arabic", kind: "quiz", week: 1, date: tue(1), title: "Oral check: greetings and picture words", score: 8, outOf: 10, comment: "Clear greeting. Hold the doubled ṭ in قِطَّةٌ a little longer." }),
+    mark("mk-am-3", "lr-amina", { track: "arabic", kind: "participation", week: 1, date: tue(1), title: "Arabic class, week 1", score: 9, outOf: 10, comment: "Answered every picture-card question.", source: { lessonId: "ar-1" } }),
+    mark("mk-am-4", "lr-amina", { track: "quran", kind: "recitation", week: 1, date: thu(1), title: "Placement reading", score: 7, outOf: 10, comment: "Reads isolated letters confidently. Next: keep each short vowel the same length.", source: { lessonId: "qu-1" } }),
+    mark("mk-am-5", "lr-amina", { track: "quran", kind: "participation", week: 1, date: thu(1), title: "Qur’an class, week 1", score: 10, outOf: 10, source: { lessonId: "qu-1" } }),
+    mark("mk-am-6", "lr-amina", { track: "arabic", kind: "participation", week: 2, date: tue(2), title: "Arabic class, week 2", score: 8, outOf: 10, comment: "Built two sentences with هٰذَا. Volunteer answers more often.", source: { lessonId: "ar-2" } }),
+    mark("mk-am-7", "lr-amina", { track: "quran", kind: "recitation", week: 2, date: thu(2), title: "Short vowels: fatḥa, kasra and ḍamma", score: 8, outOf: 10, comment: "Even vowel lengths on بَ بِ بُ. Watch the kasra on تِ.", source: { lessonId: "qu-2" } }),
+    mark("mk-am-8", "lr-amina", { track: "quran", kind: "participation", week: 2, date: thu(2), title: "Qur’an class, week 2", score: 9, outOf: 10, source: { lessonId: "qu-2" } }),
+    mark("mk-zy-1", "lr-zayd", { track: "arabic", kind: "quiz", week: 1, date: tue(1), title: "Oral check: greetings and picture words", score: 7, outOf: 10, comment: "Knows all three words. Practice the greeting aloud." }),
+    mark("mk-zy-2", "lr-zayd", { track: "arabic", kind: "participation", week: 1, date: tue(1), title: "Arabic class, week 1", score: 7, outOf: 10, comment: "Quiet in the first class but answered when asked.", source: { lessonId: "ar-1" } }),
+    mark("mk-zy-3", "lr-zayd", { track: "quran", kind: "recitation", week: 1, date: thu(1), title: "Placement reading", score: 6, outOf: 10, comment: "Knows most letters. Mixes ث and س.", source: { lessonId: "qu-1" } }),
+    mark("mk-zy-4", "lr-zayd", { track: "quran", kind: "participation", week: 1, date: thu(1), title: "Qur’an class, week 1", score: 8, outOf: 10, source: { lessonId: "qu-1" } }),
+    mark("mk-zy-5", "lr-zayd", { track: "arabic", kind: "participation", week: 2, date: tue(2), title: "Arabic class, week 2", score: 9, outOf: 10, comment: "Much more confident this week.", source: { lessonId: "ar-2" } }),
+  ].filter((m) => m.date < T);
+
+  // Class registers for classes already held. Zayd joined the first Qur’an class late and missed the second.
+  const reg = (lessonId: string, date: string, time: string, learnerId: string, status: AttendanceRecord["status"], extra: Partial<AttendanceRecord> = {}): AttendanceRecord => ({
+    lessonId,
+    learnerId,
+    status,
+    takenBy: teacher,
+    takenAt: iso(date, time),
+    ...extra,
+  });
+  const attendance: AttendanceRecord[] = [
+    reg("ar-1", tue(1), "17:20", "lr-amina", "present"),
+    reg("ar-1", tue(1), "17:20", "lr-zayd", "present"),
+    reg("qu-1", thu(1), "17:20", "lr-amina", "present"),
+    reg("qu-1", thu(1), "17:20", "lr-zayd", "late", { minutesLate: 7, note: "Connection trouble at the start." }),
+    reg("ar-2", tue(2), "17:20", "lr-amina", "present"),
+    reg("ar-2", tue(2), "17:20", "lr-zayd", "present"),
+    reg("qu-2", thu(2), "17:20", "lr-amina", "present"),
+    reg("qu-2", thu(2), "17:20", "lr-zayd", "absent"),
+  ].filter((a) => a.takenAt.slice(0, 10) < T);
+
+  const reports: ReportCard[] =
+    addDays(S, 6) < T
+      ? [
+          {
+            id: "rep-amina-1",
+            learnerId: "lr-amina",
+            cohortId: "cohort-a",
+            week: 1,
+            publishedAt: iso(addDays(S, 6), "18:00"),
+            teacher,
+            comments: {
+              arabic: "Amina recognizes all three picture words and greets the class with confidence. Next we build full sentences with هٰذَا.",
+              quran: "Accurate on isolated letters. Our focus now is keeping the short vowels even in length.",
+              overall: "A strong first week. Amina is attentive in class and completes her practice on time.",
+            },
+          },
+          {
+            id: "rep-zayd-1",
+            learnerId: "lr-zayd",
+            cohortId: "cohort-a",
+            week: 1,
+            publishedAt: iso(addDays(S, 6), "18:05"),
+            teacher,
+            comments: {
+              arabic: "Zayd knows the week’s vocabulary. He should practice saying the greeting aloud at home.",
+              quran: "Knows most letters. We are separating ث from س with daily mirror practice.",
+              overall: "A settled start. More confidence speaking in class will lift both subjects.",
+            },
+          },
+        ]
+      : [];
+
   return {
     version: STATE_VERSION,
     seededOn: T,
     families: [
-      { id: "fam-demo", adultName: "Sample Parent", email: DEMO.familyEmail, createdAt: iso(addDays(S, -10)) },
-      { id: "fam-b", adultName: "Family B (sample)", email: "family-b@example.com", createdAt: iso(addDays(S, -9)) },
-      { id: "fam-c", adultName: "Family C (sample)", email: "family-c@example.com", createdAt: iso(addDays(S, -6)) },
-      { id: "fam-d", adultName: "Family D (sample)", email: "family-d@example.com", createdAt: iso(addDays(T, -2)) },
+      { id: "fam-demo", adultName: "Maryam Hassan", email: DEMO.familyEmail, createdAt: iso(addDays(S, -10)) },
+      { id: "fam-b", adultName: "Yusuf Haddad", email: "family-b@example.com", createdAt: iso(addDays(S, -9)) },
+      { id: "fam-c", adultName: "Khadija Rahman", email: "family-c@example.com", createdAt: iso(addDays(S, -6)) },
+      { id: "fam-d", adultName: "Omar Siddiqui", email: "family-d@example.com", createdAt: iso(addDays(T, -2)) },
     ],
     learners: [
       { id: "lr-amina", familyId: "fam-demo", displayName: "Amina", ageBand: "10-12" },
@@ -435,10 +518,14 @@ export function seedState(today = cohortToday()): AppState {
         learnerId: "lr-amina",
         date: thu(1),
         level: "Reads isolated letters confidently; starting short vowels.",
-        nextStep: "Practise the short vowels on بَ بِ بُ, keeping each sound the same length.",
+        nextStep: "Practice the short vowels on بَ بِ بُ, keeping each sound the same length.",
       },
       { learnerId: "lr-zayd", date: thu(1), level: "Knows most letters; mixes ث and س.", nextStep: "Show your tongue for ث, then say ثَ three times." },
     ],
+    marks,
+    reports,
+    joins: [],
+    attendance,
     magicLinks: [],
     codeAttempts: [],
     demo: { failNext: false },

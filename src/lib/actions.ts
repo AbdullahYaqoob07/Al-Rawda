@@ -5,15 +5,21 @@ import { setSession } from "./session";
 import { DEMO } from "./fixtures";
 import { addDays, cohortToday, isValidYmd } from "./dates";
 import { governingEnrollment, storySlotConflict } from "./selectors";
+import { quizPoints } from "./grades";
 import type {
   AgeBand,
   AppState,
   AnswerState,
+  AssessmentKind,
+  AttendanceStatus,
   Lesson,
   LearnerProgress,
+  Mark,
   PracticeQuestion,
+  ReportCard,
   SessionState,
   Story,
+  Track,
 } from "./types";
 
 const nowIso = () => new Date().toISOString();
@@ -361,18 +367,194 @@ export function newId(prefix: string) {
   return rid(prefix);
 }
 
-export function sendFeedback(attemptId: string, nextStep: string, revisionAllowed: boolean, reviewer: string) {
+/** Marks the attempt and records the homework mark. A later attempt's mark replaces the earlier one for the same assignment. */
+export function sendFeedback(
+  attemptId: string,
+  nextStep: string,
+  revisionAllowed: boolean,
+  reviewer: string,
+  result: { score: number; outOf: number },
+) {
   return mutate(
     (d) => {
       const a = d.attempts.find((x) => x.id === attemptId);
       if (!a) throw new ApiError("invalid", "Attempt not found.");
       if (a.status === "reviewed") throw new ApiError("conflict", `This attempt was already reviewed by ${a.feedback?.reviewer ?? "another teacher"}.`);
+      if (!(result.score >= 0 && result.score <= result.outOf)) throw new ApiError("invalid", `Enter a mark between 0 and ${result.outOf}.`, "score");
       a.status = "reviewed";
       a.feedback = { nextStep: nextStep.trim(), revisionAllowed, reviewedAt: nowIso(), reviewer };
       a.feedbackSeen = false;
+      const asg = d.assignments.find((x) => x.id === a.assignmentId);
+      const lesson = asg ? d.lessons.find((l) => l.id === asg.lessonId) : undefined;
+      if (asg) {
+        const sameAssignment = (m: Mark) => m.learnerId === a.learnerId && m.kind === "homework" && d.attempts.some((t) => t.id === m.source?.attemptId && t.assignmentId === asg.id);
+        d.marks = d.marks.filter((m) => !sameAssignment(m));
+        d.marks.push({
+          id: rid("mk"),
+          learnerId: a.learnerId,
+          track: asg.track,
+          kind: "homework",
+          title: a.number > 1 ? `${asg.title} (attempt ${a.number})` : asg.title,
+          week: lesson?.week ?? 1,
+          date: cohortToday(),
+          score: result.score,
+          outOf: result.outOf,
+          comment: nextStep.trim(),
+          source: { attemptId: a.id, lessonId: lesson?.id },
+          gradedBy: reviewer,
+          gradedAt: nowIso(),
+        });
+      }
       return a;
     },
     { key: `feedback:${attemptId}` },
+  );
+}
+
+export interface MarkInput {
+  id?: string;
+  learnerId: string;
+  track: Track;
+  kind: AssessmentKind;
+  title: string;
+  week: number;
+  date: string;
+  score: number;
+  outOf: number;
+  comment?: string;
+  lessonId?: string;
+}
+
+/** Teacher-entered mark (recitation, participation, oral checks). Saving again with the same id edits it. */
+export function saveMark(input: MarkInput, gradedBy: string) {
+  return mutate(
+    (d) => {
+      if (!(input.outOf > 0)) throw new ApiError("invalid", "Enter what the mark is out of.", "outOf");
+      if (!(input.score >= 0 && input.score <= input.outOf)) throw new ApiError("invalid", `Enter a mark between 0 and ${input.outOf}.`, "score");
+      const existing = input.id ? d.marks.find((m) => m.id === input.id) : undefined;
+      // One participation mark per learner per class.
+      if (input.kind === "participation" && input.lessonId) {
+        const dup = d.marks.find((m) => m.id !== input.id && m.learnerId === input.learnerId && m.kind === "participation" && m.source?.lessonId === input.lessonId);
+        if (dup) throw new ApiError("conflict", "This class already has a participation mark. Edit that one instead.", "lessonId");
+      }
+      const next: Mark = {
+        id: existing?.id ?? rid("mk"),
+        learnerId: input.learnerId,
+        track: input.track,
+        kind: input.kind,
+        title: input.title.trim(),
+        week: input.week,
+        date: input.date,
+        score: input.score,
+        outOf: input.outOf,
+        comment: input.comment?.trim() || undefined,
+        source: input.lessonId ? { ...existing?.source, lessonId: input.lessonId } : existing?.source,
+        gradedBy,
+        gradedAt: nowIso(),
+      };
+      if (existing) d.marks = d.marks.map((m) => (m.id === existing.id ? next : m));
+      else d.marks.push(next);
+      return next;
+    },
+    { key: `mark:${input.id ?? input.learnerId + input.title}` },
+  );
+}
+
+export function deleteMark(markId: string) {
+  return mutate((d) => {
+    d.marks = d.marks.filter((m) => m.id !== markId);
+  });
+}
+
+/** Publishes (or re-publishes) the weekly report for one learner. */
+export function publishReport(input: Omit<ReportCard, "id" | "publishedAt">) {
+  return mutate(
+    (d) => {
+      const existing = d.reports.find((r) => r.learnerId === input.learnerId && r.week === input.week);
+      const next: ReportCard = { ...input, id: existing?.id ?? rid("rep"), publishedAt: nowIso() };
+      d.reports = existing ? d.reports.map((r) => (r.id === existing.id ? next : r)) : [...d.reports, next];
+      return next;
+    },
+    { key: `report:${input.learnerId}:${input.week}` },
+  );
+}
+
+/** Accepts "meet.google.com/abc-defg-hij" with or without https:// and returns the canonical link, or null. */
+export function normalizeMeetLink(raw: string): string | null {
+  const v = raw.trim();
+  if (!v) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+    if (url.hostname !== "meet.google.com" || url.pathname.length < 2) return null;
+    return `https://meet.google.com${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Sets the Google Meet link for a class, or for every upcoming class of that track in the cohort. */
+export function setLessonMeetLink(lessonId: string, raw: string, applyToTrack: boolean) {
+  return mutate((d) => {
+    const url = normalizeMeetLink(raw);
+    if (!url) throw new ApiError("invalid", "Paste a Google Meet link, for example https://meet.google.com/abc-defg-hij.", "meetingUrl");
+    const l = d.lessons.find((x) => x.id === lessonId);
+    if (!l) throw new ApiError("invalid", "Lesson not found.");
+    const today = cohortToday();
+    const targets = applyToTrack
+      ? d.lessons.filter((x) => x.cohortId === l.cohortId && x.track === l.track && (x.id === l.id || x.date >= today))
+      : [l];
+    targets.forEach((x) => {
+      x.meetingUrl = url;
+      x.updatedAt = nowIso();
+    });
+    return targets.length;
+  });
+}
+
+/** Records that a learner pressed Join class. Local-only so the new tab opens without waiting. */
+export function recordJoin(lessonId: string, learnerId: string) {
+  update((d) => {
+    if (!d.joins.some((j) => j.lessonId === lessonId && j.learnerId === learnerId)) d.joins.push({ lessonId, learnerId, at: nowIso() });
+  });
+}
+
+export interface RegisterLine {
+  learnerId: string;
+  status: AttendanceStatus;
+  minutesLate?: number;
+  note?: string;
+}
+
+/** Saves the register for one class. Every learner on the roster needs a status. */
+export function saveRegister(lessonId: string, lines: RegisterLine[], takenBy: string) {
+  return mutate(
+    (d) => {
+      const l = d.lessons.find((x) => x.id === lessonId);
+      if (!l) throw new ApiError("invalid", "Class not found.");
+      if (l.session === "cancelled") throw new ApiError("invalid", "This class was cancelled, so it has no register.");
+      const missing = lines.filter((x) => !x.status);
+      if (missing.length) throw new ApiError("invalid", "Choose a status for every student before saving.");
+      for (const x of lines) {
+        if (x.status === "late" && x.minutesLate !== undefined && !(x.minutesLate >= 1 && x.minutesLate <= l.durationMin)) {
+          throw new ApiError("invalid", `Minutes late must be between 1 and ${l.durationMin}.`, `late-${x.learnerId}`);
+        }
+      }
+      const at = nowIso();
+      d.attendance = d.attendance.filter((a) => !(a.lessonId === lessonId && lines.some((x) => x.learnerId === a.learnerId)));
+      for (const x of lines) {
+        d.attendance.push({
+          lessonId,
+          learnerId: x.learnerId,
+          status: x.status,
+          minutesLate: x.status === "late" ? x.minutesLate : undefined,
+          note: x.note?.trim() || undefined,
+          takenBy,
+          takenAt: at,
+        });
+      }
+      return lines.length;
+    },
+    { key: `register:${lessonId}` },
   );
 }
 
@@ -464,6 +646,7 @@ export function goToQuestion(learnerId: string, practiceId: string, index: numbe
     if (index >= total) {
       pp.completed = true;
       pp.currentIndex = total - 1;
+      recordQuizMark(d, learnerId, practiceId);
     } else {
       pp.currentIndex = index;
       // later recall checks start without any hint already shown
@@ -473,6 +656,32 @@ export function goToQuestion(learnerId: string, practiceId: string, index: numbe
     }
     pp.updatedAt = nowIso();
   }, { delay: 150 });
+}
+
+/** Auto-marks a finished practice quiz. Practicing again keeps the better result. */
+function recordQuizMark(d: AppState, learnerId: string, practiceId: string) {
+  const practice = d.practices.find((p) => p.id === practiceId);
+  const pp = d.progress[learnerId]?.practice[practiceId];
+  if (!practice || !pp) return;
+  const lesson = d.lessons.find((l) => l.id === practice.lessonId);
+  const { score, outOf } = quizPoints(pp.answers, practice.questions.map((q) => q.id));
+  const existing = d.marks.find((m) => m.learnerId === learnerId && m.source?.practiceId === practiceId);
+  if (existing && existing.score / existing.outOf >= score / outOf) return;
+  const next: Mark = {
+    id: existing?.id ?? rid("mk"),
+    learnerId,
+    track: lesson?.track ?? "arabic",
+    kind: "quiz",
+    title: `Practice quiz: ${practice.title}`,
+    week: lesson?.week ?? 1,
+    date: cohortToday(),
+    score,
+    outOf,
+    source: { practiceId, lessonId: lesson?.id },
+    gradedBy: "Marked automatically",
+    gradedAt: nowIso(),
+  };
+  d.marks = existing ? d.marks.map((m) => (m.id === existing.id ? next : m)) : [...d.marks, next];
 }
 
 /** Start a fresh recall round; vocabulary metrics are kept (each item counted once per metric). */

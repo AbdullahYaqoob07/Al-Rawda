@@ -13,6 +13,12 @@ export const PILOT = {
   classPattern: "Tuesdays (Arabic) and Thursdays (Qur’an), 4:30–5:15 PM ET",
   paymentMethod: "Bank transfer, confirmed manually by the instructor",
   paymentWindow: "within 3 days of submitting",
+  /** Transfer details shown on the enrollment and shared by the teacher in Messages. */
+  bank: {
+    accountName: "Al Rawda Learning",
+    accountNumber: "00-0000-0000",
+    routingNumber: "000000000",
+  },
   groupSize: "up to 8 learners per group",
   practice: "10–15 minutes of practice on non-class days",
   enrollmentState: "open" as "open" | "closed" | "full",
@@ -20,27 +26,35 @@ export const PILOT = {
 
 export const FAQ = [
   {
-    q: "Does one enrollment really cover both tracks?",
-    a: "Yes. One pilot fee covers Arabic and Qur’an for one learner for four weeks. When the instructor confirms payment, both tracks unlock in the classroom together.",
+    q: "What does one enrollment include?",
+    a: "Both subjects for one child for four weeks: two live classes a week, practice exercises, marked homework, the daily Qur’an story and a weekly report. Arabic and Qur’an open in the classroom together as soon as payment is confirmed.",
   },
   {
-    q: "What age is the pilot for?",
-    a: "Children aged 8 to 12. We ask for an age band, never a birth date. Younger or older siblings can join a later cohort.",
+    q: "Which ages is the course for?",
+    a: "Children aged 8 to 12, taught in groups of up to eight. We ask for an age band rather than a date of birth.",
+  },
+  {
+    q: "How do live classes work?",
+    a: "Classes are held on Google Meet. Your child signs in to the Al Rawda classroom and presses Join class, which unlocks 10 minutes before the start. There are no meeting links for you to manage or forward.",
+  },
+  {
+    q: "How is my child assessed?",
+    a: "Homework, practice quizzes, recitation and class participation are all marked. Together they make a grade for Arabic and for Qur’an on a scale from A (Excellent) to E (Needs support). The teacher publishes a report with comments at the end of every week.",
   },
   {
     q: "How is payment handled?",
-    a: "After you submit the enrollment form you will see bank transfer instructions, the amount and a payment reference. The instructor confirms payment by hand, usually within three days. Until then the enrollment shows as pending in your family area.",
+    a: "After you submit the enrollment form you will see the amount, bank transfer details and a payment reference. The teacher confirms payment, usually within three days, and the classroom opens. Until then the enrollment shows as pending in your family area.",
   },
   {
     q: "How does my child sign in?",
-    a: "From your family area you create a short classroom code for one learner. Your child types it on the Student sign-in screen. Codes expire after 30 minutes and work once, and a new code cancels the old one. On a shared device you can also open the classroom directly.",
+    a: "From your family area you create a six-character classroom code. Your child enters it on the Student sign-in page. Each code works once and expires after 30 minutes. On a shared device you can open the classroom directly instead.",
   },
   {
-    q: "Do lessons need audio or a microphone?",
-    a: "No. Every word, story and task has a written version. Audio plays only when your child presses Play. Recording a reading is optional, and the teacher can review reading live in class instead.",
+    q: "Who can see my child’s grades and work?",
+    a: "Only you, your child and the teacher. Grades are never shared with other families, and students are not ranked against each other.",
   },
   {
-    q: "Who sees my child’s work?",
-    a: "Only your child’s teacher and you. Progress and feedback are private, and we never compare learners or show rankings.",
+    q: "Is a microphone required?",
+    a: "No. Every word, story and task is written on screen, and audio only plays when your child presses Play. Recitation is assessed live in class, and recording at home is optional.",
   },
 ];
