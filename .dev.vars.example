@@ -1,0 +1,22 @@
+# Local Worker settings for `npm run preview` (http://localhost:8787) and `npm run dev:cf` (http://localhost:3000).
+# Copy to .dev.vars (git-ignored) and fill in BETTER_AUTH_SECRET. Deployed Workers never read this file:
+# set the secret with `npx wrangler secret put BETTER_AUTH_SECRET` and the vars in wrangler.jsonc.
+
+# Loads Next.js .env.development* files inside the Worker during local runs.
+NEXTJS_ENV=development
+
+# 32+ random characters. Generate one with: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+
+# Canonical origin for links and cookies, plus the other local origins this app answers on.
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_ALLOWED_HOSTS=localhost:3000,localhost:8787
+
+# Extra exact https origins Better Auth accepts on POST /api/auth/sign-in/magic-link (comma-separated, no
+# wildcards). TEMPORARY: the Vercel preview used while setting up Better Auth. It gets no access to
+# /api/v1 (session, link exchange, files), links still point at localhost, and Vercel has no D1 or R2.
+# Remove it before deploying; wrangler.jsonc keeps this empty.
+BETTER_AUTH_TRUSTED_ORIGINS=https://rawda-mocha.vercel.app
+
+# `log` prints sign-in links in the terminal instead of emailing them. Only accepted for localhost origins.
+AUTH_EMAIL_DELIVERY=log

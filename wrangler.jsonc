@@ -1,0 +1,56 @@
+/**
+ * Cloudflare Workers configuration for the OpenNext build of Al Rawda.
+ * Local runs (`npm run preview`, `npm run dev:cf`, `wrangler d1 … --local`) use simulated D1/R2 state under
+ * `.wrangler/state`. Nothing here creates remote resources until `npm run deploy` (see docs/cloudflare.md).
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "al-rawda",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // OpenNext calls back into its own Worker; the service name must match "name" above.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "al-rawda" }
+  ],
+  // Better Auth tables (and later the domain schema). No database_id yet: the first `wrangler deploy`
+  // provisions the database and writes its ID back here. Commit that change.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "al-rawda",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Private file storage. The bucket must never get a public r2.dev URL or a public custom domain;
+  // every read goes through /api/v1/files with a session check.
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "al-rawda-files"
+    }
+  ],
+  // Resizes next/image requests (the home page hero). Without it OpenNext serves the original file.
+  "images": {
+    "binding": "IMAGES"
+  },
+  // Non-secret settings. Empty values fail closed: auth answers 503 until they are set for the
+  // deployed origin. Local values come from .dev.vars, which overrides these.
+  "vars": {
+    "BETTER_AUTH_URL": "",
+    "BETTER_AUTH_ALLOWED_HOSTS": "",
+    "BETTER_AUTH_TRUSTED_ORIGINS": "",
+    "AUTH_EMAIL_DELIVERY": "none"
+  },
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET"]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "upload_source_maps": true
+}
