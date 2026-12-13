@@ -4,6 +4,8 @@
 
 See [parent–teacher chat and payment verification](#parent-teacher-chat-and-payment-verification), [shared teaching materials](#shared-teaching-materials) and the [private upload protocol](#private-upload-and-download-protocol).
 
+**Deployment target.** The app now runs on Cloudflare Workers, with D1 (SQLite) instead of PostgreSQL, R2 for private objects and Better Auth for adult sign-in. The contract below still applies. Where it names PostgreSQL, pooled connections or a separate worker, use D1, R2 and Workers equivalents when each part is ported. [Cloudflare](cloudflare.md) lists what is already connected and where it differs from this spec.
+
 ## 1. Service boundary
 
 Use Next.js App Router Route Handlers in `src/app/api/v1/**/route.ts` for browser requests. Server Components call the same server-only services directly. Keep authorization, validation and transaction logic in those services. Limit [Proxy](../src/proxy.ts) to navigation hints and safe same-origin return paths. Every route, including downloads and preview links, enforces access independently.

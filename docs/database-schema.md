@@ -2,6 +2,8 @@
 
 **Production design · PostgreSQL 16.** [schema.sql](schema.sql) defines the exact columns, types, defaults, checks, foreign keys and indexes. [Backend specification](backend-spec.md) defines authorization and API behavior. [schema-checks.sql](schema-checks.sql) exercises the database constraints with disposable data. These files have no connection to the running frontend.
 
+**Deployment target.** Production storage is now Cloudflare D1 (SQLite). This PostgreSQL design remains the logical reference model for porting the domain tables. So far, D1 holds only Better Auth's tables (`migrations/`), described in [Cloudflare](cloudflare.md).
+
 ## Relationship map
 
 Arrows show the main ownership paths. A learner’s academic records belong to a specific enrollment, so a later cohort cannot inherit prior grades, submissions or session privileges.
