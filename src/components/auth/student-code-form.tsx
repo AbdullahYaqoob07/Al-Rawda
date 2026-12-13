@@ -29,6 +29,8 @@ export function StudentCodeForm({ next }: { next: string | null }) {
   const router = useRouter();
   const state = useAppState();
   const [serverError, setServerError] = React.useState<string | null>(null);
+  // A new code only helps when the code itself was the problem (not, say, a lost connection).
+  const [codeProblem, setCodeProblem] = React.useState(true);
   const [demoCode, setDemoCode] = React.useState<string | null>(null);
   const form = useForm<Values, unknown, z.output<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { code: "" }, mode: "onTouched" });
   const { errors, isSubmitting } = form.formState;
@@ -42,6 +44,7 @@ export function StudentCodeForm({ next }: { next: string | null }) {
     } catch (e) {
       // keep the typed value; one neutral message
       setServerError(e instanceof ApiError ? e.message : "We couldn’t check the code. Try again.");
+      setCodeProblem(e instanceof ApiError && (e.code === "invalid" || e.code === "rate_limited"));
       form.setFocus("code");
     }
   }
@@ -57,9 +60,11 @@ export function StudentCodeForm({ next }: { next: string | null }) {
           <Alert
             tone="error"
             action={
-              <Link href="/family/sign-in?next=/family" className="text-sm font-semibold underline">
-                Ask for a new code (family sign-in)
-              </Link>
+              codeProblem ? (
+                <Link href="/family/sign-in?next=/family" className="text-sm font-semibold underline">
+                  Ask for a new code (family sign-in)
+                </Link>
+              ) : undefined
             }
           >
             {serverError}

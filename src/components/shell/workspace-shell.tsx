@@ -8,7 +8,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { PageTransition } from "@/components/shared/motion";
 import { Sheet } from "@/components/ui/overlays";
 import { buttonVariants } from "@/components/ui/button";
-import { signOut } from "@/lib/actions";
+import { signOutWithFeedback } from "@/components/auth/sign-out";
 import { cn } from "@/lib/utils";
 
 export interface NavItem {
@@ -77,10 +77,7 @@ export function WorkspaceShell({
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
-  const doSignOut = () => {
-    signOut();
-    router.replace("/sign-in");
-  };
+  const doSignOut = () => void signOutWithFeedback(() => router.replace("/sign-in"));
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">

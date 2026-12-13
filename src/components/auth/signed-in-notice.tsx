@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { signOut } from "@/lib/actions";
+import { signOutWithFeedback } from "./sign-out";
 import { useSession } from "@/lib/session";
 import { useAppState } from "@/lib/store";
 
@@ -40,7 +40,7 @@ export function SignedInNotice() {
           <Button size="sm" onClick={() => router.push(href)}>
             Go to {area}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => signOut()}>
+          <Button size="sm" variant="secondary" onClick={() => void signOutWithFeedback()}>
             Sign out to switch
           </Button>
         </>

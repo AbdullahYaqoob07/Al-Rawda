@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Alert } from "@/components/ui/alert";
 import { requestMagicLink } from "@/lib/actions";
+import { requestSignInLink, type AuthUi } from "@/lib/auth-client";
 import { ApiError } from "@/lib/store";
 import { DemoNote } from "@/components/shared/demo-note";
 
@@ -27,6 +28,7 @@ export function EmailLinkForm({
   demoEmail,
   demoHint,
   initialEmail,
+  auth,
 }: {
   role: "teacher" | "family";
   next: string;
@@ -35,9 +37,14 @@ export function EmailLinkForm({
   demoEmail: string;
   demoHint: React.ReactNode;
   initialEmail?: string;
+  /** Server sign-in (Better Auth) or the browser fixture; decided by the deployment, see src/server/auth.ts. */
+  auth: AuthUi;
 }) {
   const router = useRouter();
-  const [sent, setSent] = React.useState<{ email: string; token: string } | null>(null);
+  const server = auth.mode !== "demo";
+  // Sample accounts exist in the fixture and in a seeded local D1, never on a deployed Worker.
+  const showSamples = auth.mode === "demo" || auth.delivery === "log";
+  const [sent, setSent] = React.useState<{ email: string; token: string | null } | null>(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [resent, setResent] = React.useState(false);
   const [resending, setResending] = React.useState(false);
@@ -54,10 +61,17 @@ export function EmailLinkForm({
   });
   const { errors, isSubmitting } = form.formState;
 
+  async function sendLink(email: string) {
+    if (!server) return requestMagicLink(role, email);
+    if (auth.mode === "unavailable") throw new ApiError("failed", "Sign-in isn’t available right now. Try again later.");
+    await requestSignInLink(role, email, next);
+    return null;
+  }
+
   async function onSubmit(v: Values) {
     setServerError(null);
     try {
-      const token = await requestMagicLink(role, v.email);
+      const token = await sendLink(v.email);
       setSent({ email: v.email.trim(), token });
       setResent(false);
     } catch (e) {
@@ -69,7 +83,7 @@ export function EmailLinkForm({
     if (!sent) return;
     setResending(true);
     try {
-      const token = await requestMagicLink(role, sent.email);
+      const token = await sendLink(sent.email);
       setSent({ ...sent, token });
       setResent(true);
     } catch (e) {
@@ -80,7 +94,7 @@ export function EmailLinkForm({
   }
 
   if (sent) {
-    const verifyHref = `/sign-in/verify?token=${encodeURIComponent(sent.token)}&next=${encodeURIComponent(next)}`;
+    const verifyHref = sent.token ? `/sign-in/verify?token=${encodeURIComponent(sent.token)}&next=${encodeURIComponent(next)}` : null;
     return (
       <div className="flex flex-col gap-5">
         <div className="flex items-start gap-3">
@@ -109,12 +123,18 @@ export function EmailLinkForm({
             Resend link
           </Button>
         </div>
-        <DemoNote>
-          <p>Demo accounts don’t receive email. Open the sign-in link here:</p>
-          <Button className="mt-2" onClick={() => router.push(verifyHref)}>
-            Open sign-in link (demo)
-          </Button>
-        </DemoNote>
+        {verifyHref ? (
+          <DemoNote>
+            <p>Demo accounts don’t receive email. Open the sign-in link here:</p>
+            <Button className="mt-2" onClick={() => router.push(verifyHref)}>
+              Open sign-in link (demo)
+            </Button>
+          </DemoNote>
+        ) : auth.delivery === "log" ? (
+          <DemoNote title="Local development">
+            <p>This local server doesn’t send email. The sign-in link is printed in the terminal running the app.</p>
+          </DemoNote>
+        ) : null}
       </div>
     );
   }
@@ -142,16 +162,18 @@ export function EmailLinkForm({
       <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-start" pending={isSubmitting} pendingLabel="Sending link…">
         {submitLabel}
       </Button>
-      <DemoNote>
-        {demoHint}{" "}
-        <button
-          type="button"
-          className="font-semibold text-primary underline underline-offset-4"
-          onClick={() => form.setValue("email", demoEmail, { shouldValidate: true })}
-        >
-          Use {demoEmail}
-        </button>
-      </DemoNote>
+      {showSamples ? (
+        <DemoNote>
+          {demoHint}{" "}
+          <button
+            type="button"
+            className="font-semibold text-primary underline underline-offset-4"
+            onClick={() => form.setValue("email", demoEmail, { shouldValidate: true })}
+          >
+            Use {demoEmail}
+          </button>
+        </DemoNote>
+      ) : null}
     </form>
   );
 }

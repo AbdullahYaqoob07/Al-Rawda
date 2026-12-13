@@ -4,9 +4,11 @@ import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AccessScreen, LinkButton, LoadingState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
-import { signOut } from "@/lib/actions";
+import { signOutWithFeedback } from "@/components/auth/sign-out";
+import { adoptServerUser, sessionMatchesServerUser } from "@/lib/actions";
+import { fetchAuthStatus, knownAuthMode } from "@/lib/auth-client";
 import { governingEnrollment } from "@/lib/selectors";
-import { useSession } from "@/lib/session";
+import { getSession, setSession, useSession } from "@/lib/session";
 import { useAppState } from "@/lib/store";
 import type { AppState, Family, Learner, Session } from "@/lib/types";
 
@@ -58,6 +60,48 @@ function signInHref(area: Area, path: string) {
   return `/family/sign-in?next=${next}`;
 }
 
+type ServerCheck = "pending" | "ok" | "error";
+
+/**
+ * With server sign-in (Better Auth on D1), the teacher and family areas need a live server session.
+ * The browser session is brought in line with it: adopted when the server has a signed-in adult,
+ * cleared when it doesn't. A classroom (student) session is never upgraded to an adult one here.
+ * With the fixture sign-in this resolves to "ok" without changing anything.
+ */
+function useServerSessionCheck(area: Area): [ServerCheck, () => void] {
+  const adultArea = area !== "learn";
+  const [check, setCheck] = React.useState<ServerCheck>(() => (!adultArea || knownAuthMode() === "demo" ? "ok" : "pending"));
+  const [attempt, setAttempt] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!adultArea || knownAuthMode() === "demo") return;
+    let cancelled = false;
+    fetchAuthStatus()
+      .then((status) => {
+        if (cancelled) return;
+        const current = getSession();
+        if (status.mode === "server" && status.user) {
+          if (current?.role !== "student" && !sessionMatchesServerUser(status.user)) adoptServerUser(status.user);
+        } else if (status.mode !== "demo" && current && current.role !== "student") {
+          setSession(null);
+        }
+        setCheck("ok");
+      })
+      .catch(() => {
+        if (!cancelled) setCheck("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [adultArea, attempt]);
+
+  const retry = React.useCallback(() => {
+    setCheck("pending");
+    setAttempt((n) => n + 1);
+  }, []);
+  return [check, retry];
+}
+
 /**
  * Client-side entry gate. The proxy already handles signed-out direct links; this
  * re-checks role and enrollment against fixture state on every render, so a saved
@@ -68,6 +112,7 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
   const state = useAppState();
   const pathname = usePathname();
   const router = useRouter();
+  const [serverCheck, retryServerCheck] = useServerSessionCheck(area);
 
   const missingIdentity =
     !!session &&
@@ -76,13 +121,37 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
       (session.role === "family" && !state.families.some((f) => f.id === session.familyId)));
 
   React.useEffect(() => {
+    if (serverCheck !== "ok") return;
     if (session === null || missingIdentity) {
-      if (missingIdentity) signOut();
+      // A browser session pointing at a learner or family that no longer exists locally is just dropped.
+      // An adult's server session was already reconciled above (adopted again by email), and a classroom
+      // session never has one: it was revoked before the child's session started.
+      if (missingIdentity) setSession(null);
       router.replace(signInHref(area, pathname));
     }
-  }, [session, missingIdentity, area, pathname, router]);
+  }, [serverCheck, session, missingIdentity, area, pathname, router]);
 
-  if (session === undefined || state === null || session === null || missingIdentity) {
+  if (serverCheck === "error") {
+    return (
+      <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4">
+        <AccessScreen
+          title="We couldn’t check your sign-in"
+          actions={
+            <>
+              <Button onClick={retryServerCheck}>Try again</Button>
+              <LinkButton href="/" variant="secondary">
+                Back to home
+              </LinkButton>
+            </>
+          }
+        >
+          <p>Check your connection, then try again.</p>
+        </AccessScreen>
+      </main>
+    );
+  }
+
+  if (serverCheck === "pending" || session === undefined || state === null || session === null || missingIdentity) {
     return (
       <div className="mx-auto w-full max-w-[1100px] p-6">
         <LoadingState label="Checking access…" />
@@ -102,10 +171,7 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
               <LinkButton href={home.href}>{home.label}</LinkButton>
               <Button
                 variant="secondary"
-                onClick={() => {
-                  signOut();
-                  router.replace(signInHref(area, pathname));
-                }}
+                onClick={() => void signOutWithFeedback(() => router.replace(signInHref(area, pathname)))}
               >
                 Sign out and switch
               </Button>
@@ -135,7 +201,7 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
             actions={
               <>
                 <LinkButton href="/family/sign-in?next=/family">View enrollment status</LinkButton>
-                <Button variant="secondary" onClick={() => { signOut(); router.replace("/"); }}>
+                <Button variant="secondary" onClick={() => void signOutWithFeedback(() => router.replace("/"))}>
                   Leave
                 </Button>
               </>

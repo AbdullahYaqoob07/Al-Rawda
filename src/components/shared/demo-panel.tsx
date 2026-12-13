@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/overlays";
-import { createExpiredLink, setDemoFailNext, setLessonSession, signOut } from "@/lib/actions";
+import { signOutWithFeedback } from "@/components/auth/sign-out";
+import { createExpiredLink, setDemoFailNext, setLessonSession } from "@/lib/actions";
 import { cohortToday } from "@/lib/dates";
 import { nextClass } from "@/lib/selectors";
 import { DEMO } from "@/lib/fixtures";
@@ -80,10 +81,7 @@ export function DemoPanel() {
           <div className="flex flex-wrap gap-3">
             <Button
               variant="secondary"
-              onClick={() => {
-                signOut();
-                toast("Signed out. Demo data kept.");
-              }}
+              onClick={() => void signOutWithFeedback(() => toast("Signed out. Demo data kept."))}
             >
               Sign out
             </Button>
@@ -142,10 +140,11 @@ export function DemoPanel() {
         confirmLabel="Reset demo data"
         destructive
         onConfirm={() => {
-          resetDemo();
-          signOut();
           setConfirmReset(false);
-          toast.success("Demo data restored.");
+          void signOutWithFeedback(() => {
+            resetDemo();
+            toast.success("Demo data restored.");
+          });
         }}
       />
     </div>

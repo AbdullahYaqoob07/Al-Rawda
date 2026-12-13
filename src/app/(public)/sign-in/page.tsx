@@ -6,6 +6,7 @@ import { StudentCodeForm } from "@/components/auth/student-code-form";
 import { SignedInNotice } from "@/components/auth/signed-in-notice";
 import { DEMO } from "@/lib/fixtures";
 import { safeNext } from "@/lib/utils";
+import { authUi } from "@/server/auth";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -13,6 +14,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const role = sp.role === "teacher" || sp.role === "student" ? sp.role : null;
   const next = sp.next ?? null;
+  const auth = authUi();
 
   return (
     <div className="container-marketing pb-8 pt-6 lg:pt-10">
@@ -84,6 +86,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
                   next={safeNext(next, "/teach", "/teach")}
                   demoEmail={DEMO.teacherEmail}
                   demoHint={<>Teacher accounts are invited. The demo teacher is <strong>{DEMO.teacherEmail}</strong>.</>}
+                  auth={auth}
                 />
               ) : (
                 <StudentCodeForm next={next} />

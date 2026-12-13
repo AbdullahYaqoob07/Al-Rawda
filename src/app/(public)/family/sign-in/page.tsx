@@ -5,6 +5,7 @@ import { EmailLinkForm } from "@/components/auth/email-link-form";
 import { SignedInNotice } from "@/components/auth/signed-in-notice";
 import { DEMO } from "@/lib/fixtures";
 import { safeNext } from "@/lib/utils";
+import { authUi } from "@/server/auth";
 
 export const metadata: Metadata = { title: "Family sign-in" };
 
@@ -12,6 +13,7 @@ export default async function FamilySignInPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const next = safeNext(sp.next, "/family", "/family");
   const enrolling = next.startsWith("/family/enroll");
+  const auth = authUi();
   return (
     <div className="container-marketing pb-8 pt-6 lg:pt-10">
       <div className="mx-auto flex max-w-[680px] flex-col gap-6">
@@ -36,6 +38,7 @@ export default async function FamilySignInPage({ searchParams }: { searchParams:
             label="Your email"
             next={next}
             submitLabel="Email me a sign-in link"
+            auth={auth}
             demoEmail={DEMO.familyEmail}
             demoHint={
               <>

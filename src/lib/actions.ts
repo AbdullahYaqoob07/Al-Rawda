@@ -1,7 +1,8 @@
 "use client";
 
 import { ApiError, getState, mutate, update } from "./store";
-import { setSession } from "./session";
+import { getSession, setSession } from "./session";
+import { endServerSession } from "./auth-client";
 import { DEMO } from "./fixtures";
 import { addDays, cohortToday, isValidYmd } from "./dates";
 import { governingEnrollment, storySlotConflict } from "./selectors";
@@ -83,6 +84,37 @@ export function verifyMagicLink(token: string): Promise<VerifyResult> {
   });
 }
 
+/**
+ * Server sign-in (Better Auth): mirrors the signed-in adult into the browser session the areas read.
+ * The server decides the role; a family is matched to its household by email, or created empty.
+ */
+export function adoptServerUser(user: { role: "teacher" | "family"; email: string; name: string }) {
+  const email = normalizeEmail(user.email);
+  if (user.role === "teacher") {
+    setSession({ role: "teacher", email, name: user.name.trim() || email });
+    return;
+  }
+  let familyId = getState().families.find((f) => f.email === email)?.id;
+  if (!familyId) {
+    const id = rid("fam");
+    update((d) => {
+      d.families.push({ id, adultName: user.name.trim(), email, createdAt: nowIso() });
+    });
+    familyId = id;
+  }
+  setSession({ role: "family", familyId });
+}
+
+/** True when the browser session already reflects this server user. */
+export function sessionMatchesServerUser(user: { role: "teacher" | "family"; email: string }) {
+  const s = getSession();
+  const email = normalizeEmail(user.email);
+  if (!s) return false;
+  if (s.role === "teacher") return user.role === "teacher" && s.email === email;
+  if (s.role === "family") return user.role === "family" && getState().families.find((f) => f.id === s.familyId)?.email === email;
+  return false;
+}
+
 /** Demo helper: creates an already-expired link to exercise the recovery screen. */
 export function createExpiredLink(role: "teacher" | "family", email: string) {
   const token = rid("lnk");
@@ -115,36 +147,58 @@ export function issueClassroomCode(learnerId: string) {
 
 export const STUDENT_CODE_ERROR = "This classroom code is invalid or expired. Ask your parent or guardian for a new code.";
 
-export function enterWithCode(raw: string) {
-  return mutate((d) => {
+function usableCode(d: AppState, raw: string) {
+  const rec = d.codes.find((c) => c.code === normalizeCode(raw));
+  const valid = rec && !rec.used && Date.parse(rec.expiresAt) > Date.now() && governingEnrollment(d, rec.learnerId)?.status === "confirmed";
+  return valid ? rec : null;
+}
+
+/**
+ * Student sign-in with a classroom code. A child is about to use this browser, so any adult server
+ * session on it is revoked first. If that fails, the code stays unused and nothing changes.
+ */
+export async function enterWithCode(raw: string) {
+  await mutate((d) => {
     const recent = d.codeAttempts.filter((a) => Date.now() - Date.parse(a.at) < 60_000);
     if (recent.length >= 6) {
       throw new ApiError("rate_limited", "Too many tries. Wait a minute, then try again or ask for a new code.");
     }
     d.codeAttempts = [...recent, { at: nowIso() }];
-    const code = normalizeCode(raw);
-    const rec = d.codes.find((c) => c.code === code);
-    const valid = rec && !rec.used && Date.parse(rec.expiresAt) > Date.now() && governingEnrollment(d, rec.learnerId)?.status === "confirmed";
-    if (!valid || !rec) throw new ApiError("invalid", STUDENT_CODE_ERROR, "code");
-    rec.used = true;
-    d.codeAttempts = [];
-    setSession({ role: "student", learnerId: rec.learnerId });
-    return rec.learnerId;
+    if (!usableCode(d, raw)) throw new ApiError("invalid", STUDENT_CODE_ERROR, "code");
   });
+  await endServerSession("handoff");
+  return mutate(
+    (d) => {
+      const rec = usableCode(d, raw); // re-checked: another tab may have used it meanwhile
+      if (!rec) throw new ApiError("invalid", STUDENT_CODE_ERROR, "code");
+      rec.used = true;
+      d.codeAttempts = [];
+      setSession({ role: "student", learnerId: rec.learnerId });
+      return rec.learnerId;
+    },
+    { delay: 0 },
+  );
 }
 
-/** Shared-device handoff: the adult opens the classroom for one learner; family access ends in this browser. */
-export function enterClassroomAsFamily(learnerId: string) {
-  return mutate((d) => {
+/**
+ * Shared-device handoff: the adult opens the classroom for one learner. The family's server session in
+ * this browser is revoked first (backend spec, `POST /family/learners/:id/handoff`); if that fails, the
+ * family stays signed in and the classroom doesn't open.
+ */
+export async function enterClassroomAsFamily(learnerId: string) {
+  await mutate((d) => {
     if (governingEnrollment(d, learnerId)?.status !== "confirmed") {
       throw new ApiError("forbidden", "This learner’s enrollment isn’t confirmed yet.");
     }
-    setSession({ role: "student", learnerId });
-    return learnerId;
   });
+  await endServerSession("handoff");
+  setSession({ role: "student", learnerId });
+  return learnerId;
 }
 
-export function signOut() {
+/** Ends the server session first; the browser session is cleared only once the server confirms. */
+export async function signOut() {
+  await endServerSession("sign_out");
   setSession(null);
 }
 

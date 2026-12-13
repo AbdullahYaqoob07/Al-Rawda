@@ -12,7 +12,8 @@ import { copyText } from "@/components/family/family-widgets";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { signOut, updateAdultName, updateLearnerProfile } from "@/lib/actions";
+import { signOutWithFeedback } from "@/components/auth/sign-out";
+import { updateAdultName, updateLearnerProfile } from "@/lib/actions";
 import { formatDateTime } from "@/lib/dates";
 import { ApiError } from "@/lib/store";
 import { AGE_BANDS, type Learner } from "@/lib/types";
@@ -180,10 +181,7 @@ export default function FamilySettingsPage() {
         <Button
           variant="secondary"
           className="self-start"
-          onClick={() => {
-            signOut();
-            router.replace("/family/sign-in");
-          }}
+          onClick={() => void signOutWithFeedback(() => router.replace("/family/sign-in"))}
         >
           <LogOut aria-hidden="true" /> Sign out
         </Button>
