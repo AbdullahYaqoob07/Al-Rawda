@@ -1,0 +1,118 @@
+/**
+ * Private file storage in R2 (backend spec §3, "Private upload and download protocol").
+ *
+ * Objects are stored under `users/<userId>/<fileId>`. Every route derives the key from the signed-in user,
+ * so one account can never address another account's object, and listing is a prefix scan of the
+ * caller's own folder. Sharing between a family and a teacher (Messages, Materials) needs the
+ * conversation and publication tables first; until then only the uploader can read a file.
+ */
+
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** Multipart framing overhead allowed on top of the file itself. */
+const MULTIPART_SLACK = 64 * 1024;
+export const MAX_UPLOAD_BODY = MAX_FILE_BYTES + MULTIPART_SLACK;
+
+/**
+ * Per-owner limits until the database tracks assets. The quota is checked against an R2 listing of the
+ * owner's folder, so two uploads racing at the limit can both pass (it is not a reservation). The list
+ * endpoint returns up to LIST_LIMIT files, which covers a full quota.
+ */
+export const MAX_FILES_PER_OWNER = 50;
+export const MAX_BYTES_PER_OWNER = 100 * 1024 * 1024;
+/** 15 per 15 minutes: the window must fit the counter's retention in D1 (see src/server/limits.ts). */
+export const UPLOADS_PER_WINDOW = 15;
+export const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
+export const LIST_LIMIT = 100;
+
+/** Current usage of an owner's folder; `complete` is false if R2 had more objects than one page holds. */
+export async function ownerUsage(bucket: R2Bucket, prefix: string) {
+  const listed = await bucket.list({ prefix, limit: 1000 });
+  return {
+    files: listed.objects.length,
+    bytes: listed.objects.reduce((sum, o) => sum + o.size, 0),
+    complete: !listed.truncated,
+  };
+}
+
+const FILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export interface FileDescriptor {
+  id: string;
+  name: string;
+  mediaType: string;
+  byteCount: number;
+  uploadedAt: string;
+}
+
+const ascii = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+const startsWith = (bytes: Uint8Array, sig: number[]) => sig.every((b, i) => bytes[i] === b);
+const ZIP = [0x50, 0x4b, 0x03, 0x04];
+
+/** Chat upload types from the spec, each checked against the file's leading bytes. */
+const TYPES: { mediaType: string; ext: RegExp; matches: (b: Uint8Array) => boolean }[] = [
+  { mediaType: "image/png", ext: /\.png$/i, matches: (b) => startsWith(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) },
+  { mediaType: "image/jpeg", ext: /\.jpe?g$/i, matches: (b) => startsWith(b, [0xff, 0xd8, 0xff]) },
+  { mediaType: "image/gif", ext: /\.gif$/i, matches: (b) => ["GIF87a", "GIF89a"].includes(ascii(b, 0, 6)) },
+  { mediaType: "image/webp", ext: /\.webp$/i, matches: (b) => ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 12) === "WEBP" },
+  {
+    mediaType: "image/heic",
+    ext: /\.hei[cf]$/i,
+    matches: (b) => ascii(b, 4, 8) === "ftyp" && ["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"].includes(ascii(b, 8, 12)),
+  },
+  { mediaType: "application/pdf", ext: /\.pdf$/i, matches: (b) => ascii(b, 0, 5) === "%PDF-" },
+  { mediaType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ext: /\.docx$/i, matches: (b) => startsWith(b, ZIP) },
+  { mediaType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", ext: /\.pptx$/i, matches: (b) => startsWith(b, ZIP) },
+  { mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: /\.xlsx$/i, matches: (b) => startsWith(b, ZIP) },
+  { mediaType: "text/plain", ext: /\.txt$/i, matches: isPlainText },
+];
+
+function isPlainText(bytes: Uint8Array) {
+  if (bytes.includes(0)) return false;
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps a readable display name without paths, control characters or quote tricks. */
+export function sanitizeName(raw: string) {
+  const base = raw.split(/[\\/]/).pop() ?? "";
+  const cleaned = base.replace(/[\u0000-\u001f\u007f"<>|*?:]/g, "").replace(/\s+/g, " ").trim();
+  if (!cleaned || cleaned === "." || cleaned === "..") return "file";
+  if (cleaned.length <= 120) return cleaned;
+  const dot = cleaned.lastIndexOf(".");
+  const ext = dot > 0 && cleaned.length - dot <= 10 ? cleaned.slice(dot) : "";
+  return cleaned.slice(0, 120 - ext.length) + ext;
+}
+
+/**
+ * Identifies the stored type from the name's extension and the content's signature. The browser's
+ * declared MIME type is ignored. Returns null when the two disagree or the type isn't allowed.
+ */
+export function detectType(name: string, bytes: Uint8Array): string | null {
+  const candidates = TYPES.filter((t) => t.ext.test(name));
+  const head = bytes.subarray(0, 8192);
+  for (const t of candidates) if (t.matches(t.mediaType === "text/plain" ? bytes : head)) return t.mediaType;
+  return null;
+}
+
+export const isFileId = (id: string) => FILE_ID.test(id);
+export const objectKey = (userId: string, fileId: string) => `users/${userId}/${fileId}`;
+export const userPrefix = (userId: string) => `users/${userId}/`;
+
+export function describe(obj: R2Object, fileId: string): FileDescriptor {
+  return {
+    id: fileId,
+    name: obj.customMetadata?.name ?? "file",
+    mediaType: obj.httpMetadata?.contentType ?? "application/octet-stream",
+    byteCount: obj.size,
+    uploadedAt: obj.customMetadata?.uploadedAt ?? obj.uploaded.toISOString(),
+  };
+}
+
+export function contentDisposition(name: string) {
+  const fallback = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+}
