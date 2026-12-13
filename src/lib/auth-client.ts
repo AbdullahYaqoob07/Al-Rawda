@@ -7,7 +7,8 @@ import { ApiError } from "./store";
  * `server` on Cloudflare, `demo` (fixture sign-in) on plain Node hosts, `unavailable` when misconfigured.
  */
 export type AuthMode = "server" | "demo" | "unavailable";
-export type EmailDelivery = "log" | "none";
+/** `log`: links go to the local terminal. `better-auth`: real email. `none`: link requests answer 503. */
+export type EmailDelivery = "log" | "none" | "better-auth";
 export interface ServerUser {
   role: "family" | "teacher";
   email: string;

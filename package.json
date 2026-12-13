@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:cf": "playwright test -c playwright.cloudflare.config.ts",
+    "test:email": "node --test scripts/email-delivery.test.mts",
     "preview": "node scripts/check-env-files.mjs --warn && opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "node scripts/check-env-files.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "node scripts/check-env-files.mjs && opennextjs-cloudflare build && opennextjs-cloudflare upload",
@@ -21,6 +22,7 @@
     "auth:schema": "node scripts/generate-auth-migration.mts"
   },
   "dependencies": {
+    "@better-auth/infra": "^0.4.36",
     "@fontsource-variable/noto-naskh-arabic": "^5.3.1",
     "@fontsource-variable/noto-sans": "^5.3.1",
     "@fontsource-variable/source-serif-4": "^5.3.2",

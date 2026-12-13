@@ -16,3 +16,17 @@ export function cloudflareEnv(): CloudflareEnv | null {
     return null;
   }
 }
+
+/**
+ * Keeps `task` running after the response is sent, through the Worker's `ctx.waitUntil`. Returns false where
+ * there is no Cloudflare context, so the caller can await the task instead. `task` must not reject.
+ */
+export function runAfterResponse(task: Promise<unknown>): boolean {
+  if (process.env.VERCEL) return false;
+  try {
+    getCloudflareContext().ctx.waitUntil(task);
+    return true;
+  } catch {
+    return false;
+  }
+}
