@@ -51,7 +51,8 @@ Open **/demo** (“Demo access” in the site footer) for credentials, guided fl
 | Student | A parent creates a classroom code in the family area (or use **Issue a code for …** on the Student sign-in), then enter it. Codes are single use and expire in 30 minutes. |
 
 On the Worker (`npm run preview` or `npm run dev:cf`), teacher and family sign-in use real Better Auth email links.
-The terminal prints each link instead of sending email. The teacher address must exist in D1 (`npm run db:seed:local`).
+Locally the terminal prints each link instead of sending email. A deployed Worker emails it through Better Auth
+Infrastructure (`AUTH_EMAIL_DELIVERY=better-auth`). The teacher address must exist in D1 (`npm run db:seed:local`).
 The `/demo` shortcuts can't open the teacher or family area there.
 
 Seeded situations: Amina is confirmed (practice in progress, an assignment to submit); Idris is pending
@@ -99,6 +100,8 @@ confirmation, sharing a material with one class, stories
 - revocation that must succeed before sign-out, code entry or handoff, including when it fails
 - teacher eligibility and the temporary trusted origin
 - R2 file access control, upload validation, quotas and rate limits
+
+`npm run test:email` checks the production email sender offline, against a mocked `fetch` (no email is sent).
 
 See [docs/cloudflare.md](docs/cloudflare.md#checks).
 

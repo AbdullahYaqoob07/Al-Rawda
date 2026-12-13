@@ -19,4 +19,6 @@ BETTER_AUTH_ALLOWED_HOSTS=localhost:3000,localhost:8787
 BETTER_AUTH_TRUSTED_ORIGINS=https://rawda-mocha.vercel.app
 
 # `log` prints sign-in links in the terminal instead of emailing them. Only accepted for localhost origins.
+# `better-auth` (real email, deployed Workers) needs an https BETTER_AUTH_URL and the BETTER_AUTH_API_KEY
+# secret, so it can't run on localhost. Leave BETTER_AUTH_API_KEY out of this file.
 AUTH_EMAIL_DELIVERY=log
