@@ -17,12 +17,13 @@
     // OpenNext calls back into its own Worker; the service name must match "name" above.
     { "binding": "WORKER_SELF_REFERENCE", "service": "al-rawda" }
   ],
-  // Better Auth tables (and later the domain schema). No database_id yet: the first `wrangler deploy`
-  // provisions the database and writes its ID back here. Commit that change.
+  // Better Auth tables (and later the domain schema). The live database was provisioned on
+  // 2026-12-13 (APAC, migration 0001 applied). Keep this ID so deploys reuse it instead of creating a new one.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "al-rawda",
+      "database_id": "93b46a74-b97c-469f-82c7-05ee372fe775",
       "migrations_dir": "migrations"
     }
   ],
@@ -41,7 +42,7 @@
   // Non-secret settings. Empty values fail closed: auth answers 503 until they are set for the
   // deployed origin. Local values come from .dev.vars, which overrides these.
   "vars": {
-    "BETTER_AUTH_URL": "",
+    "BETTER_AUTH_URL": "https://al-rawda.al-rawda.workers.dev",
     "BETTER_AUTH_ALLOWED_HOSTS": "",
     "BETTER_AUTH_TRUSTED_ORIGINS": "",
     "AUTH_EMAIL_DELIVERY": "none"
