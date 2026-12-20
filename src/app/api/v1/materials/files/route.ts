@@ -11,7 +11,7 @@ const fileId = (req: Request) => new URL(req.url).searchParams.get("id");
 export async function POST(request: Request) {
   const ctx = await access(request);
   if (ctx instanceof Response) return ctx;
-  const { db, user, env, settings, secret } = ctx;
+  const { db, user, env, settings } = ctx;
   const max = 25 * 1024 * 1024;
   const size = Number(request.headers.get("content-length"));
   if (!size || size > max + 65536) return apiError(413, "invalid", "size", "Choose a file up to 25 MB.");
@@ -37,10 +37,10 @@ export async function POST(request: Request) {
   let muxId: string | null = null;
   try {
     const video = mediaType.startsWith("video/");
-    const client = video ? mux(env as Parameters<typeof mux>[0]) : null;
-    if (video && (!client || !settings.origin.startsWith("https://"))) return failed();
+    const client = video ? mux(env) : null;
+    if (video && (!client || !env.MUX_SOURCE_SECRET || !settings.origin.startsWith("https://"))) return failed();
     await env.FILES.put("materials/" + id, bytes, { httpMetadata: { contentType: mediaType } });
-    if (client) muxId = await client.create(await sourceUrl(settings.origin, secret, id));
+    if (client) muxId = await client.create(await sourceUrl(settings.origin, env.MUX_SOURCE_SECRET, id));
     await db
       .prepare("INSERT INTO material_files(id,owner,descriptor,mux_id) VALUES(?,?,?,?)")
       .bind(id, user.id, JSON.stringify(asset), muxId)
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
   if (!file) return new Response(null, { status: 404 });
   if (file.mux_id) {
     try {
-      const result = await mux(env as Parameters<typeof mux>[0])?.playback(file.mux_id);
+      const result = await mux(env)?.playback(file.mux_id);
       return result ? json(result) : failed();
     } catch {
       return failed();

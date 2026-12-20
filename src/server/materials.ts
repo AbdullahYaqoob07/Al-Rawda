@@ -16,10 +16,10 @@ export async function access(request: Request) {
   // Only a teacher can grant access. The browser's role and enrollment cookies are never credentials.
   const condition = user.role === "teacher" ? "m.owner=?" : "EXISTS(SELECT 1 FROM json_each(m.grants) WHERE value=?)";
   const identity = user.role === "teacher" ? user.id : JSON.stringify([user.email, user.learner]);
-  return { db: auth.db, user, condition, identity, env, settings, secret: auth.secret };
+  return { db: auth.db, user, condition, identity, env, settings };
 }
 export type Stored = { id: string; descriptor: string; mux_id: string | null };
 export async function discard(env: CloudflareEnv, file: Stored) {
   await env.FILES.delete("materials/" + file.id);
-  if (file.mux_id) await mux(env as Parameters<typeof mux>[0])?.remove(file.mux_id);
+  if (file.mux_id) await mux(env)?.remove(file.mux_id);
 }

@@ -32,6 +32,7 @@ A session lasts 12 hours. Handoff replaces it with a learner-scoped cookie.
 | BETTER_AUTH_SECRET | Random server secret of at least 32 characters |
 | SMTP_HOST, SMTP_PORT | SMTP submission over TLS on 465 (default) or required STARTTLS on 587 |
 | SMTP_USER, SMTP_PASSWORD, SMTP_FROM | SMTP login, password and verified sender |
+| MUX_SOURCE_SECRET | Independent random 32-byte secret for temporary R2 import URLs |
 | MUX_TOKEN_ID, MUX_TOKEN_SECRET | Mux API token with Video read and write access |
 | MUX_SIGNING_KEY_ID, MUX_SIGNING_PRIVATE_KEY | Mux signing key ID and base64-encoded PEM from the same environment |
 

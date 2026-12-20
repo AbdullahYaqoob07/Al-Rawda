@@ -18,3 +18,5 @@ next-env.d.ts
 
 # Downloaded provider credentials
 mux-access-token-*.env
+
+mux-signing-key-*.pem

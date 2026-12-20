@@ -4,8 +4,8 @@ import { sourceId } from "@/server/mux";
 // Only Mux receives this short-lived, single-object capability. Support probes and partial downloads.
 export async function GET(request: Request) {
   const env = cloudflareEnv();
-  if (!env?.FILES || !env.BETTER_AUTH_SECRET) return new Response(null, { status: 503 });
-  const id = await sourceId(new URL(request.url).searchParams.get("token") || "", env.BETTER_AUTH_SECRET).catch(() => null);
+  if (!env?.FILES || !env.MUX_SOURCE_SECRET) return new Response(null, { status: 503 });
+  const id = await sourceId(new URL(request.url).searchParams.get("token") || "", env.MUX_SOURCE_SECRET).catch(() => null);
   if (!id) return new Response(null, { status: 403 });
   const key = "materials/" + id;
   const obj = await env.FILES.head(key);

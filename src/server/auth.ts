@@ -31,7 +31,7 @@ export function resolveAuth(): { mode: "server"; auth: Auth; settings: AuthSetti
   const delivery = env.AUTH_EMAIL_DELIVERY;
   if (delivery === "log" && !ownOrigins.every((o) => local(new URL(o).hostname))) return { mode: "unavailable" };
   if (delivery !== "smtp" && delivery !== "log" && delivery !== "none") return { mode: "unavailable" };
-  const teacherEmail = (env as CloudflareEnv & { TEACHER_EMAIL?: string }).TEACHER_EMAIL?.trim().toLowerCase() ?? "";
+  const teacherEmail = env.TEACHER_EMAIL?.trim().toLowerCase() ?? "";
   return { mode: "server", auth: { db: env.DB, secret, secure, teacherEmail }, settings: { origin: base.origin, ownOrigins, delivery } };
 }
 
