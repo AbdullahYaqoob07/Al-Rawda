@@ -2,6 +2,7 @@
 
 import { ApiError, getState, mutate, update } from "./store";
 import { getSession, setSession } from "./session";
+import { publish, withdraw } from "./remote-materials";
 import { fetchAuthStatus, knownAuthMode, endServerSession } from "./auth-client";
 import { DEMO } from "./fixtures";
 import { addDays, cohortToday, isValidYmd } from "./dates";
@@ -721,6 +722,7 @@ export async function saveResource(input: ResourceInput, uploadedBy: string) {
   if (!input.cohortIds.length && !input.lessonIds.length) throw new ApiError("invalid", "Choose at least one cohort or class.", "audience");
   if (!input.keepFiles.length && !input.newFiles.length) throw new ApiError("invalid", "Add at least one file.", "files");
   if (input.keepFiles.length + input.newFiles.length > 10) throw new ApiError("invalid", "A material can have up to 10 files.", "files");
+  if(knownAuthMode()==="server") return publish(input);
   const added = input.newFiles.length ? await storeFiles(input.newFiles, uploadedBy, () => rid("as")) : [];
   let removed: Asset[] = [];
   try {
@@ -759,6 +761,7 @@ export async function saveResource(input: ResourceInput, uploadedBy: string) {
 
 /** Withdraws a material from every cohort and class it was shared with. */
 export async function deleteResource(id: string) {
+  if(knownAuthMode()==="server") return withdraw(id);
   let files: Asset[] = [];
   await mutate((d) => {
     files = d.resources.find((r) => r.id === id)?.files ?? [];

@@ -7,6 +7,8 @@ import { AccessScreen, LinkButton, LoadingState } from "@/components/shared/stat
 import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/components/auth/sign-out";
 import { adoptServerUser, sessionMatchesServerUser } from "@/lib/actions";
+import { toast } from "sonner";
+import { loadMaterials } from "@/lib/remote-materials";
 import { fetchAuthStatus, knownAuthMode } from "@/lib/auth-client";
 import { governingEnrollment } from "@/lib/selectors";
 import { getSession, setSession, useSession } from "@/lib/session";
@@ -64,7 +66,7 @@ function signInHref(area: Area, path: string) {
 type ServerCheck = "pending" | "ok" | "error";
 
 /**
- * With server sign-in (Better Auth on D1), the teacher and family areas need a live server session.
+ * With server sign-in (D1), the teacher and family areas need a live server session.
  * The browser session is brought in line with it: adopted when the server has a signed-in adult,
  * cleared when it doesn't. A classroom (student) session is never upgraded to an adult one here.
  * With the fixture sign-in this resolves to "ok" without changing anything.
@@ -116,6 +118,17 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
   const router = useRouter();
   const signOutWithFeedback = useSignOut();
   const [serverCheck, retryServerCheck] = useServerSessionCheck(area);
+  React.useEffect(()=>{
+    if(serverCheck!=="ok" || area==="family" || !session || session.role!==(area==="teach"?"teacher":"student")) return;
+    const controller=new AbortController();
+    void (async()=>{
+      const mode=knownAuthMode()??(await fetchAuthStatus()).mode;
+      if(mode==="server") await loadMaterials(controller.signal);
+    })().catch(()=>{
+      if(!controller.signal.aborted) toast.error("Couldn’t refresh materials. Reload to try again.");
+    });
+    return ()=>controller.abort();
+  },[area,pathname,serverCheck,session]);
 
   const missingIdentity =
     !!session &&

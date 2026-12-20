@@ -106,7 +106,7 @@ export function useAssetUrl(asset: Asset | undefined): { url: string | null; mis
   const [state, setState] = React.useState<{ id?: string; url: string | null; missing: boolean }>({ url: null, missing: false });
   React.useEffect(() => {
     if (!asset) return;
-    if (asset.seedUrl) return;
+    if (asset.seedUrl || asset.remote) return;
     let url: string | null = null;
     let live = true;
     getBlob(asset.id)
@@ -123,6 +123,7 @@ export function useAssetUrl(asset: Asset | undefined): { url: string | null; mis
     };
   }, [asset]);
   if (!asset) return { url: null, missing: false };
+  if (asset.remote) return {url:"/api/v1/materials/files?id="+asset.id,missing:false};
   if (asset.seedUrl) return { url: asset.seedUrl, missing: false };
   return state.id === asset.id ? { url: state.url, missing: state.missing } : { url: null, missing: false };
 }

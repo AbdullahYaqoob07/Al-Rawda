@@ -116,3 +116,20 @@ export function contentDisposition(name: string) {
   const fallback = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
+
+export function materialType(name:string,b:Uint8Array) {
+  const type=detectType(name,b);
+  if(type) return type;
+  if(ascii(b,4,8)==="ftyp"){
+    if(/\.mp4$/i.test(name)) return "video/mp4";
+    if(/\.mov$/i.test(name)) return "video/quicktime";
+    if(/\.m4a$/i.test(name)) return "audio/mp4";
+  }
+  if(/\.webm$/i.test(name)&&startsWith(b,[26,69,223,163])) return "video/webm";
+  if(/\.wav$/i.test(name)&&ascii(b,0,4)==="RIFF"&&ascii(b,8,12)==="WAVE") return "audio/wav";
+  if(/\.ogg$/i.test(name)&&ascii(b,0,4)==="OggS") return "audio/ogg";
+  if(/\.(mp3|aac)$/i.test(name)&&(ascii(b,0,3)==="ID3"||(b[0]===255&&(b[1]&224)===224))) return /aac$/i.test(name)?"audio/aac":"audio/mpeg";
+  if(/\.(doc|ppt|xls)$/i.test(name)&&startsWith(b,[208,207,17,224,161,177,26,225])) return "application/octet-stream";
+  if(/\.(odt|odp|ods)$/i.test(name)&&startsWith(b,ZIP)) return "application/octet-stream";
+  return null;
+}

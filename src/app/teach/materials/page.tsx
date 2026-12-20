@@ -35,7 +35,7 @@ export default function TeacherMaterialsPage() {
   return (
     <>
       <PageHeading
-        description={translate("Upload a worksheet, slides or a recording once and choose the cohorts and classes that see it. Students who join later get it too.")}
+        description={translate("Upload a worksheet, slides or a recording once and choose the cohorts and classes that see it. Save again after roster changes.")}
         actions={
           <Button onClick={() => openForm()}>
             <Upload aria-hidden="true" />{" "}{translate("Share a material")}

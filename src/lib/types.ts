@@ -283,6 +283,7 @@ export interface AttendanceRecord {
 
 /** File metadata. The bytes live outside app state (browser storage here, private object storage in production). */
 export interface Asset {
+  remote?: boolean;
   id: string;
   name: string;
   mediaType: string;

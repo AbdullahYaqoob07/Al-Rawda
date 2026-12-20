@@ -16,7 +16,7 @@ export function cohortShortName(s: AppState, cohortId: string) {
 }
 
 /** Why a learner in this cohort can see the material: the whole cohort, or specific classes. */
-export function reachFor(s: AppState, r: Resource, cohortId: string): { wholeCohort: boolean; classes: Lesson[] } | null {
+export function reachFor(s: AppState, r: Pick<Resource,"cohortIds"|"lessonIds">, cohortId: string): { wholeCohort: boolean; classes: Lesson[] } | null {
   const wholeCohort = r.cohortIds.includes(cohortId);
   const classes = r.lessonIds
     .map((id) => s.lessons.find((l) => l.id === id))

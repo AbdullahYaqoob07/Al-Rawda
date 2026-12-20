@@ -1,5 +1,6 @@
 "use client";
 
+import { MaterialVideo } from "./material-video";
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { Download, ExternalLink, File, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo, Presentation, UploadCloud, X } from "lucide-react";
@@ -39,6 +40,7 @@ export function AttachmentLink({ asset, className }: { asset: Asset; className?:
   const { url, missing } = useAssetUrl(asset);
   const kind = fileKind(asset);
   const opens = kind === "image" || kind === "pdf" || kind === "audio" || kind === "video";
+  if(asset.remote && kind==="video" && url) return <MaterialVideo url={url} name={asset.name} />;
 
   if (kind === "image") {
     return (
