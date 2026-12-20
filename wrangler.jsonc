@@ -17,7 +17,7 @@
     // OpenNext calls back into its own Worker; the service name must match "name" above.
     { "binding": "WORKER_SELF_REFERENCE", "service": "al-rawda" }
   ],
-  // Better Auth tables (and later the domain schema). The live database was provisioned on
+  // Authentication and materials tables. The live database was provisioned on
   // 2026-12-13 (APAC, migration 0001 applied). Keep this ID so deploys reuse it instead of creating a new one.
   "d1_databases": [
     {
@@ -28,7 +28,7 @@
     }
   ],
   // Private file storage. The bucket must never get a public r2.dev URL or a public custom domain;
-  // every read goes through /api/v1/files with a session check.
+  // the Worker authorizes reads and signs temporary Mux import URLs.
   "r2_buckets": [
     {
       "binding": "FILES",
@@ -45,7 +45,7 @@
     "BETTER_AUTH_URL": "https://al-rawda.al-rawda.workers.dev",
     "BETTER_AUTH_ALLOWED_HOSTS": "",
     "BETTER_AUTH_TRUSTED_ORIGINS": "",
-    "AUTH_EMAIL_DELIVERY": "none"
+    "AUTH_EMAIL_DELIVERY": "smtp"
   },
   "secrets": {
     "required": ["BETTER_AUTH_SECRET"]

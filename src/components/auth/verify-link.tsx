@@ -4,15 +4,10 @@ import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useAuthProgress } from "./auth-progress";
 import { AccessScreen, focusNextHeading, LinkButton, LoadingState } from "@/components/shared/states";
-import { adoptServerUser, verifyMagicLink, type VerifyResult } from "@/lib/actions";
-import { verifySignInLink, type AuthMode } from "@/lib/auth-client";
+import { verifyMagicLink, type VerifyResult } from "@/lib/actions";
+import { type AuthMode } from "@/lib/auth-client";
 import { getState } from "@/lib/store";
 import { safeNext } from "@/lib/utils";
-
-/** Reads the one-time token from `#token=…` (server sign-in links). */
-function fragmentToken() {
-  return new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
-}
 
 export function VerifyLink({ demoToken, next, mode }: { demoToken: string; next: string | null; mode: AuthMode }) {
   const { t: translate } = useTranslation();
@@ -28,22 +23,10 @@ export function VerifyLink({ demoToken, next, mode }: { demoToken: string; next:
   React.useEffect(() => {
     if (ran.current) return;
     ran.current = true;
-    // Server tokens are exchanged by POST, after removing them from browser history.
-    const token = mode === "demo" ? demoToken : fragmentToken();
-    if (mode !== "demo") {
-      window.history.replaceState(null, "", `/sign-in/verify${next ? `?next=${encodeURIComponent(next)}` : ""}`);
-    }
     if (mode === "unavailable") return;
 
     void run("Signing in…", async () => {
-      let verified: VerifyResult;
-      if (mode === "demo") {
-        verified = await verifyMagicLink(token);
-      } else {
-        const user = await verifySignInLink(token);
-        if (user) adoptServerUser(user);
-        verified = user ? { ok: true, role: user.role } : { ok: false, reason: "expired" };
-      }
+      const verified: VerifyResult = mode === "demo" ? await verifyMagicLink(demoToken) : {ok:false,reason:"expired"};
       setResult(verified);
       if (verified.ok) {
         focusNextHeading();
@@ -52,17 +35,6 @@ export function VerifyLink({ demoToken, next, mode }: { demoToken: string; next:
       }
     }).catch(() => setResult({ ok: false, reason: "error" }));
   }, [demoToken, mode, next, replace, run]);
-
-  // A new link opened in this same tab only changes the fragment (same path and query), which doesn't load
-  // the page again. Start over so the new token is read and exchanged.
-  React.useEffect(() => {
-    if (mode === "demo") return;
-    const onHashChange = () => {
-      if (fragmentToken()) window.location.reload();
-    };
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, [mode]);
 
   if (mode !== "unavailable" && (!result || result.ok)) return <LoadingState label={translate("Checking your sign-in link…")} rows={1} />;
 

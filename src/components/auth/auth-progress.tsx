@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-type ProgressLabel = "Signing in…" | "Signing out…" | "Sending sign-in link…" | "Opening classroom…";
+type ProgressLabel = "Sending code…" | "Signing in…" | "Signing out…" | "Sending sign-in link…" | "Opening classroom…";
 type AuthProgress = {
   run<T>(label: ProgressLabel, operation: () => Promise<T>): Promise<T>;
   replace(href: string): void;

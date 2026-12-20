@@ -94,7 +94,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
                   auth={auth}
                 />
               ) : (
-                <StudentCodeForm next={next} />
+                <StudentCodeForm demo={auth.mode==="demo"} next={next} />
               )}
             </div>
           </>

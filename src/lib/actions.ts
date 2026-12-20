@@ -2,7 +2,7 @@
 
 import { ApiError, getState, mutate, update } from "./store";
 import { getSession, setSession } from "./session";
-import { endServerSession } from "./auth-client";
+import { fetchAuthStatus, knownAuthMode, endServerSession } from "./auth-client";
 import { DEMO } from "./fixtures";
 import { addDays, cohortToday, isValidYmd } from "./dates";
 import { governingEnrollment, storySlotConflict } from "./selectors";
@@ -85,7 +85,7 @@ export function verifyMagicLink(token: string): Promise<VerifyResult> {
 }
 
 /**
- * Server sign-in (Better Auth): mirrors the signed-in adult into the browser session the areas read.
+ * Server sign-in (D1): mirrors the signed-in adult into the browser session the areas read.
  * The server decides the role; a family is matched to its household by email, or created empty.
  */
 export function adoptServerUser(user: { role: "teacher" | "family"; email: string; name: string }) {
@@ -131,12 +131,19 @@ export function formatCode(code: string) {
   return code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code;
 }
 
-export function issueClassroomCode(learnerId: string) {
+export async function issueClassroomCode(learnerId: string) {
+  let issued="";
+  if((knownAuthMode()??(await fetchAuthStatus()).mode)!=="demo"){
+    if(governingEnrollment(getState(),learnerId)?.status!=="confirmed") throw new ApiError("forbidden","Enrollment is not confirmed.");
+    const res=await fetch("/api/v1/session",{method:"POST",headers:{"x-classroom-learner":learnerId}});
+    if(!res.ok) throw new ApiError("failed","We couldn’t create a code. Try again.");
+    issued=((await res.json()) as {data:string}).data;
+  }
   return mutate((d) => {
     const enr = governingEnrollment(d, learnerId);
     if (enr?.status !== "confirmed") throw new ApiError("forbidden", "Classroom codes are available once the enrollment is confirmed.");
-    let code = "";
-    for (let i = 0; i < 6; i++) code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+    let code = issued;
+    if(!issued) for (let i = 0; i < 6; i++) code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
     // A new code invalidates the previous one for this learner.
     d.codes = d.codes.filter((c) => c.learnerId !== learnerId);
     const issuedAt = nowIso();
@@ -158,6 +165,13 @@ function usableCode(d: AppState, raw: string) {
  * session on it is revoked first. If that fails, the code stays unused and nothing changes.
  */
 export async function enterWithCode(raw: string) {
+  if((knownAuthMode()??(await fetchAuthStatus()).mode)!=="demo"){
+    const learnerId=await endServerSession("handoff",undefined,normalizeCode(raw));
+    if(!learnerId) throw new ApiError("invalid",STUDENT_CODE_ERROR);
+    update(d=>{for(const c of d.codes) if(c.code===normalizeCode(raw)) c.used=true});
+    setSession({role:"student",learnerId});
+    return learnerId;
+  }
   await mutate((d) => {
     const recent = d.codeAttempts.filter((a) => Date.now() - Date.parse(a.at) < 60_000);
     if (recent.length >= 6) {
@@ -191,7 +205,7 @@ export async function enterClassroomAsFamily(learnerId: string) {
       throw new ApiError("forbidden", "This learner’s enrollment isn’t confirmed yet.");
     }
   });
-  await endServerSession("handoff");
+  await endServerSession("handoff",learnerId);
   setSession({ role: "student", learnerId });
   return learnerId;
 }

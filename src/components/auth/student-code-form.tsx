@@ -26,7 +26,7 @@ const schema = z.object({
 });
 type Values = z.input<typeof schema>;
 
-export function StudentCodeForm({ next }: { next: string | null }) {
+export function StudentCodeForm({ next, demo }: { next: string | null; demo:boolean }) {
   const { t: translate } = useTranslation();
   const { run, replace } = useAuthProgress();
   const state = useAppState();
@@ -105,7 +105,7 @@ export function StudentCodeForm({ next }: { next: string | null }) {
           {translate("Manage family enrollment")}
         </Link>
       </p>
-      <DemoNote>
+      {demo && <DemoNote>
         <p>
           {translate("In the demo you can act as the parent and issue a code for an enrolled learner. A newer code replaces the old one.")}
         </p>
@@ -134,7 +134,7 @@ export function StudentCodeForm({ next }: { next: string | null }) {
           </p>
         ) : null}
         <p className="mt-2 text-muted-foreground">{translate("Try an invalid code such as ZZZ-999 to see recovery.")}</p>
-      </DemoNote>
+      </DemoNote>}
     </div>
   );
 }

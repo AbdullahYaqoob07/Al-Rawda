@@ -3,12 +3,12 @@
 import { ApiError } from "./store";
 
 /**
- * Browser side of the server sign-in (Better Auth on D1). See src/server/auth.ts for the modes:
+ * Browser side of the server sign-in (D1). See src/server/auth.ts for the modes:
  * `server` on Cloudflare, `demo` (fixture sign-in) on plain Node hosts, `unavailable` when misconfigured.
  */
 export type AuthMode = "server" | "demo" | "unavailable";
-/** `log`: links go to the local terminal. `better-auth`: real email. `none`: link requests answer 503. */
-export type EmailDelivery = "log" | "none" | "better-auth";
+/** `log`: codes go to the local terminal. `smtp`: real email. `none`: code requests answer 503. */
+export type EmailDelivery = "log" | "none" | "smtp";
 export interface ServerUser {
   role: "family" | "teacher";
   email: string;
@@ -39,37 +39,16 @@ export async function fetchAuthStatus(): Promise<AuthStatus> {
   return data;
 }
 
-export async function requestSignInLink(role: "teacher" | "family", email: string, next: string) {
-  let res: Response;
-  try {
-    res = await fetch("/api/auth/sign-in/magic-link", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim().toLowerCase(), metadata: { role, next } }),
-    });
-  } catch {
-    throw new ApiError("offline", "You’re offline. Nothing was sent. Try again when you’re connected.");
-  }
-  if (res.status === 429) {
-    throw new ApiError("rate_limited", "Too many sign-in links were requested. Wait a few minutes, then try again.");
-  }
-  if (res.status === 503) throw new ApiError("failed", "Sign-in emails can’t be sent right now. Try again later.");
-  if (!res.ok) throw new ApiError("failed", "We couldn’t send the link. Try again.");
-}
-
-/** Resolves with the signed-in adult, or null when the link is invalid, used or expired. */
-export async function verifySignInLink(token: string): Promise<ServerUser | null> {
-  if (!token) return null;
-  const res = await fetch("/api/v1/auth/verify", {
+export async function signInCode(role: ServerUser["role"], email: string, code?: string): Promise<ServerUser | null> {
+  const res = await fetch(code ? "/api/v1/auth/verify" : "/api/v1/auth/request", {
     method: "POST",
-    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ role, email, code }),
   });
-  if (res.status === 422) return null;
-  if (!res.ok) throw new ApiError("failed", "We couldn’t check the link. Try again.");
-  return ((await res.json()) as { data: ServerUser }).data;
+  if (res.status === 429) throw new ApiError("rate_limited", "Too many attempts. Try again in 15 minutes.");
+  if (res.status === 422) throw new ApiError("invalid", "Invalid or expired code. Request a new code and try again.");
+  if (!res.ok) throw new ApiError("failed", "Sign-in isn’t available right now. Try again later.");
+  return code ? ((await res.json()) as { data: ServerUser }).data : null;
 }
 
 const END_FAILED = {
@@ -83,13 +62,21 @@ const END_FAILED = {
  * for it before changing the browser session, so on failure nothing has changed and the ApiError
  * explains what to do. On a demo host (no server sessions) the server answers 204 straight away.
  */
-export async function endServerSession(purpose: keyof typeof END_FAILED) {
+export async function endServerSession(purpose: keyof typeof END_FAILED, learner?: string, code?: string) {
   if (knownMode === "demo") return;
   let res: Response;
   try {
-    res = await fetch("/api/v1/session", { method: "DELETE", credentials: "same-origin", cache: "no-store" });
+    res = await fetch("/api/v1/session", {
+      method: "DELETE",
+      headers: code ? { "x-classroom-code": code } : learner ? { "x-classroom-learner": learner } : {},
+      credentials: "same-origin",
+      cache: "no-store",
+    });
   } catch {
     throw new ApiError("offline", END_FAILED[purpose]);
   }
+  if (code && [422, 429].includes(res.status))
+    throw new ApiError("invalid", "This classroom code is invalid or expired. Ask your parent or guardian for a new code.");
   if (res.status !== 204) throw new ApiError("failed", END_FAILED[purpose]);
+  return res.headers.get("x-classroom-learner");
 }

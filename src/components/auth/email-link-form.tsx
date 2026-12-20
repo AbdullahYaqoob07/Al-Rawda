@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Alert } from "@/components/ui/alert";
-import { requestMagicLink } from "@/lib/actions";
-import { requestSignInLink, type AuthUi } from "@/lib/auth-client";
+import { adoptServerUser, requestMagicLink } from "@/lib/actions";
+import { signInCode, type AuthUi } from "@/lib/auth-client";
 import { ApiError } from "@/lib/store";
 import { DemoNote } from "@/components/shared/demo-note";
 
@@ -39,12 +39,12 @@ export function EmailLinkForm({
   demoEmail: string;
   demoHint: React.ReactNode;
   initialEmail?: string;
-  /** Server sign-in (Better Auth) or the browser fixture; decided by the deployment, see src/server/auth.ts. */
+  /** Server sign-in (D1) or the browser fixture; decided by the deployment, see src/server/auth.ts. */
   auth: AuthUi;
 }) {
   const { t: translate } = useTranslation();
   const router = useRouter();
-  const { run } = useAuthProgress();
+  const { run, replace } = useAuthProgress();
   const server = auth.mode !== "demo";
   // Sample accounts exist in the fixture and in a seeded local D1, never on a deployed Worker.
   const showSamples = auth.mode === "demo" || auth.delivery === "log";
@@ -52,6 +52,26 @@ export function EmailLinkForm({
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [resent, setResent] = React.useState(false);
   const [resending, setResending] = React.useState(false);
+  const [code, setCode] = React.useState("");
+  const [checking, setChecking] = React.useState(false);
+  const sending = server ? "Sending code…" : "Sending sign-in link…";
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sent || checking) return;
+    setChecking(true);
+    setServerError(null);
+    try {
+      const user = await run("Signing in…", () => signInCode(role, sent.email, code));
+      if (user) {
+        adoptServerUser(user);
+        replace(next);
+      }
+    } catch (error) {
+      setServerError(error instanceof ApiError ? error.message : "Check your connection and try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
   const sentHeading = React.useRef<HTMLHeadingElement>(null);
   const sentEmail = sent?.email;
   React.useEffect(() => {
@@ -68,14 +88,14 @@ export function EmailLinkForm({
   async function sendLink(email: string) {
     if (!server) return requestMagicLink(role, email);
     if (auth.mode === "unavailable") throw new ApiError("failed", "Sign-in isn’t available right now. Try again later.");
-    await requestSignInLink(role, email, next);
+    await signInCode(role, email);
     return null;
   }
 
   async function onSubmit(v: Values) {
     setServerError(null);
     try {
-      const token = await run("Sending sign-in link…", () => sendLink(v.email));
+      const token = await run(sending, () => sendLink(v.email));
       setSent({ email: v.email.trim(), token });
       setResent(false);
     } catch (e) {
@@ -85,9 +105,11 @@ export function EmailLinkForm({
 
   async function resend() {
     if (!sent) return;
+    setServerError(null);
+    setCode("");
     setResending(true);
     try {
-      const token = await run("Sending sign-in link…", () => sendLink(sent.email));
+      const token = await run(sending, () => sendLink(sent.email));
       setSent({ ...sent, token });
       setResent(true);
     } catch (e) {
@@ -108,22 +130,58 @@ export function EmailLinkForm({
               {translate("Check your email")}
             </h2>
             <p className="text-muted-foreground">
-              {translate("If {{email}} can sign in here, a link is on its way. It works once and expires in 15 minutes.", { email: sent.email })}
+              {translate(
+                server
+                  ? "If {{email}} can sign in here, a six-digit code is on its way. It expires in 10 minutes."
+                  : "If {{email}} can sign in here, a link is on its way. It works once and expires in 15 minutes.",
+                { email: sent.email },
+              )}
             </p>
           </div>
         </div>
         {resent ? (
           <p role="status" className="text-sm font-medium text-primary">
-            {translate("We sent a new link. Earlier links no longer work.")}
+            {translate(server ? "Use the latest code in your email." : "We sent a new link. Earlier links no longer work.")}
           </p>
         ) : null}
         {serverError ? <Alert tone="error">{translate(serverError)}</Alert> : null}
+        {server && (
+          <form onSubmit={verify} className="flex flex-col gap-3">
+            <FieldLabel htmlFor="otp">{translate("Six-digit code")}</FieldLabel>
+            <Input
+              id="otp"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              dir="ltr"
+              required
+              pattern="[0-9]{6}"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632)).replace(/[^0-9]/g, ""))}
+            />
+            <Button type="submit" pending={checking} disabled={code.length !== 6 || resending}>
+              {translate("Verify and sign in")}
+            </Button>
+          </form>
+        )}
         <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => setSent(null)}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setSent(null);
+              setCode("");
+              setServerError(null);
+            }}
+          >
             {translate("Change email")}
           </Button>
-          <Button variant="secondary" onClick={resend} pending={resending} pendingLabel={translate("Sending link…")}>
-            {translate("Resend link")}
+          <Button
+            variant="secondary"
+            onClick={resend}
+            pending={resending}
+            pendingLabel={translate(server ? "Sending code…" : "Sending link…")}
+          >
+            {translate(server ? "Resend code" : "Resend link")}
           </Button>
         </div>
         {verifyHref ? (
@@ -135,7 +193,7 @@ export function EmailLinkForm({
           </DemoNote>
         ) : auth.delivery === "log" ? (
           <DemoNote title={translate("Local development")}>
-            <p>{translate("This local server doesn’t send email. The sign-in link is printed in the terminal running the app.")}</p>
+            <p>{translate("This local server doesn’t send email. The code is printed in the terminal running the app.")}</p>
           </DemoNote>
         ) : null}
       </div>
@@ -160,11 +218,21 @@ export function EmailLinkForm({
           aria-describedby={`${role}-email-desc ${errors.email ? `${role}-email-err` : ""}`}
           {...form.register("email")}
         />
-        <FieldDescription id={`${role}-email-desc`}>{translate("We’ll email you a one-time sign-in link. No password needed.")}</FieldDescription>
+        <FieldDescription id={`${role}-email-desc`}>
+          {translate(
+            server ? "We’ll email you a six-digit sign-in code." : "We’ll email you a one-time sign-in link. No password needed.",
+          )}
+        </FieldDescription>
         <FieldError id={`${role}-email-err`}>{errors.email?.message && translate(errors.email.message)}</FieldError>
       </Field>
-      <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-start" pending={isSubmitting} pendingLabel={translate("Sending link…")}>
-        {translate(submitLabel)}
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full sm:w-auto sm:self-start"
+        pending={isSubmitting}
+        pendingLabel={translate(server ? "Sending code…" : "Sending link…")}
+      >
+        {translate(server ? "Send sign-in code" : submitLabel)}
       </Button>
       {showSamples ? (
         <DemoNote>

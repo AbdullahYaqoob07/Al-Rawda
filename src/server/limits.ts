@@ -1,13 +1,4 @@
-/**
- * Fixed-window counters in Better Auth's existing D1 `rateLimit` table (no schema change). Our keys use
- * their own prefixes (`email:`, `upload:`), so they never collide with Better Auth's `<ip>|<path>` keys.
- * One upsert per call, so concurrent isolates share the count.
- *
- * Retention: whenever one of Better Auth's own windows resets, it deletes every row in this table whose
- * `lastRequest` is older than its longest configured window (15 minutes, the sign-in link rule). Our rows
- * keep the window start in `lastRequest`, so a window of 15 minutes or less is only pruned after it has
- * ended. Longer windows would be cut short, so keep every window passed here at 15 minutes or less.
- */
+/** Atomic D1 counters. OTP requests prune windows older than 15 minutes. */
 export const MAX_WINDOW_MS = 15 * 60 * 1000;
 export interface LimitResult {
   allowed: boolean;

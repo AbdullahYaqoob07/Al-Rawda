@@ -8,17 +8,20 @@ NEXTJS_ENV=development
 # 32+ random characters. Generate one with: openssl rand -base64 32
 BETTER_AUTH_SECRET=
 
-# Canonical origin for links and cookies, plus the other local origins this app answers on.
+# Canonical origin for authentication, plus the other local origins this app answers on.
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_ALLOWED_HOSTS=localhost:3000,localhost:8787
 
-# Extra exact https origins Better Auth accepts on POST /api/auth/sign-in/magic-link (comma-separated, no
-# wildcards). TEMPORARY: the Vercel preview used while setting up Better Auth. It gets no access to
-# /api/v1 (session, link exchange, files), links still point at localhost, and Vercel has no D1 or R2.
-# Remove it before deploying; wrangler.jsonc keeps this empty.
-BETTER_AUTH_TRUSTED_ORIGINS=https://rawda-mocha.vercel.app
-
-# `log` prints sign-in links in the terminal instead of emailing them. Only accepted for localhost origins.
-# `better-auth` (real email, deployed Workers) needs an https BETTER_AUTH_URL and the BETTER_AUTH_API_KEY
-# secret, so it can't run on localhost. Leave BETTER_AUTH_API_KEY out of this file.
+# Localhost only. For delivery use smtp and fill the five SMTP settings.
 AUTH_EMAIL_DELIVERY=log
+# Only this address may sign in as a teacher. Replace the test value for SMTP.
+TEACHER_EMAIL=teacher@alrawda.example
+SMTP_HOST=
+SMTP_PORT=465
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+MUX_TOKEN_ID=
+MUX_TOKEN_SECRET=
+MUX_SIGNING_KEY_ID=
+MUX_SIGNING_PRIVATE_KEY=

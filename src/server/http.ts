@@ -56,10 +56,5 @@ export const serviceUnavailable = (requestId?: string) =>
 export function isAllowedOrigin(req: Request, ownOrigins: string[]) {
   const origin = req.headers.get("origin");
   if (!origin) return false;
-  return origin === new URL(req.url).origin || ownOrigins.includes(origin);
-}
-
-/** Copies Set-Cookie headers from a Better Auth response onto ours. */
-export function copySetCookies(from: Response, to: Headers) {
-  for (const cookie of from.headers.getSetCookie()) to.append("Set-Cookie", cookie);
+  return ownOrigins.includes(origin);
 }

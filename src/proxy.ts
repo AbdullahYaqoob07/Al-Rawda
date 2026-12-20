@@ -1,13 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getSessionCookie } from "better-auth/cookies";
-import { AUTH_COOKIE_PREFIX } from "./server/auth-schema";
 
 /**
  * Signed-out direct links to private areas go to the matching sign-in panel with
  * a validated internal destination (spec 01). Wrong-role and pending-enrollment
  * cases are explained in-app by the area guards, which can read fixture state.
  * Cookie presence is only a navigation hint: the guards and every API route validate
- * the server session (Better Auth on D1) before trusting it.
+ * the server session (D1) before trusting it.
  */
 const SESSION_COOKIE = "alr_session";
 
@@ -26,7 +24,7 @@ export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   if (pathname.startsWith("/family/sign-in")) return NextResponse.next();
   const role = sessionRole(req);
-  if (role || getSessionCookie(req, { cookiePrefix: AUTH_COOKIE_PREFIX })) return NextResponse.next();
+  if (role || req.cookies.has("alr.sid") || req.cookies.has("__Host-alr.sid")) return NextResponse.next();
 
   const next = encodeURIComponent(pathname + search);
   const url = req.nextUrl.clone();
