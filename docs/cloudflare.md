@@ -57,13 +57,14 @@ npm run preview > .wrangler/preview.log 2>&1           # terminal 1: server mode
 CF_PREVIEW_LOG=.wrangler/preview.log npm run test:cf   # terminal 2: sign-in, sessions, R2, rate limits
 
 npm run test:email                                     # production email sender, offline (mocked fetch, no email)
+npm run test:dash                                      # dashboard ownership check, offline (dummy keys, mocked JWKS)
 ```
 
 `test:cf` reads sign-in links from the log. It clears the local `rateLimit` rows (per-client, per-address and upload counters) before the run, after it and before the limit tests, because every local request shares one client bucket. Some tests make `DELETE /api/v1/session` fail in the browser to check that sign-out, code entry and handoff change nothing until revocation succeeds. The trusted-origin test expects `https://rawda-mocha.vercel.app` in `BETTER_AUTH_TRUSTED_ORIGINS`; set `CF_TRUSTED_ORIGIN` if you use another value. To run it against `npm run dev:cf`, set `BASE_URL=http://localhost:3000` and point `CF_PREVIEW_LOG` at that server's log.
 
 ## How sign-in works
 
-1. The form posts `{email, metadata: {role, next}}` to `POST /api/auth/sign-in/magic-link`, **the only Better Auth endpoint that is routed**. Every other `/api/auth/*` path answers `404`. The route accepts only an Origin from this deployment or from `BETTER_AUTH_TRUSTED_ORIGINS`, because Better Auth itself checks Origin only when cookies are present. Better Auth then applies the per-client limit: **20 requests per client per 15 minutes**, stored in D1 so every isolate shares it.
+1. The form posts `{email, metadata: {role, next}}` to `POST /api/auth/sign-in/magic-link`, **the only sign-in endpoint that is routed**. Apart from the dashboard ownership check `GET /api/auth/dash/validate` (see [Better Auth dashboard](#better-auth-dashboard)), every other `/api/auth/*` path answers `404`. The route accepts only an Origin from this deployment or from `BETTER_AUTH_TRUSTED_ORIGINS`, because Better Auth itself checks Origin only when cookies are present. Better Auth then applies the per-client limit: **20 requests per client per 15 minutes**, stored in D1 so every isolate shares it.
 2. `sendMagicLink` refuses delivery with `503` when email can't be sent, before looking at the address. Next, it counts the address: **5 links per address per 15 minutes**, keyed by an HMAC of the address in the same `rateLimit` table. Extra requests get the same `200` and no email. Then it applies eligibility. A teacher link needs an existing user with role `teacher`. A family link is never sent to a teacher address. Ineligible requests also get the same `200` and no email. With `better-auth` delivery the email is sent after the response (see [Email delivery](#email-delivery)), so the response time doesn't depend on the address either.
 3. The link is `/sign-in/verify?next=…#token=…`, with `next` limited to that role's area. **The token is in the fragment**, which browsers never send to a server. It stays out of request lines, server and proxy logs, and `Referer` headers. Tokens are stored as hashes and expire after 15 minutes. Better Auth's `GET /magic-link/verify` isn't routed. The landing page reads the fragment, removes it and any query token from the address bar and history, then posts the token to `POST /api/v1/auth/verify`. A mail scanner that opens the link can't use it, and a token pasted into the query string is ignored. Each token works once, and any earlier session in that browser is deleted.
 4. The session cookie is `alr.session_token` (`__Secure-alr.session_token` over HTTPS). It is `HttpOnly`, `SameSite=Lax`, has a **12-hour absolute lifetime** with no sliding refresh, and is validated against D1 on every check.
@@ -99,7 +100,7 @@ The bucket must stay private: don't enable an `r2.dev` URL or attach a public cu
 | `BETTER_AUTH_ALLOWED_HOSTS` | same | Other hosts this Worker answers on, e.g. `localhost:8787`, or a `workers.dev` host beside a custom domain |
 | `BETTER_AUTH_TRUSTED_ORIGINS` | same | Extra exact `https` origins allowed to request sign-in links (`POST /api/auth/sign-in/magic-link` only). Wildcards and paths are refused. Locally this holds the temporary Vercel URL; see below. Keep it empty when deployed |
 | `AUTH_EMAIL_DELIVERY` | same | `log` is local only. It's refused unless the canonical origin and allowed hosts are loopback, and each request must also arrive on a loopback host. `better-auth` sends real email (deployed Workers, see [Email delivery](#email-delivery)) and is refused unless `BETTER_AUTH_URL` is `https` and `BETTER_AUTH_API_KEY` is set. `none` makes sign-in requests answer `503` |
-| `BETTER_AUTH_API_KEY` | Deployed only: `npx wrangler secret put BETTER_AUTH_API_KEY` | Better Auth Infrastructure key for `better-auth` delivery. Read from the Worker secret only, never from `.env*`, `process.env` or `vars`. Not needed for `log` or `none` |
+| `BETTER_AUTH_API_KEY` | Deployed only: `npx wrangler secret put BETTER_AUTH_API_KEY` | Better Auth Infrastructure key for `better-auth` delivery and the [dashboard ownership check](#better-auth-dashboard). Read from the Worker secret only, never from `.env*`, `process.env` or `vars`. Sign-in doesn't need it for `log` or `none`. Without it the ownership check answers `503` |
 | `NEXTJS_ENV` | `.dev.vars` | Which `.env.*` files Next.js loads inside a local Worker |
 | `AUTH_MODE` | Node hosts only (`.env.example`) | `server` disables the fixture sign-in on a host without bindings |
 
@@ -123,7 +124,15 @@ The bucket must stay private: don't enable an `r2.dev` URL or attach a public cu
 
 **Remove it before deploying.** `wrangler.jsonc` keeps `BETTER_AUTH_TRUSTED_ORIGINS` empty, and `.dev.vars` is never deployed.
 
-Better Auth itself needs no external setup. Only the email sender from `@better-auth/infra` is used (see [Email delivery](#email-delivery)). Its `dash()` dashboard and analytics plugins aren't installed.
+Sign-in itself needs no external setup. From `@better-auth/infra`, only the email sender (see [Email delivery](#email-delivery)) and the `dash()` plugin's ownership check (see [Better Auth dashboard](#better-auth-dashboard)) are used. The dashboard's admin endpoints, event tracking and analytics aren't installed.
+
+## Better Auth dashboard
+
+When the Better Auth dashboard connects this project, it verifies ownership with `GET https://al-rawda.al-rawda.workers.dev/api/auth/dash/validate`. That is the official `dash()` plugin's `/dash/validate` endpoint (`src/server/dash-validate.ts`, routed by `src/app/api/auth/dash/validate/route.ts`).
+
+- **What it checks:** the dashboard's `Authorization: Bearer <JWT>`. The plugin verifies the signature against `https://dash.better-auth.com/api/auth/jwks` (fetched with the key, cached 15 minutes), requires the token to be at most 5 minutes old, and requires its `apiKeyHash` claim to equal the SHA-256 of the `BETTER_AUTH_API_KEY` Worker secret. Success is `200 {"valid":true}`. A missing, malformed, foreign, expired or mismatched token gets the plugin's `401 {"message":"Invalid API key"}`. Without the secret, or with sign-in misconfigured, the route answers `503`. It never succeeds without the key.
+- **What is mounted:** only that endpoint, on a separate Better Auth instance with no database (D1 is never touched), a random per-isolate secret (it can't read or mint session cookies), telemetry off and an in-memory limit of 30 requests per minute per client. None of `dash()`'s other endpoints (config, users, sessions, impersonation, organizations, audit logs, adapter access), its event-tracking hooks or its `init` are included, so `/api/auth/dash/config` and the rest answer `404` and nothing is reported to the dashboard. Only `GET` is accepted (`POST` and `HEAD` answer `405`). There is no Origin check: the dashboard calls it server to server.
+- **Limits:** ownership verification is the only dashboard feature this deployment supports. User lists, analytics, events and admin actions in the dashboard won't work. Adding them means installing more of `dash()` and exposing user data to the dashboard, which needs a separate decision.
 
 ## Email delivery
 
@@ -147,15 +156,16 @@ To rotate the key, `wrangler secret put` the new one (the Worker picks it up on 
 
 ## Deployment
 
-The Worker `al-rawda` is live at **https://al-rawda.al-rawda.workers.dev**. It was first deployed on 2026-12-13. The current version is `a4faf499-b5b8-41dc-a3d8-2b0aa98ebb97` (2026-12-13).
+The Worker `al-rawda` is live at **https://al-rawda.al-rawda.workers.dev**. It was first deployed on 2026-12-13. The current version is `ca1b2811-7de7-4499-8289-10a1aa3c04a8` (2026-12-13), which added the [dashboard ownership check](#better-auth-dashboard) and the `BETTER_AUTH_API_KEY` secret.
 
 | Resource | State |
 | --- | --- |
 | D1 `al-rawda` (`DB`) | `93b46a74-b97c-469f-82c7-05ee372fe775` in APAC, recorded in `wrangler.jsonc`. `0001_better_auth.sql` is applied remotely |
 | R2 `al-rawda-files` (`FILES`) | Private: no `r2.dev` URL and no custom domain. Anonymous `/api/v1/files` requests answer `401` |
 | `BETTER_AUTH_SECRET` | Worker secret, set once. Wrangler keeps it bound across deploys |
+| `BETTER_AUTH_API_KEY` | Worker secret, set on 2026-12-13 with the deploy of `ca1b2811` (`--secrets-file`). The production key, used for the [dashboard ownership check](#better-auth-dashboard) |
 | `vars` | As in `wrangler.jsonc`: `BETTER_AUTH_URL` is the `workers.dev` origin, allowed hosts and trusted origins are empty, and `AUTH_EMAIL_DELIVERY` is `none` |
-| Email | **Off.** Sign-in link requests answer `503`. No `BETTER_AUTH_API_KEY` secret is set, because the Better Auth API refused the key tried on 2026-12-13 (`401 Invalid API key`) |
+| Email | **Off.** Sign-in link requests answer `503`. The key is bound, but `AUTH_EMAIL_DELIVERY` stays `none`: the Better Auth email template API answered `401 Invalid API key` for a key tried earlier on 2026-12-13, possibly because the project wasn't verified yet. Turn email on only after the check below passes |
 
 **Redeploy** after code or config changes:
 
@@ -167,7 +177,9 @@ The Worker `al-rawda` is live at **https://al-rawda.al-rawda.workers.dev**. It w
    ```
    The copy holds tracked files and untracked files that aren't ignored, so uncommitted changes are included. The build and `node_modules` need about 2 GB of free space. Wrangler warns `Missing required secrets: BETTER_AUTH_SECRET`. That is a local check; the deployed secret stays bound.
 3. Apply new files in `migrations/` with `npm run db:migrate:remote` before deploying code that needs them.
-4. Check the result. `npx wrangler secret list` should still list `BETTER_AUTH_SECRET`, and `npx wrangler versions view <id>` should show `DB`, `FILES`, `IMAGES` and `WORKER_SELF_REFERENCE`. `GET /api/v1/session` should answer `{"mode":"server","delivery":"none",…}`, and an anonymous `GET /api/v1/files` should answer `401`.
+4. Check the result. `npx wrangler secret list` should still list `BETTER_AUTH_SECRET` and `BETTER_AUTH_API_KEY`, and `npx wrangler versions view <id>` should show `DB`, `FILES`, `IMAGES` and `WORKER_SELF_REFERENCE`. `GET /api/v1/session` should answer `{"mode":"server","delivery":"none",…}`, an anonymous `GET /api/v1/files` should answer `401`, `GET /api/auth/dash/validate` without a token should answer `401 {"message":"Invalid API key"}`, and `GET /api/auth/dash/config` should answer `404`.
+
+To set or replace a secret during a deploy, write it to a JSON file with mode `0600` outside the build copy (JSON, because Wrangler expands `$VAR` in dotenv files), then run `npx opennextjs-cloudflare deploy -- --secrets-file <file>` with no variable of the same name in the shell environment (it would override the file), and delete the file. Secrets left out of the file stay bound. Don't add `--message` with shell characters such as parentheses: OpenNext runs Wrangler through `/bin/sh`.
 
 **Keep email off until the key works.** Before setting `AUTH_EMAIL_DELIVERY` to `"better-auth"`, check the key: `GET https://dash.better-auth.com/api/v1/email/templates` with `Authorization: Bearer <key>` must answer `200`. Send the request from a script that reads the key from a file, so it doesn't end up in shell history. Then follow steps 2 to 4 of [Email delivery](#email-delivery).
 
@@ -189,7 +201,7 @@ Reference for a new account or a second environment. These steps are already don
 6. `npm run deploy`. Image resizing uses the `IMAGES` binding (Cloudflare Images). Check that Images is available on the account; without the binding, `next/image` serves original files.
 7. [Provision the teachers](#provision-a-teacher), then sign in once on the deployed URL.
 
-`npm run upload` uploads a version without deploying it, so you can test it with a preview URL first. The Worker bundle is about 2.1 MiB gzipped (`wrangler deploy --dry-run`), within the 3 MB Free-plan limit.
+`npm run upload` uploads a version without deploying it, so you can test it with a preview URL first. The Worker bundle is about 2.2 MiB gzipped (2,253 KiB in `wrangler deploy --dry-run` for `ca1b2811`), within the 3 MB Free-plan limit. The `dash()` plugin added about 0.1 MiB.
 
 ### Provision a teacher
 

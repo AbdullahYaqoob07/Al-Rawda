@@ -102,6 +102,8 @@ confirmation, sharing a material with one class, stories
 - R2 file access control, upload validation, quotas and rate limits
 
 `npm run test:email` checks the production email sender offline, against a mocked `fetch` (no email is sent).
+`npm run test:dash` checks the Better Auth dashboard ownership check (`GET /api/auth/dash/validate`) offline, with
+dummy keys and a mocked JWKS.
 
 See [docs/cloudflare.md](docs/cloudflare.md#checks).
 

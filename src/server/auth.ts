@@ -70,8 +70,8 @@ type Settings = AuthSettings & {
   emailApiKey: string | null;
 };
 /**
- * BETTER_AUTH_API_KEY is an optional Worker secret (only `better-auth` delivery reads it), so it isn't in the
- * generated CloudflareEnv. It is read from the binding only, never from process.env or a `.env*` file.
+ * BETTER_AUTH_API_KEY is an optional Worker secret (here only `better-auth` delivery reads it; the dashboard
+ * ownership check in src/app/api/auth/dash/validate reads it separately), so it isn't in the generated CloudflareEnv. It is read from the binding only, never from process.env or a `.env*` file.
  */
 type AuthEnv = CloudflareEnv & { BETTER_AUTH_API_KEY?: string };
 

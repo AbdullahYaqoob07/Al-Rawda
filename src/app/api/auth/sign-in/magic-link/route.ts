@@ -2,9 +2,9 @@ import { resolveAuth } from "@/server/auth";
 import { apiError, isAllowedOrigin, serviceUnavailable } from "@/server/http";
 
 /**
- * The only public Better Auth endpoint: request a sign-in link. Every other Better Auth path is not
- * routed, so it answers 404: sessions are read and ended through /api/v1/session and links are exchanged
- * by /api/v1/auth/verify.
+ * The only public endpoint of the sign-in Better Auth instance: request a sign-in link. Every other path of
+ * it is not routed, so it answers 404: sessions are read and ended through /api/v1/session and links are
+ * exchanged by /api/v1/auth/verify. (GET /api/auth/dash/validate is a separate, validate-only instance.)
  *
  * Better Auth checks Origin only when cookies are present, so the allowlist is enforced here for every
  * request: this deployment's own origins plus the exact BETTER_AUTH_TRUSTED_ORIGINS. No CORS headers are

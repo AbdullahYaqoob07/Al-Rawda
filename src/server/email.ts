@@ -2,8 +2,9 @@ import { sendEmail } from "@better-auth/infra/email";
 
 /**
  * Sign-in emails through Better Auth Infrastructure (`AUTH_EMAIL_DELIVERY=better-auth`), using only the
- * `@better-auth/infra/email` sender and its `magic-link` template. The `dash()` dashboard and analytics
- * plugins are not installed.
+ * `@better-auth/infra/email` sender and its `magic-link` template. Of the `dash()` plugin, only the ownership
+ * check is mounted, on a separate instance (src/server/dash-validate.ts); its analytics and admin endpoints
+ * are not installed.
  *
  * The library falls back to `process.env.BETTER_AUTH_API_KEY` and `process.env.BETTER_AUTH_API_URL` when no
  * config is passed. On a Worker, OpenNext fills `process.env` from any `.env*` file bundled into the build,
