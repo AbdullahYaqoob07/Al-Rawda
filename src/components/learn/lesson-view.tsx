@@ -1,31 +1,84 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, FileText, MonitorPlay } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardList, FileText, MonitorPlay, NotebookPen, Volume2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/misc";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LessonStateBadge } from "@/components/learn/learn-cards";
 import { JoinClassButton } from "@/components/shared/join-class";
 import { AttachmentLink } from "@/components/files/file-ui";
 import { resourcesForLesson } from "@/lib/materials";
 import { setLessonComplete } from "@/lib/actions";
-import { formatSession } from "@/lib/dates";
+import { formatSession, formatYmd } from "@/lib/dates";
 import { canJoin, joinInfo } from "@/lib/schedule";
 import { attemptsFor } from "@/lib/selectors";
+import { speak, stopSpeaking } from "@/lib/speech";
 import { ApiError } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
-import type { AppState, LearnerProgress, Lesson } from "@/lib/types";
+import type { AppState, LearnerProgress, Lesson, Material } from "@/lib/types";
 
-const SECTIONS = [
-  { id: "session", label: "Live class" },
-  { id: "recap", label: "Recap" },
-  { id: "materials", label: "Materials" },
-  { id: "activity", label: "Practice" },
-  { id: "assignment", label: "Assignment" },
-];
+function LessonTextMaterial({ material }: { material: Material }) {
+  const [hideMeanings, setHideMeanings] = React.useState(false);
+  const [revealed, setRevealed] = React.useState<number[]>([]);
+  const [audioNote, setAudioNote] = React.useState("");
+  React.useEffect(() => stopSpeaking, []);
+  const lines = material.body ?? [];
+  const words = lines.map((line) => line.split(" — "));
+  const isWordList = words.length > 0 && words.every(
+    ([arabic, pronunciation, meaning, extra]) =>
+      /\p{Script=Arabic}/u.test(arabic) && pronunciation && meaning && extra === undefined,
+  );
+
+  function playWord(arabic: string) {
+    setAudioNote(speak(arabic, "ar") ? "" : "Arabic audio is unavailable on this device. You can use the pronunciation shown under each word.");
+  }
+
+  return (
+    <div className="card-surface @container min-w-0 px-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+        <h3 className="font-sans font-semibold">{material.label}</h3>
+        {isWordList ? (
+          <Button type="button" variant="secondary" className="px-3" onClick={() => {
+            setHideMeanings(!hideMeanings);
+            setRevealed([]);
+          }}>
+            {hideMeanings ? "Show all meanings" : "Hide meanings"}
+          </Button>
+        ) : null}
+      </div>
+      <ul className="grid gap-x-6 @min-[620px]:grid-cols-2 @min-[1080px]:grid-cols-3">
+        {isWordList ? words.map(([arabic, pronunciation, meaning], index) => (
+          <li key={index} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border py-2">
+            <div className="min-w-0">
+              <p className="font-arabic text-[26px] leading-8"><bdi lang="ar" dir="rtl">{arabic}</bdi></p>
+              <p className="break-words text-sm text-muted-foreground">{pronunciation}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              {hideMeanings ? (
+                <Button type="button" variant="ghost" className="whitespace-normal px-2" aria-expanded={revealed.includes(index)}
+                  onClick={() => setRevealed((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index])}>
+                  {revealed.includes(index) ? meaning : "Reveal"}
+                  <span className="sr-only"> · meaning of {pronunciation}</span>
+                </Button>
+              ) : (
+                <span className="px-2 text-[15px] font-medium">{meaning}</span>
+              )}
+              <Button type="button" variant="ghost" size="icon" className="bg-accent text-primary hover:bg-primary hover:text-primary-foreground" aria-label={`Listen to ${pronunciation}`} onClick={() => playWord(arabic)}>
+                <Volume2 aria-hidden="true" />
+              </Button>
+            </div>
+          </li>
+        )) : lines.map((line, index) => (
+          <li key={index} className="break-words border-t border-border py-2.5"><ArabicAware text={line} /></li>
+        ))}
+      </ul>
+      {isWordList ? <p role="status" className={audioNote ? "pb-3 text-sm text-muted-foreground" : "sr-only"}>{audioNote}</p> : null}
+    </div>
+  );
+}
 
 function ArabicAware({ text }: { text: string }) {
   // Wrap runs of Arabic script so they get lang/dir and the Arabic font.
@@ -65,31 +118,43 @@ export function LessonView({
   learnerId?: string;
   preview?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const practice = lesson.practiceId ? state.practices.find((p) => p.id === lesson.practiceId) : undefined;
   const assignment = lesson.assignmentId ? state.assignments.find((a) => a.id === lesson.assignmentId) : undefined;
   const pp = practice ? progress.practice[practice.id] : undefined;
   const attempts = assignment && learnerId ? attemptsFor(state, learnerId, assignment.id) : [];
   const last = attempts[attempts.length - 1];
   const complete = progress.lessonsComplete.includes(lesson.id);
-  const asgOpen = !!assignment && (assignment.availableFrom ?? lesson.date) <= today;
+  const assignmentDate = assignment?.availableFrom ?? lesson.date;
+  const asgOpen = !!assignment && assignmentDate <= today;
   const shared = resourcesForLesson(state, lesson);
   const [completeErr, setCompleteErr] = React.useState<string | null>(null);
   const [savingComplete, setSavingComplete] = React.useState(false);
-  const [fileErr, setFileErr] = React.useState<string | null>(null);
+  const contentRef = React.useRef<HTMLDivElement>(null);
   const now = useNow(30_000);
   const info = joinInfo(lesson, now);
+  const questionCount = practice?.questions.length ?? 0;
+  const questionNumber = Math.min((pp?.currentIndex ?? 0) + 1, questionCount);
+  const solved = practice?.questions.filter((q) => pp?.answers[q.id]?.status === "correct").length ?? 0;
 
-  // Deep links bring focus to the requested section.
   React.useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    if (hash) {
-      const el = document.getElementById(hash);
-      if (el) {
-        el.scrollIntoView({ block: "start" });
-        (el.querySelector("h2") as HTMLElement | null)?.focus();
-      }
-    }
-  }, []);
+    const root = contentRef.current;
+    if (!root) return;
+
+    const followHash = () => {
+      const id = window.location.hash.slice(1);
+      const section = Array.from(root.querySelectorAll<HTMLElement>("section[id]")).find((el) => el.id === id);
+      if (!section) return;
+      section.scrollIntoView({ block: "start", behavior: "instant" });
+      section.querySelector("h2")?.focus({ preventScroll: true });
+    };
+
+    followHash();
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, [lesson.id]);
+
+  const LessonLink = preview ? "a" : Link;
 
   // One leading action (spec 09)
   let lead: React.ReactNode = null;
@@ -97,19 +162,21 @@ export function LessonView({
     lead = <JoinClassButton lesson={lesson} learnerId={learnerId} now={now} size="child" />;
   } else if (practice && !pp?.completed && lesson.date <= today) {
     lead = (
-      <Link href={preview ? "#activity" : `/learn/practice/${practice.id}`} className="inline-flex min-h-12 items-center gap-2 rounded-[14px] bg-primary px-6 text-[17px] font-semibold text-white hover:bg-primary-hover">
-        {pp && Object.keys(pp.answers).length ? `Continue practice · question ${pp.currentIndex + 1}` : "Start practice"} <ArrowRight className="size-5" aria-hidden="true" />
-      </Link>
+      <Button asChild size="child" className="max-w-full whitespace-normal px-4 py-2">
+        <LessonLink href={preview ? "#activity" : `/learn/practice/${practice.id}`}>
+          {preview ? "View practice" : pp ? `Continue at question ${questionNumber}` : translate("Start practice")} <ArrowRight aria-hidden="true" />
+        </LessonLink>
+      </Button>
     );
   } else if (assignment && (!last || (last.status === "reviewed" && !last.feedbackSeen)) && asgOpen) {
     lead = (
-      <Link href={preview ? "#assignment" : `/learn/assignments/${assignment.id}`} className="inline-flex min-h-12 items-center gap-2 rounded-[14px] bg-primary px-6 text-[17px] font-semibold text-white hover:bg-primary-hover">
-        {last ? "See feedback" : "Open assignment"} <ArrowRight className="size-5" aria-hidden="true" />
-      </Link>
+      <Button asChild size="child" className="max-w-full whitespace-normal px-4 py-2">
+        <LessonLink href={preview ? "#assignment" : `/learn/assignments/${assignment.id}`}>
+          {last ? "See feedback" : preview ? "View assignment" : translate("Open assignment")} <ArrowRight aria-hidden="true" />
+        </LessonLink>
+      </Button>
     );
   }
-
-  const outline = SECTIONS.filter((s) => (s.id === "activity" ? !!practice || !!lesson.activity : s.id === "assignment" ? !!assignment : true));
 
   async function toggleComplete() {
     if (!learnerId) return;
@@ -125,111 +192,94 @@ export function LessonView({
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-[1100px] gap-8 lg:grid-cols-[220px_minmax(0,680px)] lg:justify-between">
-      <nav aria-label="Lesson outline" className="hidden lg:block">
-        <div className="sticky top-24 flex flex-col gap-1">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">In this lesson</p>
-          {outline.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="flex min-h-11 items-center rounded-[10px] px-3 text-[15px] hover:bg-muted">
-              {s.label}
-            </a>
-          ))}
-        </div>
-      </nav>
-
-      <article className="flex min-w-0 flex-col gap-8">
-        <header className="flex flex-col gap-3">
+    <div className="mx-auto grid w-full @container/lesson max-w-[1600px] gap-4">
+      <header className="flex min-w-0 flex-col gap-3 @min-[900px]/lesson:flex-row @min-[900px]/lesson:items-center @min-[900px]/lesson:justify-between">
+        <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="russet">{lesson.track === "arabic" ? "Arabic" : "Qur’an"} · Week {lesson.week}</Badge>
+            <Badge tone="russet">{lesson.track === "arabic" ? translate("Arabic") : translate("Qur’an")} · Week {lesson.week}</Badge>
+            <span aria-hidden="true" className="h-3 w-px bg-input" />
             <LessonStateBadge lesson={lesson} progress={progress} today={today} />
           </div>
-          <h1 tabIndex={-1} id="lesson-title" className="font-display text-[32px] font-semibold leading-[38px] lg:text-[44px] lg:leading-[52px]">
+          <h1 tabIndex={-1} id="lesson-title" className="font-display text-[32px] font-semibold leading-tight sm:text-[40px]">
             <ArabicAware text={lesson.title} />
           </h1>
-          <p className="text-[17px] text-muted-foreground">
+          <p className="max-w-[80ch] text-muted-foreground">
             <span className="font-semibold text-foreground">Goal: </span>
             <ArabicAware text={lesson.objective} />
           </p>
-          {lead ? <div className="mt-1">{lead}</div> : null}
-        </header>
+        </div>
+        {lead ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {lead}
+          </div>
+        ) : null}
+      </header>
 
-        <div className="lg:hidden">
-          <Accordion type="single" collapsible className="rounded-[14px] border border-border bg-card px-4">
-            <AccordionItem value="outline">
-              <AccordionTrigger headingLevel={2}>In this lesson</AccordionTrigger>
-              <AccordionContent>
-                <ul className="flex flex-col">
-                  {outline.map((s) => (
-                    <li key={s.id}>
-                      <a href={`#${s.id}`} className="flex min-h-11 items-center text-foreground underline-offset-4 hover:underline">
-                        {s.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+      <div ref={contentRef} className="grid min-w-0 gap-4">
+        <div className="grid gap-4 @min-[900px]/lesson:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <section id="session" aria-labelledby="session-h" className="card-surface scroll-mt-20 flex flex-col gap-2 p-4 sm:p-5">
+            <h2 id="session-h" tabIndex={-1} className="flex items-center gap-2 font-display text-[24px] font-semibold leading-tight">
+              <MonitorPlay className="size-5 text-russet" aria-hidden="true" />
+              Live class
+            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <p className={lesson.session === "cancelled" ? "line-through" : "font-semibold"}>
+                  {formatSession(lesson.date, lesson.time)} · {lesson.durationMin} minutes
+                </p>
+                <p className="flex items-center gap-1.5 text-[14.5px] text-muted-foreground">
+                  Google Meet{info.status === "ended" ? " · Class finished" : ""}
+                </p>
+                {lesson.session === "cancelled" ? (
+                  <p>This class was cancelled. Your teacher will tell you what to do instead.</p>
+                ) : lesson.session === "rescheduled" && lesson.rescheduledFrom ? (
+                  <p>
+                    <strong>Moved.</strong> The new time is shown above. It was {formatSession(lesson.rescheduledFrom.date, lesson.rescheduledFrom.time)}.
+                  </p>
+                ) : info.status !== "ended" ? (
+                  <p className="text-[14.5px] text-muted-foreground">Join class unlocks 10 minutes before the start. Times are Eastern Time (ET).</p>
+                ) : null}
+              </div>
+              {info.status === "ended" && lesson.recap ? (
+                <a href="#recap" className={buttonVariants({ variant: "secondary" })}>Read recap <ArrowRight aria-hidden="true" /></a>
+              ) : null}
+              {info.status !== "ended" && info.status !== "cancelled" && !preview ? (
+                <JoinClassButton lesson={lesson} learnerId={learnerId} now={now} size="child" className="sm:w-[220px] [&_button]:w-full" />
+              ) : null}
+            </div>
+            {canJoin(info) && !preview ? (
+              <p className="text-[14px] text-muted-foreground">
+                If Google Meet doesn’t open, allow pop-ups for this site and press Join class again. Still stuck? Ask your parent or guardian to contact your teacher.
+              </p>
+            ) : null}
+          </section>
+
+          <section id="recap" aria-labelledby="recap-h" className="card-surface scroll-mt-20 flex flex-col gap-2 p-4 sm:p-5">
+            <h2 id="recap-h" tabIndex={-1} className="flex items-center gap-2 font-display text-[24px] font-semibold leading-tight">
+              <BookOpen className="size-5 text-russet" aria-hidden="true" />
+              Recap
+            </h2>
+            {lesson.recap ? (
+              <p className="text-[17px] leading-8">
+                <ArabicAware text={lesson.recap} />
+              </p>
+            ) : (
+              <p className="text-muted-foreground">The recap appears here after the class.</p>
+            )}
+            {lesson.replay === "unavailable" ? (
+              <p className="text-sm text-muted-foreground">Replay unavailable</p>
+            ) : null}
+          </section>
         </div>
 
-        <section id="session" aria-labelledby="session-h" className="scroll-mt-24 flex flex-col gap-3">
-          <h2 id="session-h" tabIndex={-1} className="font-display text-[24px] font-semibold">
-            Live class
-          </h2>
-          <div className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1">
-              <p className={lesson.session === "cancelled" ? "line-through" : "font-semibold"}>
-                {formatSession(lesson.date, lesson.time)} · {lesson.durationMin} minutes
-              </p>
-              <p className="flex items-center gap-1.5 text-[14.5px] text-muted-foreground">
-                <MonitorPlay className="size-4" aria-hidden="true" /> Google Meet
-              </p>
-              {lesson.session === "cancelled" ? (
-                <p>This class was cancelled. Your teacher will tell you what to do instead.</p>
-              ) : lesson.session === "rescheduled" && lesson.rescheduledFrom ? (
-                <p>
-                  <strong>Moved.</strong> The new time is shown above. It was {formatSession(lesson.rescheduledFrom.date, lesson.rescheduledFrom.time)}.
-                </p>
-              ) : info.status === "ended" ? (
-                <p className="text-muted-foreground">This class has finished. The recap is below.</p>
-              ) : (
-                <p className="text-[14.5px] text-muted-foreground">Join class unlocks 10 minutes before the start. Times are Eastern Time (ET).</p>
-              )}
-            </div>
-            {info.status !== "ended" && info.status !== "cancelled" && !preview ? (
-              <JoinClassButton lesson={lesson} learnerId={learnerId} now={now} className="sm:w-[220px] [&_button]:w-full" />
-            ) : null}
-          </div>
-          {canJoin(info) && !preview ? (
-            <p className="text-[14px] text-muted-foreground">
-              If Google Meet doesn’t open, allow pop-ups for this site and press Join class again. Still stuck? Ask your parent or guardian to contact your teacher.
-            </p>
-          ) : null}
-        </section>
-
-        <section id="recap" aria-labelledby="recap-h" className="scroll-mt-24 flex flex-col gap-3">
-          <h2 id="recap-h" tabIndex={-1} className="font-display text-[24px] font-semibold">
-            Recap
-          </h2>
-          {lesson.recap ? (
-            <p className="text-[17px] leading-8">
-              <ArabicAware text={lesson.recap} />
-            </p>
-          ) : (
-            <p className="text-muted-foreground">The recap appears here after the class.</p>
-          )}
-          {lesson.replay === "unavailable" ? (
-            <Alert tone="info">A replay isn’t available for this class. The recap above covers what we did.</Alert>
-          ) : null}
-        </section>
-
-        <section id="materials" aria-labelledby="materials-h" className="scroll-mt-24 flex flex-col gap-3">
-          <h2 id="materials-h" tabIndex={-1} className="font-display text-[24px] font-semibold">
-            Materials
+        <section id="materials" aria-labelledby="materials-h" className="scroll-mt-20 flex flex-col gap-2">
+          <h2 id="materials-h" tabIndex={-1} className="flex items-center gap-2 px-1 font-display text-[24px] font-semibold">
+            <FileText className="size-5 text-russet" aria-hidden="true" />
+            {translate("Materials")}
           </h2>
           {lesson.materials.length === 0 && shared.length === 0 ? <p className="text-muted-foreground">No materials for this lesson.</p> : null}
           {shared.map((r) => (
-            <div key={r.id} className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
+            <div key={r.id} className="card-surface flex flex-col gap-2 p-4 sm:p-5">
               <h3 className="font-sans font-semibold">{r.title}</h3>
               {r.description ? <p className="text-[15px] text-muted-foreground">{r.description}</p> : null}
               {r.files.map((f) => (
@@ -239,94 +289,93 @@ export function LessonView({
           ))}
           {lesson.materials.map((m) =>
             m.kind === "text" ? (
-              <div key={m.id} className="rounded-[14px] border border-border bg-card p-4">
-                <h3 className="font-sans font-semibold">{m.label}</h3>
-                <ul className="mt-2 flex flex-col gap-1">
-                  {m.body?.map((line) => (
-                    <li key={line} className="text-[17px]">
-                      <ArabicAware text={line} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <LessonTextMaterial key={m.id} material={m} />
             ) : (
-              <div key={m.id} className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
-                <button
-                  type="button"
-                  onClick={() => setFileErr("This download couldn’t load. The word list above has the same words.")}
-                  className="inline-flex min-h-12 items-center gap-2 self-start font-semibold text-primary underline underline-offset-4"
-                >
-                  <FileText className="size-5" aria-hidden="true" /> {m.label} ({m.fileType}, {m.sizeKb} KB)
-                </button>
-                {fileErr ? <Alert tone="warning">{fileErr}</Alert> : null}
+              <div key={m.id} className="card-surface flex items-start gap-3 p-4 sm:p-5">
+                <FileText className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <div className="min-w-0">
+                  <h3 className="break-words font-sans font-semibold">{m.label}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {[m.fileType, m.sizeKb ? `${m.sizeKb} KB` : null, "Download unavailable"].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
               </div>
             ),
           )}
         </section>
 
-        {practice || lesson.activity ? (
-          <section id="activity" aria-labelledby="activity-h" className="scroll-mt-24 flex flex-col gap-3">
-            <h2 id="activity-h" tabIndex={-1} className="font-display text-[24px] font-semibold">
-              Practice
-            </h2>
-            {lesson.activity ? <p className="text-[17px]"><ArabicAware text={lesson.activity} /></p> : null}
-            {practice ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border bg-card p-4">
-                <div>
+        <div className="grid gap-4 empty:hidden @min-[900px]/lesson:grid-flow-col @min-[900px]/lesson:auto-cols-fr">
+          {practice || lesson.activity ? (
+            <section id="activity" aria-labelledby="activity-h" className="card-surface scroll-mt-20 flex flex-col gap-2 p-4 sm:p-5">
+              <h2 id="activity-h" tabIndex={-1} className="flex items-center gap-2 font-display text-[24px] font-semibold leading-tight">
+                <NotebookPen className="size-5 text-russet" aria-hidden="true" />
+                {translate("Practice")}
+              </h2>
+              {lesson.activity ? <p className="text-[17px]"><ArabicAware text={lesson.activity} /></p> : null}
+              {practice ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="font-semibold">{practice.title}</p>
                   <p className="text-sm text-muted-foreground">
-                    {practice.questions.length} questions · {pp?.completed ? "Complete" : pp && Object.keys(pp.answers).length ? `Stopped at question ${pp.currentIndex + 1}` : "Not started"}
+                    {pp?.completed ? "Practice complete" : `${solved} of ${questionCount} questions solved`}
                   </p>
                 </div>
-                {lesson.date <= today && !preview ? (
-                  <Link href={`/learn/practice/${practice.id}`} className="inline-flex min-h-12 items-center rounded-[14px] border-[1.5px] border-foreground/70 px-5 font-semibold hover:bg-background">
-                    {pp?.completed ? "Practice again" : pp ? "Continue" : "Start"}
+              ) : null}
+              {questionCount > 0 ? (
+                <progress aria-label="Practice progress" max={questionCount} value={solved}
+                  className="h-2 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary" />
+              ) : null}
+              {practice && lesson.date <= today && !preview ? (
+                <Button variant={pp?.completed ? "secondary" : "primary"} size="child" asChild className="mt-1 self-start whitespace-normal px-4 py-2">
+                  <Link href={`/learn/practice/${practice.id}`}>
+                    {pp?.completed ? translate("Practice again") : pp ? translate("Continue practice") : translate("Start practice")}
+                    <ArrowRight aria-hidden="true" />
                   </Link>
+                </Button>
+              ) : null}
+              {pp && !pp.completed && questionNumber > 0 && lesson.date <= today ? (
+                <p className="text-sm text-muted-foreground">
+                  Question {questionNumber} of {questionCount}
+                </p>
+              ) : null}
+              {practice && lesson.date > today ? <p className="text-sm text-muted-foreground">Practice opens {formatYmd(lesson.date)}.</p> : null}
+            </section>
+          ) : null}
+
+          {assignment ? (
+            <section id="assignment" aria-labelledby="assignment-h" className="card-surface scroll-mt-20 flex flex-col gap-2 p-4 sm:p-5">
+              <h2 id="assignment-h" tabIndex={-1} className="flex items-center gap-2 font-display text-[24px] font-semibold leading-tight">
+                <ClipboardList className="size-5 text-russet" aria-hidden="true" />
+                {translate("Assignment")}
+              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">
+                    <ArabicAware text={assignment.title} />
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {!asgOpen ? `Opens ${formatYmd(assignmentDate)}` : !last ? "Not sent yet" : last.status === "submitted" ? "Sent · waiting for feedback" : last.feedbackSeen ? "Feedback read" : translate("Feedback ready")}
+                  </p>
+                </div>
+                {asgOpen && !preview ? (
+                  <Button variant="secondary" asChild>
+                    <Link href={`/learn/assignments/${assignment.id}`}>{last?.status === "reviewed" ? "See feedback" : translate("Open assignment")}</Link>
+                  </Button>
                 ) : null}
               </div>
-            ) : null}
-          </section>
-        ) : null}
-
-        {assignment ? (
-          <section id="assignment" aria-labelledby="assignment-h" className="scroll-mt-24 flex flex-col gap-3">
-            <h2 id="assignment-h" tabIndex={-1} className="font-display text-[24px] font-semibold">
-              Assignment
-            </h2>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border bg-card p-4">
-              <div>
-                <p className="font-semibold">
-                  <ArabicAware text={assignment.title} />
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {!last ? "Not sent yet" : last.status === "submitted" ? "Sent · waiting for feedback" : last.feedbackSeen ? "Feedback read" : "Feedback ready"}
-                </p>
-              </div>
-              {asgOpen && !preview ? (
-                <Link href={`/learn/assignments/${assignment.id}`} className="inline-flex min-h-12 items-center rounded-[14px] border-[1.5px] border-foreground/70 px-5 font-semibold hover:bg-background">
-                  Open assignment
-                </Link>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
+            </section>
+          ) : null}
+        </div>
 
         {learnerId && lesson.date <= today ? (
-          <div className="flex flex-col gap-2 border-t border-border pt-6">
-            <Button variant={complete ? "secondary" : "primary"} size="child" className="self-start" onClick={toggleComplete} pending={savingComplete} pendingLabel="Saving…">
-              {complete ? (
-                <>
-                  Lesson complete · Undo
-                </>
-              ) : (
-                "Mark lesson complete"
-              )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
+            <Button size="child" className="self-start whitespace-normal bg-foreground py-2 text-white hover:bg-russet" onClick={toggleComplete} pending={savingComplete} pendingLabel={translate("Saving…")}>
+              {complete ? "Lesson complete · Undo" : "Mark lesson complete"}
             </Button>
             <p className="text-sm text-muted-foreground">Marking the lesson complete doesn’t send your assignment.</p>
-            {completeErr ? <Alert tone="error" action={<Button size="sm" onClick={toggleComplete}>Retry</Button>}>{completeErr}</Alert> : null}
+            {completeErr ? <Alert tone="error" action={<Button size="sm" onClick={toggleComplete}>{translate("Retry")}</Button>}>{completeErr}</Alert> : null}
           </div>
         ) : null}
-      </article>
+      </div>
     </div>
   );
 }

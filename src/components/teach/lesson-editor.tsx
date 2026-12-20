@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -83,6 +84,7 @@ function fromForm(base: Lesson, v: FormIn): Lesson {
 }
 
 export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppState; lesson: Lesson; isNew?: boolean; onCreated?: (id: string) => void }) {
+  const { t: translate } = useTranslation();
   const [base, setBase] = React.useState(lesson);
   const [saveState, setSaveState] = React.useState<SaveState>(isNew ? "unsaved" : "saved");
   const [conflict, setConflict] = React.useState(false);
@@ -169,18 +171,18 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
     <form noValidate onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-6">
       <div className="sticky top-16 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-10 lg:px-10">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={status === "published" ? "positive" : "neutral"}>{status === "published" ? "Published" : "Draft"}</Badge>
+          <Badge tone={status === "published" ? "positive" : "neutral"}>{status === "published" ? translate("Published") : translate("Draft")}</Badge>
           <span role="status" className="text-sm text-muted-foreground">
-            {shownState === "saving" ? "Saving…" : shownState === "saved" ? "All changes saved" : shownState === "failed" ? "Save failed" : "Unsaved changes"}
+            {shownState === "saving" ? translate("Saving…") : shownState === "saved" ? "All changes saved" : shownState === "failed" ? "Save failed" : "Unsaved changes"}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" onClick={saveDraft} pending={saveState === "saving"} pendingLabel="Saving…">
+          <Button type="button" variant="secondary" onClick={saveDraft} pending={saveState === "saving"} pendingLabel={translate("Saving…")}>
             Save draft
           </Button>
           {!isNew ? (
             <Link href={`/teach/lessons/${lesson.id}/preview`} className="inline-flex h-11 items-center rounded-[12px] border border-input bg-card px-4 text-[15px] font-semibold hover:bg-[#fffdf8]">
-              Preview
+              {translate("Preview")}
             </Link>
           ) : null}
           {!isNew ? (
@@ -239,14 +241,14 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
           <FieldSet legend="Basics">
             <div className="grid gap-4 sm:grid-cols-3">
               <Field>
-                <FieldLabel htmlFor="le-track" required>Track</FieldLabel>
+                <FieldLabel htmlFor="le-track" required>{translate("Track")}</FieldLabel>
                 <NativeSelect id="le-track" {...form.register("track")}>
-                  <option value="arabic">Arabic</option>
-                  <option value="quran">Qur’an</option>
+                  <option value="arabic">{translate("Arabic")}</option>
+                  <option value="quran">{translate("Qur’an")}</option>
                 </NativeSelect>
               </Field>
               <Field className="sm:col-span-2">
-                <FieldLabel htmlFor="le-cohortId" required>Cohort</FieldLabel>
+                <FieldLabel htmlFor="le-cohortId" required>{translate("Cohort")}</FieldLabel>
                 <NativeSelect id="le-cohortId" {...form.register("cohortId")}>
                   {state.cohorts.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -255,7 +257,7 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="le-title" required>Title</FieldLabel>
+              <FieldLabel htmlFor="le-title" required>{translate("Title")}</FieldLabel>
               <Input id="le-title" aria-invalid={errors.title ? true : undefined} aria-describedby="le-title-err" {...form.register("title")} />
               <FieldError id="le-title-err">{errors.title?.message}</FieldError>
             </Field>
@@ -266,15 +268,15 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
             </Field>
           </FieldSet>
 
-          <FieldSet legend="Schedule">
+          <FieldSet legend={translate("Schedule")}>
             <div className="grid gap-4 sm:grid-cols-4">
               <Field>
-                <FieldLabel htmlFor="le-week" required>Week</FieldLabel>
+                <FieldLabel htmlFor="le-week" required>{translate("Week")}</FieldLabel>
                 <Input id="le-week" type="number" min={1} max={4} inputMode="numeric" aria-invalid={errors.week ? true : undefined} aria-describedby="le-week-err" {...form.register("week")} />
                 <FieldError id="le-week-err">{errors.week?.message}</FieldError>
               </Field>
               <Field>
-                <FieldLabel htmlFor="le-date" required>Date</FieldLabel>
+                <FieldLabel htmlFor="le-date" required>{translate("Date")}</FieldLabel>
                 <Input id="le-date" type="date" aria-invalid={errors.date ? true : undefined} aria-describedby="le-date-help le-date-err" {...form.register("date")} />
                 <FieldDescription id="le-date-help">YYYY-MM-DD</FieldDescription>
                 <FieldError id="le-date-err">{errors.date?.message}</FieldError>
@@ -291,7 +293,7 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="le-meetingUrl" required>Google Meet link</FieldLabel>
+              <FieldLabel htmlFor="le-meetingUrl" required>{translate("Google Meet link")}</FieldLabel>
               <Input id="le-meetingUrl" type="url" inputMode="url" placeholder="https://meet.google.com/abc-defg-hij" aria-invalid={errors.meetingUrl ? true : undefined} aria-describedby="le-url-help le-url-err" {...form.register("meetingUrl")} />
               <FieldDescription id="le-url-help">Students see a Join class button, never the link. It unlocks 10 minutes before the class.</FieldDescription>
               <FieldError id="le-url-err">{errors.meetingUrl?.message}</FieldError>
@@ -331,7 +333,7 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
                       <ArrowDown aria-hidden="true" /> Down
                     </Button>
                     <Button type="button" size="sm" variant="ghost" onClick={() => materials.remove(i)} aria-label={`Remove material ${i + 1}`}>
-                      <Trash2 aria-hidden="true" /> Remove
+                      <Trash2 aria-hidden="true" />{" "}{translate("Remove")}
                     </Button>
                   </div>
                 </div>
@@ -350,7 +352,7 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
               {base.practiceId ? (
                 <p className="text-[15px] text-muted-foreground">{state.practices.find((p) => p.id === base.practiceId)?.questions.length ?? 0} questions</p>
               ) : (
-                <p className="text-[15px] text-muted-foreground">None yet</p>
+                <p className="text-[15px] text-muted-foreground">{translate("None yet")}</p>
               )}
               <Link href={`/teach/lessons/${lesson.id}/activity`} className="font-medium text-primary underline underline-offset-4">
                 {base.practiceId ? "Edit activity" : "Add an activity"}
@@ -359,13 +361,13 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
           ) : null}
           {base.assignmentId ? (
             <div className="flex flex-col gap-1 rounded-[14px] border border-border bg-card p-4">
-              <p className="font-semibold">Assignment</p>
+              <p className="font-semibold">{translate("Assignment")}</p>
               <p className="text-[15px] text-muted-foreground">{state.assignments.find((a) => a.id === base.assignmentId)?.title}</p>
               <Link href="/teach/reviews" className="font-medium text-primary underline underline-offset-4">Review submissions</Link>
             </div>
           ) : null}
           {isNew ? (
-            <Button type="button" size="lg" onClick={saveDraft} pending={saveState === "saving"} pendingLabel="Creating…">
+            <Button type="button" size="lg" onClick={saveDraft} pending={saveState === "saving"} pendingLabel={translate("Creating…")}>
               Create draft
             </Button>
           ) : null}

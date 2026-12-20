@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -9,6 +10,7 @@ import { AccessScreen, LinkButton, useDocumentTitle } from "@/components/shared/
 import { isStoryLive, releasedStories } from "@/lib/selectors";
 
 export default function StoryDetailPage() {
+  const { t: translate } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const { state, learner, cohort, progress, today } = useLearnerData();
   const story = state.stories.find((s) => s.slug === slug && s.cohortId === cohort.id);
@@ -26,17 +28,17 @@ export default function StoryDetailPage() {
     return (
       <AccessScreen
         tone="missing"
-        title="This story isn’t available"
+        title={translate("This story isn’t available")}
         actions={
           <>
-            <LinkButton href={archiveHref}>Story archive</LinkButton>
+            <LinkButton href={archiveHref}>{translate("Story archive")}</LinkButton>
             <LinkButton href="/learn/stories/today" variant="secondary">
-              Today’s story
+              {translate("Today’s story")}
             </LinkButton>
           </>
         }
       >
-        <p>It may not be released yet, or the link may be out of date. Stories you can read are in the archive.</p>
+        <p>{translate("It may not be released yet, or the link may be out of date. Stories you can read are in the archive.")}</p>
       </AccessScreen>
     );
   }
@@ -48,7 +50,7 @@ export default function StoryDetailPage() {
     <>
       <div className="mx-auto w-full max-w-[680px]">
         <Link href={archiveHref} className="inline-flex min-h-12 items-center font-medium underline underline-offset-4">
-          ← Back to archive
+          {translate("← Back to archive")}
         </Link>
       </div>
       <StoryReader
@@ -57,7 +59,7 @@ export default function StoryDetailPage() {
         learnerId={learner.id}
         prev={prev}
         next={next}
-        eyebrow={story.date === today ? "Story of the day" : "From the archive"}
+        eyebrow={story.date === today ? translate("Story of the day") : translate("From the archive")}
       />
     </>
   );

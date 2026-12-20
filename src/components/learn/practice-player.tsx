@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Check, Lightbulb, RotateCcw, Volume2, X } from "lucide-react";
@@ -55,6 +56,7 @@ function QuestionView({
   total: number;
   answer: AnswerState;
 }) {
+  const { t: translate } = useTranslation();
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   const feedbackRef = React.useRef<HTMLDivElement>(null);
   const [checking, setChecking] = React.useState(false);
@@ -125,9 +127,9 @@ function QuestionView({
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
       <div className="flex flex-col gap-2">
         <p className="text-[15px] font-semibold" aria-live="off">
-          Question {index + 1} of {total}
+          {translate("Question {{current}} of {{total}}", { current: index + 1, total })}
         </p>
-        <ProgressBar value={index} max={total} label={`Question ${index + 1} of ${total}`} />
+        <ProgressBar value={index} max={total} label={translate("Question {{current}} of {{total}}", { current: index + 1, total })} />
       </div>
 
       <section aria-labelledby="q-heading" className="rise-in flex flex-col gap-5 rounded-[20px] border border-border bg-card p-5 sm:p-7">
@@ -144,14 +146,14 @@ function QuestionView({
               <p className="text-sm text-muted-foreground">{q.translit}</p>
             </div>
             <Button variant="outline" size="child" onClick={playWord}>
-              <Volume2 aria-hidden="true" /> {answer.replays > 0 ? "Play again" : "Play word"}
+              <Volume2 aria-hidden="true" /> {answer.replays > 0 ? translate("Play again") : translate("Play word")}
             </Button>
           </div>
         ) : null}
 
         {q.type === "picture_word" && q.picture ? (
           <div className="grid place-items-center rounded-[14px] bg-syrup py-6">
-            <Picture id={q.picture} className="size-24 text-russet" label={`Picture of a ${q.meaning}`} />
+            <Picture id={q.picture} className="size-24 text-russet" label={translate("Picture of a {{item}}", { item: q.meaning })} />
           </div>
         ) : null}
 
@@ -159,7 +161,7 @@ function QuestionView({
           <div role="status" className="flex flex-wrap items-center gap-3 text-[15px] text-muted-foreground">
             {audioNote}
             <Button size="sm" variant="ghost" onClick={playWord}>
-              Try again
+              {translate("Try again")}
             </Button>
           </div>
         ) : null}
@@ -167,7 +169,7 @@ function QuestionView({
         {/* Choices */}
         {!isPhrase ? (
           <fieldset disabled={locked && answer.status === "correct"}>
-            <legend className="sr-only">{q.type === "listen_match" ? "Choose a picture" : "Choose a word"}</legend>
+            <legend className="sr-only">{q.type === "listen_match" ? translate("Choose a picture") : translate("Choose a word")}</legend>
             <div className={cn("grid gap-3", q.options.length === 4 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-3")}>
               {q.options.map((o) => {
                 const selected = answer.selected === o.id;
@@ -208,12 +210,12 @@ function QuestionView({
                     )}
                     {isCorrect ? (
                       <span className="check-reveal absolute end-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[12px] font-bold text-white">
-                        <Check className="size-3.5" aria-hidden="true" /> Correct
+                        <Check className="size-3.5" aria-hidden="true" /> {translate("Correct")}
                       </span>
                     ) : null}
                     {isWrong ? (
                       <span className="absolute end-2 top-2 inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-[12px] font-bold text-white">
-                        <X className="size-3.5" aria-hidden="true" /> Not this one
+                        <X className="size-3.5" aria-hidden="true" /> {translate("Not this one")}
                       </span>
                     ) : null}
                   </label>
@@ -230,11 +232,11 @@ function QuestionView({
           <div className="fade-in flex items-start gap-3 rounded-[14px] border border-[#e2c38f] bg-warning-bg p-4 text-warning-fg">
             <Lightbulb className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             <p className="flex-1">
-              <span className="font-semibold">Hint: </span>
+              <span className="font-semibold">{translate("Hint: ")}</span>
               {q.hint}
             </p>
             <Button size="sm" variant="ghost" onClick={() => showHint(learnerId, practice.id, q.id, false)}>
-              Hide hint
+              {translate("Hide hint")}
             </Button>
           </div>
         ) : null}
@@ -251,14 +253,14 @@ function QuestionView({
             </p>
           ) : answer.status === "incorrect" ? (
             <p className="text-[17px]">
-              <span className="font-semibold">Not quite, and that’s okay.</span>{" "}
-              {isPhrase ? "Check the order of the words." : "Look again at the word and the pictures."} You can use a hint or try again.
+              <span className="font-semibold">{translate("Not quite, and that’s okay.")}</span>{" "}
+              {isPhrase ? translate("Check the order of the words.") : translate("Look again at the word and the pictures.")} You can use a hint or try again.
             </p>
           ) : null}
         </div>
 
         {saveError ? (
-          <Alert tone="error" action={<Button size="sm" onClick={answer.status === "correct" ? next : check}>Retry</Button>}>
+          <Alert tone="error" action={<Button size="sm" onClick={answer.status === "correct" ? next : check}>{translate("Retry")}</Button>}>
             {saveError}
           </Alert>
         ) : null}
@@ -268,22 +270,22 @@ function QuestionView({
           <div>
             {!answer.hintShown && answer.status !== "correct" ? (
               <Button variant="ghost" size="child" disabled={!started} onClick={() => showHint(learnerId, practice.id, q.id, true)}>
-                <Lightbulb aria-hidden="true" /> Reveal a hint
+                <Lightbulb aria-hidden="true" /> {translate("Reveal a hint")}
               </Button>
             ) : null}
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             {answer.status === "incorrect" ? (
               <Button size="child" onClick={() => retryQuestion(learnerId, practice.id, q.id)}>
-                <RotateCcw aria-hidden="true" /> Try again
+                <RotateCcw aria-hidden="true" />{" "}{translate("Try again")}
               </Button>
             ) : answer.status === "correct" ? (
-              <Button size="child" onClick={next} pending={advancing} pendingLabel="Saving…">
-                {index + 1 === total ? "Finish" : "Next question"}
+              <Button size="child" onClick={next} pending={advancing} pendingLabel={translate("Saving…")}>
+                {index + 1 === total ? translate("Finish") : translate("Next question")}
               </Button>
             ) : (
-              <Button size="child" onClick={check} disabled={!hasAnswer} pending={checking} pendingLabel="Checking…">
-                Check answer
+              <Button size="child" onClick={check} disabled={!hasAnswer} pending={checking} pendingLabel={translate("Checking…")}>
+                {translate("Check answer")}
               </Button>
             )}
           </div>
@@ -408,6 +410,7 @@ function Completion({
   learnerId: string;
   onReview: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const ref = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => ref.current?.focus(), []);
   const answers = practice.questions.map((q) => progress.answers[q.id]).filter(Boolean);
@@ -421,7 +424,7 @@ function Completion({
           <Check className="size-8" aria-hidden="true" />
         </span>
         <h1 ref={ref} tabIndex={-1} className="font-display text-[30px] font-semibold">
-          Practice complete
+          {translate("Practice complete")}
         </h1>
         <ul className="flex flex-col gap-1 text-[17px]">
           <li>
@@ -436,21 +439,21 @@ function Completion({
             </li>
           ) : null}
         </ul>
-        <p className="text-muted-foreground">Words you got with a hint or a second try will come back so you can try them on your own.</p>
+        <p className="text-muted-foreground">{translate("Words you got with a hint or a second try will come back so you can try them on your own.")}</p>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           {lesson ? (
             <Link href={`/learn/lessons/${lesson.id}?from=arabic#assignment`} className="inline-flex min-h-12 items-center justify-center rounded-[14px] bg-primary px-6 font-semibold text-white hover:bg-primary-hover">
-              Continue lesson
+              {translate("Continue lesson")}
             </Link>
           ) : null}
           <Link href="/learn/arabic" className="inline-flex min-h-12 items-center justify-center rounded-[14px] border-[1.5px] border-foreground/70 px-6 font-semibold hover:bg-background">
-            Back to Arabic
+            {translate("Back to Arabic")}
           </Link>
           <Button variant="ghost" size="child" onClick={onReview}>
-            Review answers
+            {translate("Review answers")}
           </Button>
           <Button variant="ghost" size="child" onClick={() => restartPractice(learnerId, practice.id)}>
-            <RotateCcw aria-hidden="true" /> Practice again
+            <RotateCcw aria-hidden="true" />{" "}{translate("Practice again")}
           </Button>
         </div>
       </section>
@@ -459,19 +462,20 @@ function Completion({
 }
 
 function ReviewAnswers({ practice, progress, onDone }: { practice: Practice; progress: PracticeProgress; onDone: () => void }) {
+  const { t: translate } = useTranslation();
   const ref = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => ref.current?.focus(), []);
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
       <h1 ref={ref} tabIndex={-1} className="font-display text-[30px] font-semibold">
-        Your answers
+        {translate("Your answers")}
       </h1>
       <ol className="flex flex-col gap-3">
         {practice.questions.map((q, i) => {
           const a = progress.answers[q.id];
           return (
             <li key={q.id} className="flex flex-col gap-1 rounded-[14px] border border-border bg-card p-4">
-              <p className="text-sm text-muted-foreground">Question {i + 1}</p>
+              <p className="text-sm text-muted-foreground">{translate("Question {{number}}", { number: i + 1 })}</p>
               <p className="flex flex-wrap items-baseline gap-3">
                 <span lang="ar" dir="rtl" className="arabic-learning">
                   {q.arabic}
@@ -479,7 +483,7 @@ function ReviewAnswers({ practice, progress, onDone }: { practice: Practice; pro
                 <span>— {q.meaning}</span>
               </p>
               <p className="text-[15px]">
-                {a?.independent ? "Remembered on your own" : a?.hintUsed ? "Correct with a hint" : a?.status === "correct" ? "Correct after another try" : "Not answered"}
+                {a?.independent ? translate("Remembered on your own") : a?.hintUsed ? translate("Correct with a hint") : a?.status === "correct" ? translate("Correct after another try") : translate("Not answered")}
                 {a ? ` · ${a.tries} ${a.tries === 1 ? "check" : "checks"}` : ""}
               </p>
             </li>
@@ -487,7 +491,7 @@ function ReviewAnswers({ practice, progress, onDone }: { practice: Practice; pro
         })}
       </ol>
       <Button size="child" className="self-start" onClick={onDone}>
-        Back to summary
+        {translate("Back to summary")}
       </Button>
     </div>
   );

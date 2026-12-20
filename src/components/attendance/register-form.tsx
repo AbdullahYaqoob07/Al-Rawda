@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
@@ -32,6 +33,7 @@ function initialLines(state: AppState, lesson: Lesson, roster: Learner[]): Recor
 
 /** The register for one class. Students who pressed Join class are pre-filled; the teacher confirms and saves. */
 export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppState; lesson: Lesson; roster: Learner[]; takenBy: string }) {
+  const { t: translate } = useTranslation();
   const [lines, setLines] = React.useState(() => initialLines(state, lesson, roster));
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -82,7 +84,7 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-[24px] font-semibold leading-tight">{lesson.title}</h2>
         <p className="text-muted-foreground">
-          {lesson.track === "arabic" ? "Arabic" : "Qur’an"} · {formatSession(lesson.date, lesson.time)} · {lesson.durationMin} min
+          {lesson.track === "arabic" ? translate("Arabic") : translate("Qur’an")} · {formatSession(lesson.date, lesson.time)} · {lesson.durationMin} min
         </p>
         <p className="text-[14px] text-muted-foreground">
           {lastTaken
@@ -161,7 +163,7 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
 
       {roster.length ? (
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" pending={saving} pendingLabel="Saving…" disabled={!dirty && !!lastTaken}>
+          <Button type="submit" pending={saving} pendingLabel={translate("Saving…")} disabled={!dirty && !!lastTaken}>
             {lastTaken ? "Save changes" : "Save register"}
           </Button>
           {unset ? (

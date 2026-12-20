@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { Mic, Pause, Play, RotateCcw, Square, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ const MAX_MB = 10;
  * The audio itself stays in this page's memory; only metadata is saved.
  */
 export function RecordingInput({ value, onChange }: { value: RecordingValue | null; onChange: (v: RecordingValue | null) => void }) {
+  const { t: translate } = useTranslation();
   const [phase, setPhase] = React.useState<"idle" | "recording" | "ready">(value?.source === "recorded" ? "ready" : "idle");
   const [micError, setMicError] = React.useState<string | null>(null);
   const [fileError, setFileError] = React.useState<string | null>(null);
@@ -187,7 +189,7 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
                 {value.sizeKb ? ` (${value.sizeKb} KB)` : ""}
               </p>
               <Button size="sm" variant="ghost" onClick={remove} aria-label={`Remove ${value.name}`}>
-                <Trash2 aria-hidden="true" /> Remove
+                <Trash2 aria-hidden="true" />{" "}{translate("Remove")}
               </Button>
             </div>
           ) : (

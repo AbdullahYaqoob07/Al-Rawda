@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookMarked } from "lucide-react";
@@ -33,6 +34,7 @@ export function StoryReader({
   headingLevel?: 1 | 2;
   preview?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const H = `h${headingLevel}` as "h1";
@@ -53,7 +55,7 @@ export function StoryReader({
 
   return (
     <article className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
-      <OfflineBanner>You’re offline. You can keep reading this story. Marking it as read will work when you reconnect.</OfflineBanner>
+      <OfflineBanner>{translate("You’re offline. You can keep reading this story. Marking it as read will work when you reconnect.")}</OfflineBanner>
       <header className="flex flex-col gap-2">
         <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">{eyebrow}</p>
         <H tabIndex={-1} className="font-display text-[32px] font-semibold leading-[38px] lg:text-[44px] lg:leading-[52px]">
@@ -62,16 +64,16 @@ export function StoryReader({
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted-foreground">
           {story.series ? (
             <Badge tone="russet">
-              {story.series.name} · Part {story.series.part}
+              {story.series.name} · {translate("Part {{number}}", { number: story.series.part })}
             </Badge>
           ) : null}
-          <span>About {readingMinutes(story.paragraphs)} minutes</span>
+          <span>{translate("About {{minutes}} minutes", { minutes: readingMinutes(story.paragraphs) })}</span>
           {story.date ? <span>· {formatYmd(story.date)}</span> : null}
         </p>
         <p className="inline-flex items-center gap-2 text-[15px]">
           <BookMarked className="size-4 text-russet" aria-hidden="true" />
           <span>
-            <span className="text-muted-foreground">Reference: </span>
+            <span className="text-muted-foreground">{translate("Reference: ")}</span>
             {story.reference}
           </span>
         </p>
@@ -88,7 +90,7 @@ export function StoryReader({
       {story.keyWords.length ? (
         <section aria-labelledby={`kw-${story.id}`} className="flex flex-col gap-2">
           <h2 id={`kw-${story.id}`} className="font-sans text-[15px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Words from the story
+            {translate("Words from the story")}
           </h2>
           <ul className="flex flex-wrap gap-3">
             {story.keyWords.map((k) => (
@@ -105,39 +107,39 @@ export function StoryReader({
 
       <section aria-labelledby={`think-${story.id}`} className="flex flex-col gap-2 rounded-[16px] bg-accent p-5">
         <h2 id={`think-${story.id}`} className="font-display text-[22px] font-semibold text-primary">
-          Think about it
+          {translate("Think about it")}
         </h2>
         <p className="text-[17px]">{story.question}</p>
-        <p className="text-sm text-muted-foreground">Talk about it with your family. Your thoughts are just for you.</p>
+        <p className="text-sm text-muted-foreground">{translate("Talk about it with your family. Your thoughts are just for you.")}</p>
       </section>
 
       {!preview && learnerId ? (
         <div className="flex flex-col gap-2">
           {readAt ? (
             <p role="status" className="fade-in text-[17px] font-semibold text-primary">
-              Marked as read
+              {translate("Marked as read")}
             </p>
           ) : (
-            <Button size="child" className="self-start" onClick={markRead} pending={pending} pendingLabel="Saving…">
-              Mark as read
+            <Button size="child" className="self-start" onClick={markRead} pending={pending} pendingLabel={translate("Saving…")}>
+              {translate("Mark as read")}
             </Button>
           )}
-          {error ? <Alert tone="error" action={<Button size="sm" onClick={markRead}>Try again</Button>}>{error}</Alert> : null}
+          {error ? <Alert tone="error" action={<Button size="sm" onClick={markRead}>{translate("Try again")}</Button>}>{error}</Alert> : null}
         </div>
       ) : null}
 
       {prev || next ? (
-        <nav aria-label="More from this series" className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
+        <nav aria-label={translate("More from this series")} className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
           {prev ? (
             <Link href={`/learn/stories/${prev.slug}`} className="inline-flex min-h-12 items-center gap-2 font-semibold text-primary underline underline-offset-4">
-              <ArrowLeft className="size-4" aria-hidden="true" /> Part {prev.series?.part}: {prev.title}
+              <ArrowLeft className="directional-icon size-4" aria-hidden="true" /> {translate("Part {{number}}: {{title}}", { number: prev.series?.part, title: prev.title })}
             </Link>
           ) : (
             <span />
           )}
           {next ? (
             <Link href={`/learn/stories/${next.slug}`} className="inline-flex min-h-12 items-center gap-2 font-semibold text-primary underline underline-offset-4">
-              Part {next.series?.part}: {next.title} <ArrowRight className="size-4" aria-hidden="true" />
+              {translate("Part {{number}}: {{title}}", { number: next.series?.part, title: next.title })} <ArrowRight className="directional-icon size-4" aria-hidden="true" />
             </Link>
           ) : null}
         </nav>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -197,6 +198,7 @@ export function ConversationView({
   onBack?: () => void;
   className?: string;
 }) {
+  const { t: translate } = useTranslation();
   const e = conv.enrollment;
   const thread = conv.thread;
   const msgs = threadMessages(state, thread?.id);
@@ -308,7 +310,7 @@ export function ConversationView({
       <header className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:px-6">
         {onBack ? (
           <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 self-start text-[14px] font-semibold text-primary lg:hidden">
-            <ArrowLeft className="size-4" aria-hidden="true" /> All conversations
+            <ArrowLeft className="directional-icon size-4" aria-hidden="true" /> All conversations
           </button>
         ) : null}
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -328,13 +330,13 @@ export function ConversationView({
           </div>
           <div className="flex flex-wrap gap-2">
             {paying ? (
-              <Button size="sm" variant="secondary" onClick={bankMessage} pending={pending === "bank"} pendingLabel="Sending…" disabled={!!pending}>
+              <Button size="sm" variant="secondary" onClick={bankMessage} pending={pending === "bank"} pendingLabel={translate("Sending…")} disabled={!!pending}>
                 <Landmark aria-hidden="true" /> {viewer === "family" ? "Ask for bank details" : "Share bank details"}
               </Button>
             ) : null}
             {viewer === "teacher" && paying ? (
               <Button size="sm" onClick={() => setConfirmOpen(true)}>
-                Confirm payment
+                {translate("Confirm payment")}
               </Button>
             ) : null}
             {viewer === "teacher" ? (
@@ -465,7 +467,7 @@ export function ConversationView({
               </label>
             ) : null}
           </div>
-          <Button type="submit" pending={pending === "send"} pendingLabel="Sending…" disabled={!!pending}>
+          <Button type="submit" pending={pending === "send"} pendingLabel={translate("Sending…")} disabled={!!pending}>
             <SendHorizontal aria-hidden="true" /> Send
           </Button>
         </div>
@@ -478,9 +480,9 @@ export function ConversationView({
           onOpenChange={setConfirmOpen}
           title={`Confirm payment for ${conv.learnerName}?`}
           description={`Only confirm once the transfer of ${formatMoney(e.amountCents, e.currency)} with reference ${e.reference} shows in the account. A screenshot alone isn’t proof.`}
-          confirmLabel="Confirm payment"
+          confirmLabel={translate("Confirm payment")}
           pending={confirming}
-          pendingLabel="Confirming…"
+          pendingLabel={translate("Confirming…")}
           onConfirm={async () => {
             setConfirming(true);
             try {

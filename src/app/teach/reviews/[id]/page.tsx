@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -9,6 +10,7 @@ import { ReviewDetail } from "@/components/teach/review-detail";
 import { backToList } from "@/components/teach/use-url-filters";
 
 export default function ReviewDetailPage() {
+  const { t: translate } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const { state, teacher } = useTeacher();
   const attempt = state.attempts.find((a) => a.id === id);
@@ -20,8 +22,8 @@ export default function ReviewDetailPage() {
   useDocumentTitle(attempt ? "Review attempt" : "Attempt not found");
   if (!attempt) {
     return (
-      <AccessScreen tone="missing" title="Attempt not found" actions={<LinkButton href="/teach/reviews">Back to reviews</LinkButton>}>
-        <p>The link may be out of date.</p>
+      <AccessScreen tone="missing" title={translate("Attempt not found")} actions={<LinkButton href="/teach/reviews">{translate("Back to reviews")}</LinkButton>}>
+        <p>{translate("The link may be out of date.")}</p>
       </AccessScreen>
     );
   }
@@ -29,7 +31,7 @@ export default function ReviewDetailPage() {
   return (
     <>
       <Link href={listHref} className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4">
-        ← Back to reviews
+        {translate("← Back to reviews")}
       </Link>
       <div className="max-w-[760px]">
         <ReviewDetail state={state} attempt={attempt} reviewer={teacher.name} headingLevel={1} nextHref={next ? `/teach/reviews/${next.id}` : undefined} />

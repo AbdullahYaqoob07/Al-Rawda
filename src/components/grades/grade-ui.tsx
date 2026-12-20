@@ -1,13 +1,15 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { gradeFor, GRADE_SCALE, round } from "@/lib/grades";
 
 /** Letter grade with its descriptor, set as type: a serif letter and a muted label. No pill, no tint. */
 export function GradeBadge({ pct, size = "md", showLabel = true, className }: { pct: number | null; size?: "sm" | "md" | "lg"; showLabel?: boolean; className?: string }) {
+  const { t: translate } = useTranslation();
   if (pct === null) {
-    return <span className={cn("whitespace-nowrap text-[13.5px] text-muted-foreground", className)}>Not graded yet</span>;
+    return <span className={cn("whitespace-nowrap text-[13.5px] text-muted-foreground", className)}>{translate("Not graded yet")}</span>;
   }
   const g = gradeFor(pct);
   return (
@@ -18,11 +20,11 @@ export function GradeBadge({ pct, size = "md", showLabel = true, className }: { 
       >
         {g.letter}
       </span>
-      <span className="sr-only">Grade {g.letter}, </span>
+      <span className="sr-only">{translate("Grade")}{" "}{g.letter}, </span>
       {showLabel ? (
-        <span className={cn("text-muted-foreground", size === "lg" ? "text-[15px]" : "text-[13.5px]")}>{g.label}</span>
+        <span className={cn("text-muted-foreground", size === "lg" ? "text-[15px]" : "text-[13.5px]")}>{translate(g.label)}</span>
       ) : (
-        <span className="sr-only">{g.label}</span>
+        <span className="sr-only">{translate(g.label)}</span>
       )}
     </span>
   );
@@ -34,13 +36,14 @@ export function formatPct(p: number | null) {
 
 /** The scale printed under each report. */
 export function GradeScaleNote({ className }: { className?: string }) {
+  const { t: translate } = useTranslation();
   return (
-    <dl className={cn("flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground", className)} aria-label="Grade scale">
+    <dl className={cn("flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground", className)} aria-label={translate("Grade scale")}>
       {GRADE_SCALE.map((g, i) => (
         <div key={g.letter} className="flex gap-1">
           <dt className="font-semibold text-foreground">{g.letter}</dt>
           <dd>
-            {i === 0 ? `${g.min}–100` : i === GRADE_SCALE.length - 1 ? `below ${GRADE_SCALE[i - 1].min}` : `${g.min}–${GRADE_SCALE[i - 1].min - 1}`} · {g.label}
+            {i === 0 ? `${g.min}–100` : i === GRADE_SCALE.length - 1 ? translate("below {{number}}", { number: GRADE_SCALE[i - 1].min }) : `${g.min}–${GRADE_SCALE[i - 1].min - 1}`} · {translate(g.label)}
           </dd>
         </div>
       ))}

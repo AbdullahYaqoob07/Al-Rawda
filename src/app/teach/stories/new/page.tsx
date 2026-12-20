@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -11,6 +12,7 @@ import { isValidYmd } from "@/lib/dates";
 import type { Story } from "@/lib/types";
 
 export default function NewStoryPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("New story");
   const { state } = useTeacher();
   const sp = useSearchParams();
@@ -36,9 +38,9 @@ export default function NewStoryPage() {
   return (
     <>
       <Link href="/teach/stories" className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4">
-        ← All stories
+        {translate("← All stories")}
       </Link>
-      <PageHeading eyebrow="Stories">New story</PageHeading>
+      <PageHeading eyebrow={translate("Stories")}>{translate("New story")}</PageHeading>
       <StoryEditor state={state} story={draft} isNew />
     </>
   );

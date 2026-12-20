@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +24,7 @@ import { cn } from "@/lib/utils";
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 export function AssignmentView({ state, assignment, lesson, learnerId, today }: { state: AppState; assignment: Assignment; lesson: Lesson; learnerId: string; today: string }) {
+  const { t: translate } = useTranslation();
   const router = useRouter();
   const attempts = attemptsFor(state, learnerId, assignment.id);
   const last = attempts[attempts.length - 1];
@@ -145,14 +147,14 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
       <FocusHeader
         back={
           <Link href={backHref} onClick={(e) => guardedNav(e, backHref)} className={cn(buttonVariants({ variant: "ghost" }), "min-h-12 -ms-2 px-3 text-[16px]")}>
-            ← Back to lesson
+            {translate("← Back to lesson")}
           </Link>
         }
         title={assignment.title}
         right={
           canEdit && !previewing ? (
             <Button variant="secondary" onClick={saveAndExit} className="min-h-12">
-              Save and exit
+              {translate("Save and exit")}
             </Button>
           ) : null
         }
@@ -161,7 +163,7 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
         <div className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
           <header className="flex flex-col gap-2">
             <Badge tone="russet" className="self-start">
-              {assignment.track === "arabic" ? "Arabic assignment" : "Qur’an reading task"}
+              {assignment.track === "arabic" ? translate("Arabic assignment") : translate("Qur’an reading task")}
             </Badge>
             <h1 tabIndex={-1} className="font-display text-[32px] font-semibold leading-[38px] lg:text-[40px] lg:leading-[48px]">
               <ArabicAware text={assignment.title} />
@@ -177,14 +179,14 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
 
           <section aria-labelledby="instr-h" className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-5">
             <h2 id="instr-h" className="font-sans text-[16px] font-semibold">
-              From your teacher
+              {translate("From your teacher")}
             </h2>
             <p className="text-[17px] leading-7">
               <ArabicAware text={assignment.instructions} />
             </p>
             {assignment.example ? (
               <p className="rounded-[12px] bg-background/70 p-3">
-                <span className="text-sm font-semibold text-muted-foreground">Example: </span>
+                <span className="text-sm font-semibold text-muted-foreground">{translate("Example: ")}</span>
                 <ArabicAware text={assignment.example} />
               </p>
             ) : null}
@@ -195,20 +197,20 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
             last.status === "submitted" ? (
               <section aria-labelledby="status-h" className="flex flex-col gap-3 rounded-[16px] border border-border border-s-[3px] border-s-primary bg-card p-5">
                 <h2 id="status-h" ref={statusHeading} tabIndex={-1} className="font-display text-[22px] font-semibold text-primary">
-                  Sent to your teacher
+                  {translate("Sent to your teacher")}
                 </h2>
                 <p>
-                  Attempt {last.number} sent {formatDateTime(last.submittedAt)}. Your teacher will review this.
+                  {translate("Attempt {{number}} sent {{date}}. Your teacher will review this.", { number: last.number, date: formatDateTime(last.submittedAt) })}
                 </p>
                 <AttemptBody attempt={last} />
                 <Link href={backHref} className="inline-flex min-h-12 items-center self-start rounded-[14px] border-[1.5px] border-primary px-5 font-semibold text-primary hover:bg-white/50">
-                  Back to lesson
+                  {translate("Back to lesson")}
                 </Link>
               </section>
             ) : (
               <section id="feedback" aria-labelledby="feedback-h" className="scroll-mt-24 flex flex-col gap-4 rounded-[16px] border-[1.5px] border-[#b9cdb9] bg-card p-5">
                 <h2 id="feedback-h" ref={statusHeading} tabIndex={-1} className="flex items-center gap-2 font-display text-[22px] font-semibold text-primary">
-                  <MessageSquareText className="size-6" aria-hidden="true" /> Your teacher has one tip to practice
+                  <MessageSquareText className="size-6" aria-hidden="true" /> {translate("Your teacher has one tip to practice")}
                 </h2>
                 <blockquote className="rounded-[12px] bg-accent p-4 text-[18px] leading-7">
                   <ArabicAware text={last.feedback!.nextStep} />
@@ -217,16 +219,16 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
                   {last.feedback!.reviewer} · reviewed {formatDateTime(last.feedback!.reviewedAt)} · attempt {last.number}
                 </p>
                 <details>
-                  <summary className="min-h-11 cursor-pointer py-2 font-semibold">Your answer</summary>
+                  <summary className="min-h-11 cursor-pointer py-2 font-semibold">{translate(translate("Your answer"))}</summary>
                   <AttemptBody attempt={last} />
                 </details>
                 <div className="flex flex-wrap gap-3">
                   {last.feedback!.revisionAllowed ? (
                     closed ? (
-                      <p className="text-[15px] text-muted-foreground">A new try isn’t possible because this task has closed.</p>
+                      <p className="text-[15px] text-muted-foreground">{translate("A new try isn’t possible because this task has closed.")}</p>
                     ) : (
                       <Button size="child" onClick={() => setRevising(true)}>
-                        Try again
+                        {translate("Try again")}
                       </Button>
                     )
                   ) : null}
@@ -240,26 +242,26 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
 
           {canEdit ? (
             closed ? (
-              <Alert tone="info" title="This task has closed">
+              <Alert tone="info" title={translate("This task has closed")}>
                 The due date has passed and late work isn’t accepted for this task. Your teacher will listen in class instead.
               </Alert>
             ) : previewing ? (
               <section aria-labelledby="preview-h" className="fade-in flex flex-col gap-4 rounded-[16px] border border-border bg-card p-5">
                 <h2 id="preview-h" className="font-display text-[22px] font-semibold">
-                  Check your work before sending
+                  {translate("Check your work before sending")}
                 </h2>
                 {text.trim() ? (
                   <p dir="auto" className="whitespace-pre-wrap rounded-[12px] bg-background/70 p-4 text-[18px] leading-8">
                     {text.trim()}
                   </p>
                 ) : null}
-                {recording ? <p>Recording: {recording.name}</p> : null}
-                {submitError ? <Alert tone="error" action={<Button size="sm" onClick={submit}>Try again</Button>}>{submitError}</Alert> : null}
+                {recording ? <p>{translate("Recording: {{name}}", { name: recording.name })}</p> : null}
+                {submitError ? <Alert tone="error" action={<Button size="sm" onClick={submit}>{translate("Try again")}</Button>}>{submitError}</Alert> : null}
                 <div className="flex flex-col-reverse gap-3 sm:flex-row">
                   <Button variant="secondary" size="child" onClick={() => setPreviewing(false)} disabled={submitting}>
-                    Edit
+                    {translate("Edit")}
                   </Button>
-                  <Button size="child" onClick={submit} pending={submitting} pendingLabel="Sending…">
+                  <Button size="child" onClick={submit} pending={submitting} pendingLabel={translate("Sending…")}>
                     Submit work
                   </Button>
                 </div>
@@ -267,12 +269,12 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
             ) : (
               <section aria-labelledby="answer-h" className="flex flex-col gap-4">
                 <h2 id="answer-h" className="font-display text-[22px] font-semibold">
-                  {last ? `Attempt ${last.number + 1}` : "Your answer"}
+                  {last ? translate("Attempt {{number}}", { number: last.number + 1 }) : translate("Your answer")}
                 </h2>
                 {assignment.responseType === "recording" ? <RecordingInput value={recording} onChange={setRecording} /> : null}
                 <Field>
                   <FieldLabel htmlFor="answer" required={assignment.responseType === "text"}>
-                    {assignment.responseType === "text" ? "Your sentences" : "Note for your teacher (optional)"}
+                    {assignment.responseType === "text" ? translate("Your sentences") : translate("Note for your teacher (optional)")}
                   </FieldLabel>
                   <Textarea
                     id="answer"
@@ -286,15 +288,15 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
                     aria-describedby={`answer-desc${error ? " answer-err" : ""}`}
                   />
                   <FieldDescription id="answer-desc">
-                    Arabic or English letters are both fine. {text.length}/{assignment.maxChars} characters.
+                    {translate("Arabic or English letters are both fine. {{used}}/{{limit}} characters.", { used: text.length, limit: assignment.maxChars })}
                   </FieldDescription>
                   <FieldError id="answer-err">{error}</FieldError>
                 </Field>
                 <p role="status" className="text-sm text-muted-foreground">
-                  {saveStatus === "saving" ? "Saving draft…" : saveStatus === "saved" ? "Draft saved" : saveStatus === "error" ? "Couldn’t save the draft. Your text is still here." : ""}
+                  {saveStatus === "saving" ? translate("Saving draft…") : saveStatus === "saved" ? translate("Draft saved") : saveStatus === "error" ? translate("Couldn’t save the draft. Your text is still here.") : ""}
                 </p>
                 <Button size="child" className="self-start" onClick={openPreview}>
-                  Review and send
+                  {translate("Review and send")}
                 </Button>
               </section>
             )
@@ -309,10 +311,10 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
                 {attempts.map((a) => (
                   <li key={a.id} className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
                     <p className="font-semibold">
-                      Attempt {a.number} · sent {formatDateTime(a.submittedAt)} · {a.status === "reviewed" ? "Reviewed" : "Waiting for feedback"}
+                      Attempt {a.number} · sent {formatDateTime(a.submittedAt)} · {a.status === "reviewed" ? translate("Reviewed") : translate("Waiting for feedback")}
                     </p>
                     <AttemptBody attempt={a} />
-                    {a.feedback ? <p className="text-[15px]"><strong>Teacher’s tip:</strong> {a.feedback.nextStep}</p> : null}
+                    {a.feedback ? <p className="text-[15px]"><strong>{translate("Teacher’s tip:")}</strong> {a.feedback.nextStep}</p> : null}
                   </li>
                 ))}
               </ol>
@@ -324,10 +326,10 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
       <ConfirmDialog
         open={leaveTo !== null}
         onOpenChange={(o) => !o && setLeaveTo(null)}
-        title="Leave without saving?"
-        description="Some of your changes haven’t been saved yet. If you leave now, they’ll be lost."
-        cancelLabel="Stay here"
-        confirmLabel="Leave without saving"
+        title={translate("Leave without saving?")}
+        description={translate("Some of your changes haven’t been saved yet. If you leave now, they’ll be lost.")}
+        cancelLabel={translate("Stay here")}
+        confirmLabel={translate("Leave without saving")}
         destructive
         onConfirm={() => {
           const to = leaveTo!;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useTeacher } from "@/components/shell/guard";
@@ -12,6 +13,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { formatSession } from "@/lib/dates";
 
 export default function LessonsPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Lessons");
   const { state } = useTeacher();
   const { values, set, reset, active } = useUrlFilters(["track", "cohort", "status"] as const, "alr:teach-lessons");
@@ -22,29 +24,29 @@ export default function LessonsPage() {
   return (
     <>
       <PageHeading
-        eyebrow="Teacher"
-        description="Create drafts, preview the learner view, and publish when a lesson is ready."
+        eyebrow={translate("Teacher")}
+        description={translate("Create drafts, preview the learner view, and publish when a lesson is ready.")}
         actions={
           <LinkButton href="/teach/lessons/new">
-            <Plus aria-hidden="true" /> New lesson
+            <Plus aria-hidden="true" />{" "}{translate("New lesson")}
           </LinkButton>
         }
       >
-        Lessons
+        {translate("Lessons")}
       </PageHeading>
       <div className="grid gap-4 rounded-[16px] border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field>
-          <FieldLabel htmlFor="l-track">Track</FieldLabel>
+          <FieldLabel htmlFor="l-track">{translate("Track")}</FieldLabel>
           <NativeSelect id="l-track" value={values.track || "all"} onChange={(e) => set("track", e.target.value)}>
-            <option value="all">Both tracks</option>
-            <option value="arabic">Arabic</option>
-            <option value="quran">Qur’an</option>
+            <option value="all">{translate("Both tracks")}</option>
+            <option value="arabic">{translate("Arabic")}</option>
+            <option value="quran">{translate("Qur’an")}</option>
           </NativeSelect>
         </Field>
         <Field>
-          <FieldLabel htmlFor="l-cohort">Cohort</FieldLabel>
+          <FieldLabel htmlFor="l-cohort">{translate("Cohort")}</FieldLabel>
           <NativeSelect id="l-cohort" value={values.cohort || "all"} onChange={(e) => set("cohort", e.target.value)}>
-            <option value="all">All cohorts</option>
+            <option value="all">{translate("All cohorts")}</option>
             {state.cohorts.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -53,28 +55,28 @@ export default function LessonsPage() {
           </NativeSelect>
         </Field>
         <Field>
-          <FieldLabel htmlFor="l-status">Status</FieldLabel>
+          <FieldLabel htmlFor="l-status">{translate("Status")}</FieldLabel>
           <NativeSelect id="l-status" value={values.status || "all"} onChange={(e) => set("status", e.target.value)}>
-            <option value="all">Draft and published</option>
-            <option value="draft">Draft</option>
-            <option value="published">Published</option>
+            <option value="all">{translate("Draft and published")}</option>
+            <option value="draft">{translate("Draft")}</option>
+            <option value="published">{translate("Published")}</option>
           </NativeSelect>
         </Field>
         {active ? (
           <Button variant="ghost" className="self-end" onClick={reset}>
-            Reset filters
+            {translate("Reset filters")}
           </Button>
         ) : null}
       </div>
       {rows.length === 0 ? (
-        <EmptyState title="No lessons match" action={<Button variant="secondary" onClick={reset}>Reset filters</Button>} />
+        <EmptyState title={translate("No lessons match")} action={<Button variant="secondary" onClick={reset}>{translate("Reset filters")}</Button>} />
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map((l) => (
             <li key={l.id} className="flex flex-col gap-3 rounded-[14px] border border-border bg-card p-4 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
                 <p className="text-sm text-muted-foreground">
-                  {l.track === "arabic" ? "Arabic" : "Qur’an"} · Week {l.week} · {state.cohorts.find((c) => c.id === l.cohortId)?.name.split("·")[0]}
+                  {l.track === "arabic" ? translate("Arabic") : translate("Qur’an")} · Week {l.week} · {state.cohorts.find((c) => c.id === l.cohortId)?.name.split("·")[0]}
                 </p>
                 <Link href={`/teach/lessons/${l.id}`} className="font-semibold text-primary underline underline-offset-4">
                   {l.title}
@@ -82,12 +84,12 @@ export default function LessonsPage() {
                 <p className="text-[15px] text-muted-foreground">{formatSession(l.date, l.time)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Badge tone={l.status === "published" ? "positive" : "neutral"}>{l.status === "published" ? "Published" : "Draft"}</Badge>
+                <Badge tone={l.status === "published" ? "positive" : "neutral"}>{l.status === "published" ? translate("Published") : translate("Draft")}</Badge>
                 <Link href={`/teach/lessons/${l.id}`} className="inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
-                  Edit<span className="sr-only"> {l.title}</span>
+                  {translate("Edit")}<span className="sr-only"> {l.title}</span>
                 </Link>
                 <Link href={`/teach/lessons/${l.id}/preview`} className="inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4">
-                  Preview<span className="sr-only"> {l.title}</span>
+                  {translate("Preview")}<span className="sr-only"> {l.title}</span>
                 </Link>
               </div>
             </li>

@@ -61,6 +61,37 @@ const TEACH = [
 ];
 const FAMILY = ["/family", "/family/enroll", "/family/schedule", "/family/grades", "/family/attendance", "/family/messages", "/family/messages?enrollment=enr-idris", "/family/settings"];
 
+test("lesson sections, vocabulary review and saved practice", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    window.speechSynthesis.getVoices = () => [];
+  });
+  await enterClassroomWithCode(page, "Amina");
+  await page.goto("/learn/lessons/ar-2");
+
+  await expect(page.getByRole("navigation", { name: "Lesson outline" })).toHaveCount(0);
+  await page.goto("/learn/lessons/ar-2#materials");
+  await expect(page.getByRole("heading", { name: "Materials" })).toBeFocused();
+
+  await page.getByRole("button", { name: "Hide meanings" }).click();
+  const meaning = page.getByRole("button", { name: /meaning of kitābun/ });
+  await expect(meaning).toHaveText(/Reveal/);
+  await meaning.click();
+  await expect(meaning).toBeFocused();
+  await expect(meaning).toHaveText(/book/);
+  await page.getByRole("button", { name: "Listen to kitābun" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Arabic audio is unavailable" })).toBeVisible();
+  await page.getByRole("button", { name: "Show all meanings" }).click();
+  await expect(page.getByText("book", { exact: true })).toBeVisible();
+
+  await axe(page, ["/learn/lessons/ar-2#activity"]);
+  await expect(page.getByRole("heading", { name: "Practice", exact: true })).toBeFocused();
+  await expect(page.getByRole("progressbar", { name: "Practice progress" })).toHaveAttribute("value", "1");
+  await expect(page.getByText("Question 2 of 5", { exact: true })).toBeVisible();
+  await page.getByRole("region", { name: "Practice", exact: true }).getByRole("link", { name: "Continue practice" }).click();
+  await expect(page).toHaveURL(/\/learn\/practice\/pr-ar-2/);
+});
+
 test("classroom: no overflow at 4 widths, child targets ≥ 48px, RTL Arabic, axe", async ({ page }) => {
   test.slow(); // sweeps every classroom page at four widths
   await enterClassroomWithCode(page, "Amina");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useTeacher } from "@/components/shell/guard";
@@ -10,6 +11,7 @@ import { addDays, cohortToday } from "@/lib/dates";
 import type { Lesson } from "@/lib/types";
 
 export default function NewLessonPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("New lesson");
   const { state } = useTeacher();
   const router = useRouter();
@@ -36,7 +38,7 @@ export default function NewLessonPage() {
   }));
   return (
     <>
-      <PageHeading eyebrow="Lessons">New lesson</PageHeading>
+      <PageHeading eyebrow={translate("Lessons")}>{translate("New lesson")}</PageHeading>
       <LessonEditor state={state} lesson={draft} isNew onCreated={(id) => router.replace(`/teach/lessons/${id}`)} />
     </>
   );

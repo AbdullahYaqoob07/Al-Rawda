@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { JoinClassButton } from "@/components/shared/join-class";
@@ -23,12 +24,13 @@ export function featuredClass(state: AppState, cohortId: string, now: Date) {
 }
 
 export function NextClassPanel({ state, cohort, learnerId, now }: { state: AppState; cohort: Cohort; learnerId: string; now: Date }) {
+  const { t: translate } = useTranslation();
   const l = featuredClass(state, cohort.id, now);
   if (!l) {
     return (
       <section className="rounded-[20px] border border-border bg-card p-6">
-        <p className="font-display text-xl font-semibold">No more classes are scheduled</p>
-        <p className="mt-1 text-muted-foreground">Your teacher will add the next group of classes here.</p>
+        <p className="font-display text-xl font-semibold">{translate("No more classes are scheduled")}</p>
+        <p className="mt-1 text-muted-foreground">{translate("Your teacher will add the next group of classes here.")}</p>
       </section>
     );
   }
@@ -46,7 +48,7 @@ export function NextClassPanel({ state, cohort, learnerId, now }: { state: AppSt
       <div className="relative grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
         <div className="flex flex-col gap-2">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#cfe0d2]">
-            {live ? (info.status === "live" ? "Live now" : "Starting soon") : "Next class"}
+            {live ? (info.status === "live" ? translate("Live now") : translate("Starting soon")) : translate("Next class")}
           </p>
           <h2 id="next-class-h" className="font-display text-[28px] font-semibold leading-tight text-white sm:text-[34px]">
             {l.title}
@@ -55,7 +57,7 @@ export function NextClassPanel({ state, cohort, learnerId, now }: { state: AppSt
             <span className="font-semibold text-white">{trackName(l)}</span> · {formatSession(l.date, l.time)} · {l.durationMin} min
           </p>
           <p className="text-[15px] text-[#cfe0d2]">
-            On Google Meet
+            {translate("On Google Meet")}
             {!live ? <> · starts {relativeUntil(info.startsAt, now)}</> : null}
           </p>
         </div>
@@ -66,6 +68,7 @@ export function NextClassPanel({ state, cohort, learnerId, now }: { state: AppSt
 }
 
 export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state: AppState; cohort: Cohort; learnerId: string; now: Date; today: string }) {
+  const { t: translate } = useTranslation();
   const lessons = publishedLessons(state, cohort.id);
   const weeks = Array.from(new Set(lessons.map((l) => l.week))).sort((a, b) => a - b);
   const currentWeek = weeks.find((w) => {
@@ -82,12 +85,12 @@ export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state
       <section key={w} aria-labelledby={`wk-${w}`} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h3 id={`wk-${w}`} className="font-display text-[20px] font-semibold">
-            Week {w}
+            {translate("Week")}{" "}{w}
           </h3>
           <span className="text-[14px] text-muted-foreground">
             {formatYmd(from, { month: "short", day: "numeric" })} to {formatYmd(addDays(from, 6), { month: "short", day: "numeric" })}
           </span>
-          {w === currentWeek ? <Badge tone="positive">This week</Badge> : null}
+          {w === currentWeek ? <Badge tone="positive">{translate("This week")}</Badge> : null}
         </div>
         <ul className="stagger flex flex-col gap-2.5">
           {items.map((l) => (
@@ -105,7 +108,7 @@ export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state
         <details className="group rounded-[16px] border border-border bg-card/60 px-4 sm:px-5">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between py-3 font-semibold">
             Earlier weeks ({past.length})
-            <ArrowRight className="size-4 transition-transform duration-[var(--dur-3)] group-open:rotate-90" aria-hidden="true" />
+            <ArrowRight className="directional-icon size-4 transition-transform duration-[var(--dur-3)] group-open:rotate-90" aria-hidden="true" />
           </summary>
           <div className="flex flex-col gap-8 pb-5 pt-2">{past.map(renderWeek)}</div>
         </details>
@@ -118,6 +121,7 @@ export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state
 }
 
 function ClassRow({ lesson: l, learnerId, now }: { lesson: Lesson; learnerId: string; now: Date }) {
+  const { t: translate } = useTranslation();
   const info = joinInfo(l, now);
   const ended = info.status === "ended";
   const [wd, , day] = formatYmd(l.date, { weekday: "short", month: "short", day: "numeric" }).replace(",", "").split(" ");
@@ -153,7 +157,7 @@ function ClassRow({ lesson: l, learnerId, now }: { lesson: Lesson; learnerId: st
             href={`/learn/lessons/${l.id}#recap`}
             className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-primary underline-offset-4 hover:underline"
           >
-            Read the recap <ArrowRight className="size-4" aria-hidden="true" />
+            {translate("Read the recap")}{" "}<ArrowRight className="directional-icon size-4" aria-hidden="true" />
           </Link>
         ) : (
           <JoinClassButton lesson={l} learnerId={learnerId} now={now} size="md" className="sm:items-stretch [&_button]:w-full" />

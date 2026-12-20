@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useFieldArray, useForm, useWatch, type Control, type UseFormRegister, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -97,6 +98,7 @@ function toQuestions(v: Values): PracticeQuestion[] {
 }
 
 export function ActivityEditor({ practice, lessonId, lessonTitle }: { practice?: Practice; lessonId: string; lessonTitle: string }) {
+  const { t: translate } = useTranslation();
   const [status, setStatus] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(practice, lessonTitle), mode: "onTouched" });
@@ -142,7 +144,7 @@ export function ActivityEditor({ practice, lessonId, lessonTitle }: { practice?:
                   <ArrowDown aria-hidden="true" /> Down
                 </Button>
                 <Button type="button" size="sm" variant="ghost" onClick={() => questions.remove(i)} aria-label={`Remove question ${i + 1}`}>
-                  <Trash2 aria-hidden="true" /> Remove
+                  <Trash2 aria-hidden="true" />{" "}{translate("Remove")}
                 </Button>
               </div>
             </div>
@@ -160,7 +162,7 @@ export function ActivityEditor({ practice, lessonId, lessonTitle }: { practice?:
         >
           <Plus aria-hidden="true" /> Add question
         </Button>
-        <Button type="submit" pending={isSubmitting} pendingLabel="Saving…">
+        <Button type="submit" pending={isSubmitting} pendingLabel={translate("Saving…")}>
           Save activity
         </Button>
       </div>
@@ -169,6 +171,7 @@ export function ActivityEditor({ practice, lessonId, lessonTitle }: { practice?:
 }
 
 function QuestionFields({ i, register, control, errors }: { i: number; register: UseFormRegister<Values>; control: Control<Values>; errors: FieldErrors<Values> }) {
+  const { t: translate } = useTranslation();
   const options = useFieldArray({ control, name: `questions.${i}.options` });
   const type = useWatch({ control, name: `questions.${i}.type` });
   const qe = errors.questions?.[i];
@@ -204,7 +207,7 @@ function QuestionFields({ i, register, control, errors }: { i: number; register:
           <Input id={id("translit")} {...register(`questions.${i}.translit`)} />
         </Field>
         <Field>
-          <FieldLabel htmlFor={id("meaning")} required>Meaning</FieldLabel>
+          <FieldLabel htmlFor={id("meaning")} required>{translate("Meaning")}</FieldLabel>
           <Input id={id("meaning")} aria-invalid={qe?.meaning ? true : undefined} {...register(`questions.${i}.meaning`)} />
           <FieldError>{qe?.meaning?.message}</FieldError>
         </Field>
@@ -255,7 +258,7 @@ function QuestionFields({ i, register, control, errors }: { i: number; register:
                 </Field>
               ) : (
                 <Field>
-                  <FieldLabel htmlFor={id(`o${j}-ar`)}>Arabic</FieldLabel>
+                  <FieldLabel htmlFor={id(`o${j}-ar`)}>{translate("Arabic")}</FieldLabel>
                   <Input id={id(`o${j}-ar`)} lang="ar" dir="rtl" className="font-arabic text-xl" aria-invalid={oe?.arabic ? true : undefined} {...register(`questions.${i}.options.${j}.arabic`)} />
                   <FieldError>{oe?.arabic?.message}</FieldError>
                 </Field>

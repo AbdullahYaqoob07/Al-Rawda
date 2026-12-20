@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,8 +37,9 @@ const learnerSchema = z
 type LearnerValues = z.input<typeof learnerSchema>;
 
 function Stepper({ step, enrollment }: { step: number; enrollment?: Enrollment }) {
+  const { t: translate } = useTranslation();
   return (
-    <ol className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Enrollment steps">
+    <ol className="flex flex-wrap gap-x-6 gap-y-2" aria-label={translate("Enrollment steps")}>
       {STEPS.map((name, i) => {
         const n = i + 1;
         const done = n < step;
@@ -53,7 +55,7 @@ function Stepper({ step, enrollment }: { step: number; enrollment?: Enrollment }
             >
               {done ? <Check className="size-4" /> : n}
             </span>
-            <span className={cn("text-[15px]", n === step ? "font-semibold" : "text-muted-foreground")}>{name}</span>
+            <span className={cn("text-[15px]", n === step ? "font-semibold" : "text-muted-foreground")}>{translate(name)}</span>
           </>
         );
         return (
@@ -61,7 +63,7 @@ function Stepper({ step, enrollment }: { step: number; enrollment?: Enrollment }
             {reachable ? (
               <Link href={`/family/enroll/${enrollment!.id}?step=${n}`} className="flex min-h-11 items-center gap-2 underline-offset-4 hover:underline">
                 {inner}
-                <span className="sr-only">{done ? "(completed, edit)" : ""}</span>
+                <span className="sr-only">{done ? translate("(completed, edit)") : ""}</span>
               </Link>
             ) : (
               <span className="flex min-h-11 items-center gap-2">{inner}</span>
@@ -74,12 +76,13 @@ function Stepper({ step, enrollment }: { step: number; enrollment?: Enrollment }
 }
 
 function FeeSummary({ state, enrollment, compact }: { state: AppState; enrollment?: Enrollment; compact?: boolean }) {
+  const { t: translate } = useTranslation();
   const cohort = enrollment?.cohortId ? state.cohorts.find((c) => c.id === enrollment.cohortId) : undefined;
   const learner = enrollment ? state.learners.find((l) => l.id === enrollment.learnerId) : undefined;
   if (compact) {
     return (
       <div className="flex items-center justify-between rounded-[12px] border border-border bg-background/70 px-4 py-3 text-[15px] lg:hidden">
-        <span>Pilot fee · both tracks</span>
+        <span>{translate("Pilot fee · both tracks")}</span>
         <strong>
           {formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency}
         </strong>
@@ -87,21 +90,21 @@ function FeeSummary({ state, enrollment, compact }: { state: AppState; enrollmen
     );
   }
   return (
-    <aside aria-label="Enrollment summary" className="hidden lg:block">
+    <aside aria-label={translate("Enrollment summary")} className="hidden lg:block">
       <div className="sticky top-8 flex flex-col gap-3 rounded-[16px] border border-border bg-card p-5">
-        <h2 className="font-display text-lg font-semibold">Summary</h2>
+        <h2 className="font-display text-lg font-semibold">{translate("Summary")}</h2>
         <dl className="grid grid-cols-[80px_1fr] gap-y-2 text-[15px]">
-          <dt className="text-muted-foreground">Learner</dt>
+          <dt className="text-muted-foreground">{translate("Learner")}</dt>
           <dd>{learner?.displayName ?? "—"}</dd>
-          <dt className="text-muted-foreground">Group</dt>
+          <dt className="text-muted-foreground">{translate("Group")}</dt>
           <dd>{cohort?.name ?? "—"}</dd>
-          <dt className="text-muted-foreground">Tracks</dt>
-          <dd>Arabic and Qur’an</dd>
-          <dt className="text-muted-foreground">Length</dt>
-          <dd>{PILOT.weeks} weeks</dd>
+          <dt className="text-muted-foreground">{translate("Tracks")}</dt>
+          <dd>{translate("Arabic and Qur’an")}</dd>
+          <dt className="text-muted-foreground">{translate("Length")}</dt>
+          <dd>{translate("{{weeks}} weeks", { weeks: PILOT.weeks })}</dd>
         </dl>
         <div className="flex items-center justify-between border-t border-border pt-3">
-          <span>Total</span>
+          <span>{translate("Total")}</span>
           <strong className="text-lg">{formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency}</strong>
         </div>
       </div>
@@ -110,6 +113,7 @@ function FeeSummary({ state, enrollment, compact }: { state: AppState; enrollmen
 }
 
 export function EnrollWizard({ state, family, enrollment, step }: { state: AppState; family: Family; enrollment?: Enrollment; step: 1 | 2 | 3 }) {
+  const { t: translate } = useTranslation();
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => {
     headingRef.current?.focus();
@@ -120,9 +124,9 @@ export function EnrollWizard({ state, family, enrollment, step }: { state: AppSt
       <div className="flex min-w-0 flex-col gap-6">
         <Stepper step={step} enrollment={enrollment} />
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">Enrollment</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">{translate("Enrollment")}</p>
           <h1 ref={headingRef} tabIndex={-1} className="font-display text-[32px] font-semibold leading-[38px] lg:text-[40px] lg:leading-[48px]">
-            Step {step} of 3: {STEPS[step - 1]}
+            {translate("Step {{current}} of {{total}}:", { current: step, total: 3 })}{" "}{translate(STEPS[step - 1])}
           </h1>
         </div>
         <div key={step} className="fade-in">
@@ -148,6 +152,7 @@ function useUnsavedWarning(dirty: boolean) {
 }
 
 function LearnerStep({ state, family, enrollment }: { state: AppState; family: Family; enrollment?: Enrollment }) {
+  const { t: translate } = useTranslation();
   const router = useRouter();
   const familyLearners = state.learners.filter((l) => l.familyId === family.id);
   const eligible = familyLearners.filter(
@@ -191,11 +196,11 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit, () => setServerError(null))} className="flex flex-col gap-6">
-      {serverError ? <Alert tone="error">{serverError}</Alert> : null}
+      {serverError ? <Alert tone="error">{translate(serverError)}</Alert> : null}
       {eligible.length > 0 ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[15px] font-semibold">Who is this enrollment for?</legend>
-          {[...eligible.map((l) => ({ id: l.id, label: l.displayName })), { id: "new", label: "Add a new learner" }].map((o) => (
+          <legend className="mb-2 text-[15px] font-semibold">{translate("Who is this enrollment for?")}</legend>
+          {[...eligible.map((l) => ({ id: l.id, label: l.displayName })), { id: "new", label: translate("Add a new learner") }].map((o) => (
             <label key={o.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] border-[1.5px] border-input bg-card px-4 has-[:checked]:border-primary has-[:checked]:bg-accent">
               <input
                 type="radio"
@@ -216,7 +221,7 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
       ) : null}
       <Field>
         <FieldLabel htmlFor="displayName" required>
-          {learnerId === "new" ? "Learner’s first name or nickname" : "Display name"}
+          {learnerId === "new" ? translate("Learner’s first name or nickname") : translate("Display name")}
         </FieldLabel>
         <Input
           id="displayName"
@@ -226,12 +231,12 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
           aria-describedby={`displayName-desc${errors.displayName ? " displayName-err" : ""}`}
           {...form.register("displayName")}
         />
-        <FieldDescription id="displayName-desc">Shown in the classroom and to the teacher. 2–30 characters. No surname needed.</FieldDescription>
+        <FieldDescription id="displayName-desc">{translate("Shown in the classroom and to the teacher. 2–30 characters. No surname needed.")}</FieldDescription>
         <FieldError id="displayName-err">{errors.displayName?.message}</FieldError>
       </Field>
       <Field>
         <FieldLabel htmlFor="ageBand" required>
-          Age band
+          {translate("Age band")}
         </FieldLabel>
         <NativeSelect
           id="ageBand"
@@ -240,18 +245,18 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
           aria-describedby={`ageBand-desc${errors.ageBand ? " ageBand-err" : ""}`}
           {...form.register("ageBand")}
         >
-          <option value="">Choose an age band</option>
+          <option value="">{translate("Choose an age band")}</option>
           {AGE_BANDS.map((a) => (
             <option key={a.value} value={a.value}>
-              {a.label}
+              {translate(a.label)}
             </option>
           ))}
         </NativeSelect>
-        <FieldDescription id="ageBand-desc">The pilot is for ages 8 to 12. We don’t ask for a birth date.</FieldDescription>
+        <FieldDescription id="ageBand-desc">{translate("The pilot is for ages 8 to 12. We don’t ask for a birth date.")}</FieldDescription>
         <FieldError id="ageBand-err">{errors.ageBand?.message}</FieldError>
       </Field>
       <Field>
-        <FieldLabel htmlFor="accessNote">Anything the teacher should know? (optional)</FieldLabel>
+        <FieldLabel htmlFor="accessNote">{translate("Anything the teacher should know? (optional)")}</FieldLabel>
         <Textarea
           id="accessNote"
           rows={3}
@@ -259,16 +264,16 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
           aria-describedby={`accessNote-desc${errors.accessNote ? " accessNote-err" : ""}`}
           {...form.register("accessNote")}
         />
-        <FieldDescription id="accessNote-desc">For example, access needs for class. Up to 300 characters.</FieldDescription>
+        <FieldDescription id="accessNote-desc">{translate("For example, access needs for class. Up to 300 characters.")}</FieldDescription>
         <FieldError id="accessNote-err">{errors.accessNote?.message}</FieldError>
       </Field>
       <FeeSummary state={state} compact />
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
         <Link href="/family" className="inline-flex min-h-12 items-center justify-center rounded-[12px] px-5 font-semibold hover:bg-muted">
-          Cancel
+          {translate("Cancel")}
         </Link>
-        <Button type="submit" size="lg" className="w-full sm:w-auto" pending={isSubmitting} pendingLabel="Saving…">
-          Save and continue
+        <Button type="submit" size="lg" className="w-full sm:w-auto" pending={isSubmitting} pendingLabel={translate("Saving…")}>
+          {translate("Save and continue")}
         </Button>
       </div>
     </form>
@@ -278,6 +283,7 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
 const cohortSchema = z.object({ cohortId: z.string().min(1, "Choose a group to continue.") });
 
 function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enrollment }) {
+  const { t: translate } = useTranslation();
   const router = useRouter();
   // A stale/full cohort on submit returns here with the reason (learner data intact).
   const [serverError, setServerError] = React.useState<string | null>(() => {
@@ -305,12 +311,12 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-      {serverError ? <Alert tone="error">{serverError}</Alert> : null}
+      {serverError ? <Alert tone="error">{translate(serverError)}</Alert> : null}
       <p role="status" className="text-sm text-muted-foreground">
         Availability checked at {checkedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. All times are {PILOT.timezoneLabel}.
       </p>
       <fieldset className="flex flex-col gap-3" aria-describedby={errors.cohortId ? "cohort-err" : undefined}>
-        <legend className="mb-2 text-[15px] font-semibold">Choose a group</legend>
+        <legend className="mb-2 text-[15px] font-semibold">{translate("Choose a group")}</legend>
         {state.cohorts.map((c) => {
           const full = c.status !== "open" || c.seatsTaken >= c.capacity;
           const seats = c.capacity - c.seatsTaken;
@@ -332,7 +338,7 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
                   {formatYmd(c.startDate, { month: "short", day: "numeric" })} – {formatYmd(c.endDate, { month: "short", day: "numeric", year: "numeric" })} · {c.accessPeriod}
                 </span>
                 <span className={cn("text-sm font-semibold", full ? "text-destructive" : "text-primary")}>
-                  {full ? "Cohort full" : `${seats} place${seats === 1 ? "" : "s"} left`}
+                  {full ? translate("Cohort full") : `${seats} place${seats === 1 ? "" : "s"} left`}
                 </span>
               </span>
             </label>
@@ -342,17 +348,17 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
       <FieldError id="cohort-err">{errors.cohortId?.message}</FieldError>
       <div className="rounded-[14px] border border-border bg-background/60 p-4 text-[15px]">
         <p>
-          <strong>One fee for both tracks:</strong> {formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency} for {PILOT.weeks} weeks of Arabic and Qur’an.
+          <strong>One fee for both tracks:</strong> {formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency} for {translate("{{weeks}} weeks", { weeks: PILOT.weeks })} of Arabic and Qur’an.
         </p>
         <p className="mt-1 text-muted-foreground">Payment: {PILOT.paymentMethod}. You’ll see transfer details after submitting.</p>
       </div>
       <FeeSummary state={state} compact />
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
         <Button type="button" variant="secondary" size="lg" onClick={() => router.push(`/family/enroll/${enrollment.id}?step=1`)}>
-          Back
+          {translate("Back")}
         </Button>
-        <Button type="submit" size="lg" className="w-full sm:w-auto" pending={isSubmitting} pendingLabel="Checking availability…">
-          Save and continue
+        <Button type="submit" size="lg" className="w-full sm:w-auto" pending={isSubmitting} pendingLabel={translate("Checking availability…")}>
+          {translate("Save and continue")}
         </Button>
       </div>
     </form>
@@ -362,6 +368,7 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
 const reviewSchema = z.object({ terms: z.boolean().refine((v) => v, "Confirm that you’ve read the pilot terms.") });
 
 function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enrollment }) {
+  const { t: translate } = useTranslation();
   const router = useRouter();
   const learner = state.learners.find((l) => l.id === enrollment.learnerId);
   const cohort = state.cohorts.find((c) => c.id === enrollment.cohortId);
@@ -388,24 +395,24 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
   const total = `${formatMoney(enrollment.amountCents, enrollment.currency)} ${enrollment.currency}`;
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-      {serverError ? <Alert tone="error">{serverError}</Alert> : null}
+      {serverError ? <Alert tone="error">{translate(serverError)}</Alert> : null}
       <section aria-labelledby="rev-learner" className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="rev-learner" className="font-sans text-[16px] font-semibold">Learner</h2>
+          <h2 id="rev-learner" className="font-sans text-[16px] font-semibold">{translate("Learner")}</h2>
           <Link href={`/family/enroll/${enrollment.id}?step=1`} className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-primary underline underline-offset-4">
-            <Pencil className="size-4" aria-hidden="true" /> Edit learner
+            <Pencil className="size-4" aria-hidden="true" />{" "}{translate("Edit learner")}
           </Link>
         </div>
         <p>
           {learner?.displayName} · {AGE_BANDS.find((a) => a.value === learner?.ageBand)?.label}
         </p>
-        {enrollment.accessNote ? <p className="text-muted-foreground">Note: {enrollment.accessNote}</p> : null}
+        {enrollment.accessNote ? <p className="text-muted-foreground">{translate("Note:")}{" "}{enrollment.accessNote}</p> : null}
       </section>
       <section aria-labelledby="rev-cohort" className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="rev-cohort" className="font-sans text-[16px] font-semibold">Group and access</h2>
+          <h2 id="rev-cohort" className="font-sans text-[16px] font-semibold">{translate("Group and access")}</h2>
           <Link href={`/family/enroll/${enrollment.id}?step=2`} className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-primary underline underline-offset-4">
-            <Pencil className="size-4" aria-hidden="true" /> Edit cohort
+            <Pencil className="size-4" aria-hidden="true" />{" "}{translate("Edit cohort")}
           </Link>
         </div>
         <p>{cohort?.name}</p>
@@ -422,9 +429,9 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
             {...form.register("terms")}
           />
           <span>
-            I’ve read the pilot terms: payment by bank transfer, manual confirmation, and classroom access for the dates above.{" "}
+            {translate("I’ve read the pilot terms: payment by bank transfer, manual confirmation, and classroom access for the dates above.")}{" "}
             <Link href="/how-it-works" target="_blank" className="font-medium text-primary underline underline-offset-4">
-              Read the terms (opens in a new tab)
+              {translate("Read the terms (opens in a new tab)")}
             </Link>
           </span>
         </label>
@@ -432,16 +439,16 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
       </div>
       <div className="flex flex-col gap-3 rounded-[14px] border border-border bg-background/70 p-4">
         <div className="flex items-center justify-between text-[17px]">
-          <span>Total due · Arabic and Qur’an</span>
+          <span>{translate("Total due · Arabic and Qur’an")}</span>
           <strong>
             {total}
           </strong>
         </div>
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button type="button" variant="secondary" size="lg" onClick={() => router.push(`/family/enroll/${enrollment.id}?step=2`)}>
-            Back
+            {translate("Back")}
           </Button>
-          <Button type="submit" size="lg" pending={isSubmitting} pendingLabel="Submitting enrollment…">
+          <Button type="submit" size="lg" pending={isSubmitting} pendingLabel={translate("Submitting enrollment…")}>
             Submit enrollment · {total}
           </Button>
         </div>

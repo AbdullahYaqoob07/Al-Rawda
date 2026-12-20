@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { JoinClassButton } from "@/components/shared/join-class";
@@ -21,6 +22,7 @@ export function sessionLabel(l: Lesson, today: string, now: Date = new Date()): 
 
 /** Agenda view shared by Family > Schedule and the classroom. The meeting link itself is never displayed. */
 export function ScheduleList({ lessons, today, learnerLinks }: { lessons: Lesson[]; today: string; learnerLinks?: boolean }) {
+  const { t: translate } = useTranslation();
   const now = useNow(30_000);
   return (
     <ul className="stagger flex flex-col gap-3">
@@ -33,7 +35,7 @@ export function ScheduleList({ lessons, today, learnerLinks }: { lessons: Lesson
               <CalendarClock className="mt-0.5 size-5 shrink-0 text-russet" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-semibold">
-                  <span className="me-2 text-sm font-semibold uppercase tracking-wider text-russet">{l.track === "arabic" ? "Arabic" : "Qur’an"}</span>
+                  <span className="me-2 text-sm font-semibold uppercase tracking-wider text-russet">{l.track === "arabic" ? translate("Arabic") : translate("Qur’an")}</span>
                   {learnerLinks ? (
                     <Link href={`/learn/lessons/${l.id}`} className="underline-offset-4 hover:underline">
                       {l.title}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { toast } from "sonner";
 import { Video } from "lucide-react";
@@ -31,6 +32,7 @@ export function JoinClassButton({
   className?: string;
   showStatus?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const info = joinInfo(lesson, now);
   const open = canJoin(info);
 
@@ -58,12 +60,12 @@ export function JoinClassButton({
             size === "lg" && "rounded-[14px]",
           )}
         >
-          <Video aria-hidden="true" /> Join class
-          <span className="sr-only">(opens Google Meet in a new tab)</span>
+          <Video aria-hidden="true" />{" "}{translate("Join class")}
+          <span className="sr-only">{translate("(opens Google Meet in a new tab)")}</span>
         </button>
         {showStatus ? (
           <p className={cn("text-[13.5px] font-medium", tone === "inverse" ? "text-[#d5e6d9]" : "text-primary")}>
-            {info.status === "live" ? "Class is live now" : `Starts ${relativeUntil(info.startsAt, now)}`}
+            {info.status === "live" ? translate("Class is live now") : `Starts ${relativeUntil(info.startsAt, now)}`}
           </p>
         ) : null}
       </div>
@@ -85,7 +87,7 @@ export function JoinClassButton({
           size === "lg" && "rounded-[14px]",
         )}
       >
-        <Video aria-hidden="true" /> Join class
+        <Video aria-hidden="true" />{" "}{translate("Join class")}
       </button>
       {showStatus ? (
         <p id={`join-${lesson.id}-why`} className={cn("text-[13.5px]", tone === "inverse" ? "text-[#d5e6d9]" : "text-muted-foreground")}>

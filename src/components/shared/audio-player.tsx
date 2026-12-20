@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { Headphones, Pause, Play, RotateCcw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ function fmt(s: number) {
 }
 
 function FileAudio({ src, title }: { src: string; title: string }) {
+  const { t: translate } = useTranslation();
   const ref = React.useRef<HTMLAudioElement>(null);
   const [requested, setRequested] = React.useState(false);
   const [status, setStatus] = React.useState<"idle" | "loading" | "playing" | "paused" | "error">("idle");
@@ -90,7 +92,7 @@ function FileAudio({ src, title }: { src: string; title: string }) {
             <strong>Audio couldn’t load.</strong> The full story is below.
           </span>
           <Button size="sm" variant="secondary" onClick={retry}>
-            <RotateCcw aria-hidden="true" /> Try again
+            <RotateCcw aria-hidden="true" />{" "}{translate("Try again")}
           </Button>
         </div>
       ) : null}
@@ -113,6 +115,7 @@ function FileAudio({ src, title }: { src: string; title: string }) {
 }
 
 function SpeechAudio({ text }: { text: string }) {
+  const { t: translate } = useTranslation();
   const [status, setStatus] = React.useState<"idle" | "playing" | "paused" | "unavailable">("idle");
   React.useEffect(() => () => stopSpeaking(), []);
 
@@ -162,7 +165,7 @@ function SpeechAudio({ text }: { text: string }) {
             <strong>Audio couldn’t load</strong> on this device. The full story is below.
           </span>
           <Button size="sm" variant="secondary" onClick={() => { setStatus("idle"); setTimeout(play, 0); }}>
-            <RotateCcw aria-hidden="true" /> Try again
+            <RotateCcw aria-hidden="true" />{" "}{translate("Try again")}
           </Button>
         </div>
       ) : null}

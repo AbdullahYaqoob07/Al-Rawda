@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -13,10 +16,11 @@ export function FieldLabel({
   children,
   ...props
 }: React.LabelHTMLAttributes<HTMLLabelElement> & { required?: boolean }) {
+  const { t } = useTranslation();
   return (
     <label className={cn("text-[15px] font-semibold text-foreground", className)} {...props}>
       {children}
-      {required ? <span className="ms-1 font-normal text-muted-foreground">(required)</span> : null}
+      {required ? <span className="ms-1 font-normal text-muted-foreground">{t("(required)")}</span> : null}
     </label>
   );
 }
@@ -26,11 +30,12 @@ export function FieldDescription({ className, ...props }: React.HTMLAttributes<H
 }
 
 export function FieldError({ className, children, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
+  const { t } = useTranslation();
   if (!children) return null;
   return (
     <p className={cn("flex items-start gap-1.5 text-sm font-medium text-destructive", className)} {...props}>
       <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <span>{children}</span>
+      <span>{typeof children === "string" ? t(children) : children}</span>
     </p>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHeading, useDocumentTitle } from "@/components/shared/states";
@@ -10,6 +11,7 @@ import { formatSession } from "@/lib/dates";
 import { currentLesson, publishedLessons, vocabCounts } from "@/lib/selectors";
 
 export default function ArabicTrackPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Arabic");
   const { state, cohort, progress, today } = useLearnerData();
   const lessons = publishedLessons(state, cohort.id, "arabic");
@@ -23,8 +25,8 @@ export default function ArabicTrackPage() {
 
   return (
     <>
-      <PageHeading eyebrow="Track" description="Vocabulary, sounds and short sentences, with practice for the days between classes.">
-        Arabic
+      <PageHeading eyebrow={translate("Track")} description={translate("Vocabulary, sounds and short sentences, with practice for the days between classes.")}>
+        {translate("Arabic")}
       </PageHeading>
       {cur ? (
         <section aria-labelledby="cur-h" className="flex flex-col gap-4 rounded-[18px] border border-border bg-card p-5 sm:p-6">
@@ -39,11 +41,11 @@ export default function ArabicTrackPage() {
           <p className="text-[15px]">{formatSession(cur.date, cur.time)}</p>
           <div className="flex flex-wrap gap-3">
             <Link href={`/learn/lessons/${cur.id}?from=arabic`} className="inline-flex min-h-12 items-center gap-2 rounded-[14px] bg-primary px-6 font-semibold text-white hover:bg-primary-hover">
-              Open lesson <ArrowRight className="size-5" aria-hidden="true" />
+              {translate("Open lesson")}{" "}<ArrowRight className="directional-icon size-5" aria-hidden="true" />
             </Link>
             {practice ? (
               <Link href={`/learn/practice/${practice.id}`} className="inline-flex min-h-12 items-center rounded-[14px] border-[1.5px] border-foreground/70 px-6 font-semibold hover:bg-background">
-                {pp?.completed ? "Practice again" : pp && Object.keys(pp.answers).length ? `Continue practice (question ${pp.currentIndex + 1})` : "Start practice"}
+                {pp?.completed ? translate("Practice again") : pp && Object.keys(pp.answers).length ? `Continue practice (question ${pp.currentIndex + 1})` : translate("Start practice")}
               </Link>
             ) : null}
           </div>
@@ -52,20 +54,20 @@ export default function ArabicTrackPage() {
 
       <section aria-labelledby="words-h" className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-5">
         <h2 id="words-h" className="font-sans text-[16px] font-semibold">
-          Your words
+          {translate("Your words")}
         </h2>
         <p>
           <strong>{v.practised}</strong> practiced · <strong>{v.independent}</strong> remembered on your own
         </p>
-        <ProgressBar value={v.independent} max={Math.max(v.practised, 1)} label="Words remembered on your own" />
+        <ProgressBar value={v.independent} max={Math.max(v.practised, 1)} label={translate("Words remembered on your own")} />
         <Link href="/learn/progress" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
-          See all progress
+          {translate("See all progress")}
         </Link>
       </section>
 
       <section aria-labelledby="all-h" className="flex flex-col gap-3">
         <h2 id="all-h" className="font-display text-[24px] font-semibold">
-          Lessons
+          {translate("Lessons")}
         </h2>
         {earlier.length ? (
           <details className="rounded-[14px] border border-border bg-card/60 px-4">
@@ -78,7 +80,7 @@ export default function ArabicTrackPage() {
         <LessonList lessons={cur ? [cur, ...laterOrNow] : laterOrNow} progress={progress} today={today} from="arabic" />
       </section>
       <Link href="/learn" className="self-start font-medium underline underline-offset-4">
-        ← Back to classroom
+        {translate("← Back to classroom")}
       </Link>
     </>
   );

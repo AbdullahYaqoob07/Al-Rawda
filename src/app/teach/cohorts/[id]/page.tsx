@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -26,6 +27,7 @@ import { ApiError } from "@/lib/store";
 import type { Lesson, SessionState } from "@/lib/types";
 
 export default function CohortDetailPage() {
+  const { t: translate } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const { state } = useTeacher();
   const cohort = state.cohorts.find((c) => c.id === id);
@@ -36,8 +38,8 @@ export default function CohortDetailPage() {
   useDocumentTitle(cohort ? cohort.name : "Cohort not found");
   if (!cohort) {
     return (
-      <AccessScreen tone="missing" title="Cohort not found" actions={<LinkButton href="/teach/cohorts">All cohorts</LinkButton>}>
-        <p>The link may be out of date.</p>
+      <AccessScreen tone="missing" title={translate("Cohort not found")} actions={<LinkButton href="/teach/cohorts">{translate("All cohorts")}</LinkButton>}>
+        <p>{translate("The link may be out of date.")}</p>
       </AccessScreen>
     );
   }
@@ -68,24 +70,24 @@ export default function CohortDetailPage() {
   return (
     <>
       <Link href="/teach/cohorts" className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4">
-        ← All cohorts
+        {translate("← All cohorts")}
       </Link>
-      <PageHeading eyebrow="Cohort" description={cohort.schedule}>
+      <PageHeading eyebrow={translate("Cohort")} description={cohort.schedule}>
         {cohort.name}
       </PageHeading>
       <Tabs value={values.tab || "roster"} onValueChange={(v) => set("tab", v === "roster" ? "" : v)}>
-        <TabsList aria-label="Cohort views">
-          <TabsTrigger value="roster">Roster</TabsTrigger>
-          <TabsTrigger value="gradebook">Gradebook</TabsTrigger>
-          <TabsTrigger value="timetable">Timetable</TabsTrigger>
+        <TabsList aria-label={translate("Cohort views")}>
+          <TabsTrigger value="roster">{translate("Roster")}</TabsTrigger>
+          <TabsTrigger value="gradebook">{translate("Gradebook")}</TabsTrigger>
+          <TabsTrigger value="timetable">{translate("Timetable")}</TabsTrigger>
         </TabsList>
         <TabsContent value="roster" className="flex flex-col gap-4">
           <Field className="max-w-sm">
-            <FieldLabel htmlFor="roster-q">Search learners</FieldLabel>
+            <FieldLabel htmlFor="roster-q">{translate("Search learners")}</FieldLabel>
             <Input id="roster-q" type="search" value={values.q} onChange={(e) => set("q", e.target.value)} />
           </Field>
           {roster.length === 0 ? (
-            <p className="text-muted-foreground">No confirmed learners{values.q ? " match this search" : " yet"}.</p>
+            <p className="text-muted-foreground">{translate("No confirmed learners")}{values.q ? " match this search" : " yet"}.</p>
           ) : (
             <ul className="grid gap-3 md:grid-cols-2">
               {roster.map((l) => {
@@ -110,19 +112,19 @@ export default function CohortDetailPage() {
           )}
         </TabsContent>
         <TabsContent value="gradebook" className="flex flex-col gap-3">
-          <p className="text-[15px] text-muted-foreground">Running grades for every confirmed student. Open a student to add marks or publish their weekly report.</p>
+          <p className="text-[15px] text-muted-foreground">{translate("Running grades for every confirmed student. Open a student to add marks or publish their weekly report.")}</p>
           <div className="relative overflow-x-auto rounded-[16px] border border-border bg-card">
             <table className="w-full min-w-[720px] text-[15px]">
               <caption className="sr-only">Gradebook for {cohort.name}</caption>
-              <thead className="bg-muted/50 text-left text-[12.5px] uppercase tracking-wider text-muted-foreground">
+              <thead className="bg-muted/50 text-start text-[12.5px] uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th scope="col" className="px-4 py-3 font-semibold">Student</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Arabic</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Qur’an</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Overall</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Attendance</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Latest report</th>
-                  <th scope="col" className="px-4 py-3"><span className="sr-only">Open</span></th>
+                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Student")}</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Arabic")}</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Qur’an")}</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Overall")}</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Attendance")}</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Latest report")}</th>
+                  <th scope="col" className="px-4 py-3"><span className="sr-only">{translate("Open")}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -132,7 +134,7 @@ export default function CohortDetailPage() {
                   const rep = reportsFor(state, l.id)[0];
                   return (
                     <tr key={l.id} className="border-t border-border transition-colors hover:bg-background/40">
-                      <th scope="row" className="px-4 py-3 text-left font-semibold">{l.displayName}</th>
+                      <th scope="row" className="px-4 py-3 text-start font-semibold">{l.displayName}</th>
                       {[st.arabic.pct, st.quran.pct, st.overall].map((v, i) => (
                         <td key={i} className="px-4 py-3">
                           <span className="flex items-center gap-2">
@@ -142,10 +144,10 @@ export default function CohortDetailPage() {
                         </td>
                       ))}
                       <td className="px-4 py-3 tabular-nums">{att.attended}/{att.total}</td>
-                      <td className="px-4 py-3">{rep ? <Badge tone="positive">Week {rep.week}</Badge> : <Badge tone="outline">None yet</Badge>}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3">{rep ? <Badge tone="positive">{translate("Week")}{" "}{rep.week}</Badge> : <Badge tone="outline">{translate("None yet")}</Badge>}</td>
+                      <td className="px-4 py-3 text-end">
                         <Link href={`/teach/cohorts/${cohort.id}/learners/${l.id}`} className="inline-flex min-h-10 items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline">
-                          Open<span className="sr-only"> {l.displayName}</span> <ArrowRight className="size-4" aria-hidden="true" />
+                          {translate("Open")}<span className="sr-only"> {l.displayName}</span> <ArrowRight className="directional-icon size-4" aria-hidden="true" />
                         </Link>
                       </td>
                     </tr>
@@ -157,7 +159,7 @@ export default function CohortDetailPage() {
         </TabsContent>
         <TabsContent value="timetable" className="flex flex-col gap-3">
           <p className="text-[15px] text-muted-foreground">
-            Set the Google Meet link for each class. Students never see the link: they press Join class, which unlocks 10 minutes before the start or as soon as you start the class.
+            {translate("Set the Google Meet link for each class. Students never see the link: they press Join class, which unlocks 10 minutes before the start or as soon as you start the class.")}
           </p>
           <ul className="stagger flex flex-col gap-3">
             {lessons.map((l) => {
@@ -168,7 +170,7 @@ export default function CohortDetailPage() {
                 <li key={l.id} className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0">
                     <p className="font-semibold">
-                      <span className="me-2 text-sm uppercase tracking-wider text-russet">{l.track === "arabic" ? "Arabic" : "Qur’an"}</span>
+                      <span className="me-2 text-sm uppercase tracking-wider text-russet">{l.track === "arabic" ? translate("Arabic") : translate("Qur’an")}</span>
                       {l.title}
                     </p>
                     <p className="text-[15px] text-muted-foreground">{formatSession(l.date, l.time)}</p>
@@ -182,15 +184,15 @@ export default function CohortDetailPage() {
                     <Badge tone={s.tone}>{s.text}</Badge>
                     {l.id === nextUp?.id && st !== "live" ? (
                       <Button size="sm" onClick={() => startClass(l)}>
-                        <Video aria-hidden="true" /> Start class<span className="sr-only">: {l.title}</span>
+                        <Video aria-hidden="true" />{" "}{translate("Start class")}<span className="sr-only">: {l.title}</span>
                       </Button>
                     ) : st === "live" ? (
                       <Button size="sm" onClick={() => startClass(l)}>
-                        <Video aria-hidden="true" /> Open Meet<span className="sr-only">: {l.title}</span>
+                        <Video aria-hidden="true" />{" "}{translate("Open Meet")}<span className="sr-only">: {l.title}</span>
                       </Button>
                     ) : null}
                     <Button size="sm" variant="secondary" onClick={() => setEditing(l)}>
-                      Edit class<span className="sr-only">: {l.title}</span>
+                      {translate("Edit class")}<span className="sr-only">: {l.title}</span>
                     </Button>
                   </div>
                 </li>
@@ -205,6 +207,7 @@ export default function CohortDetailPage() {
 }
 
 function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => void }) {
+  const { t: translate } = useTranslation();
   const [state, setState] = React.useState<SessionState>(lesson.session);
   const [date, setDate] = React.useState(lesson.date);
   const [time, setTime] = React.useState(lesson.time);
@@ -245,11 +248,11 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
   }
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="Edit class" description={`${lesson.title} · ${formatSession(lesson.date, lesson.time)}`}>
+      <DialogContent title={translate("Edit class")} description={`${lesson.title} · ${formatSession(lesson.date, lesson.time)}`}>
         <form onSubmit={save} className="flex flex-col gap-4" noValidate>
           {err ? <Alert tone="error">{err}</Alert> : null}
           <Field>
-            <FieldLabel htmlFor="sess-meet" required>Google Meet link</FieldLabel>
+            <FieldLabel htmlFor="sess-meet" required>{translate("Google Meet link")}</FieldLabel>
             <Input
               id="sess-meet"
               type="url"
@@ -260,7 +263,7 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
               aria-invalid={meetErr ? true : undefined}
               aria-describedby="sess-meet-help sess-meet-err"
             />
-            <FieldDescription id="sess-meet-help">Students join with the Join class button and never see this link.</FieldDescription>
+            <FieldDescription id="sess-meet-help">{translate("Students join with the Join class button and never see this link.")}</FieldDescription>
             <FieldError id="sess-meet-err">{meetErr}</FieldError>
           </Field>
           <label className="flex items-start gap-3 text-[15px]">
@@ -268,24 +271,24 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
             <span>Use this link for every upcoming {trackName} class in this cohort</span>
           </label>
           <Field>
-            <FieldLabel htmlFor="sess-state">Status</FieldLabel>
+            <FieldLabel htmlFor="sess-state">{translate("Status")}</FieldLabel>
             <NativeSelect id="sess-state" value={state} onChange={(e) => setState(e.target.value as SessionState)}>
-              <option value="scheduled">Scheduled (Join class unlocks 10 min before)</option>
-              <option value="open">Started (students can join now)</option>
-              <option value="completed">Completed</option>
-              <option value="rescheduled">Rescheduled</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="scheduled">{translate("Scheduled (Join class unlocks 10 min before)")}</option>
+              <option value="open">{translate("Started (students can join now)")}</option>
+              <option value="completed">{translate("Completed")}</option>
+              <option value="rescheduled">{translate("Rescheduled")}</option>
+              <option value="cancelled">{translate("Cancelled")}</option>
             </NativeSelect>
           </Field>
           {state === "rescheduled" ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="sess-date">New date</FieldLabel>
+                <FieldLabel htmlFor="sess-date">{translate("New date")}</FieldLabel>
                 <Input id="sess-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-describedby="sess-date-help" />
-                <FieldDescription id="sess-date-help">YYYY-MM-DD, cohort time (ET)</FieldDescription>
+                <FieldDescription id="sess-date-help">{translate("YYYY-MM-DD, cohort time (ET)")}</FieldDescription>
               </Field>
               <Field>
-                <FieldLabel htmlFor="sess-time">New time</FieldLabel>
+                <FieldLabel htmlFor="sess-time">{translate("New time")}</FieldLabel>
                 <Input id="sess-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
                 <FieldError>{null}</FieldError>
               </Field>
@@ -293,10 +296,10 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
           ) : null}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" onClick={onClose}>
-              Cancel
+              {translate("Cancel")}
             </Button>
-            <Button type="submit" pending={pending} pendingLabel="Saving…">
-              Save class
+            <Button type="submit" pending={pending} pendingLabel={translate("Saving…")}>
+              {translate("Save class")}
             </Button>
           </div>
         </form>

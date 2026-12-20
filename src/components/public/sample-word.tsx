@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { BookOpen, Check, DoorOpen, Sun, Volume2 } from "lucide-react";
 import { speak } from "@/lib/speech";
@@ -13,17 +14,18 @@ const options = [
 
 /** Standalone public sample: no sign-in, no classroom data, explicit audio only. */
 export function SampleWord() {
+  const { t: translate } = useTranslation();
   const [choice, setChoice] = React.useState<string | null>(null);
   const [checked, setChecked] = React.useState(false);
   const [audioNote, setAudioNote] = React.useState<string | null>(null);
   const correct = choice === "book";
 
   return (
-    <div className="mt-2 flex flex-col gap-5 rounded-[20px] border border-border bg-card p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="card-surface flex flex-col gap-4 p-4 sm:p-5">
+      <p className="text-sm text-muted-foreground">{translate("Listen and choose the picture")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm text-muted-foreground">Listen and choose the picture</p>
-          <p lang="ar" dir="rtl" className="arabic-learning mt-1 text-[40px] leading-[60px] text-foreground">
+          <p lang="ar" dir="rtl" className="arabic-learning text-[40px] leading-[52px] text-foreground">
             كِتَابٌ
           </p>
           <p className="text-sm text-muted-foreground">kitābun</p>
@@ -36,18 +38,18 @@ export function SampleWord() {
           }}
           className="inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-foreground/70 px-5 font-semibold hover:bg-background"
         >
-          <Volume2 className="size-5" aria-hidden="true" /> Play word
+          <Volume2 className="size-5" aria-hidden="true" />{" "}{translate("Play word")}
         </button>
       </div>
-      {audioNote ? <p className="text-sm text-muted-foreground" role="status">{audioNote}</p> : null}
+      {audioNote ? <p className="text-sm text-muted-foreground" role="status">{translate(audioNote)}</p> : null}
       <fieldset>
-        <legend className="sr-only">Choose the picture for the word</legend>
-        <div className="grid grid-cols-3 gap-3">
+        <legend className="sr-only">{translate("Choose the picture for the word")}</legend>
+        <div className="grid grid-cols-3 gap-2">
           {options.map(({ id, label, Icon }) => (
             <label
               key={id}
               className={cn(
-                "flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-border bg-background/60 p-3 text-[15px] font-medium has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                "flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-border bg-background/60 px-1 py-2 text-[15px] font-medium has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
               )}
             >
               <input
@@ -61,8 +63,8 @@ export function SampleWord() {
                   setChecked(false);
                 }}
               />
-              <Icon className="size-8 text-russet" aria-hidden="true" />
-              {label}
+              <Icon className="size-6 text-russet" aria-hidden="true" />
+              {translate(label)}
             </label>
           ))}
         </div>
@@ -74,16 +76,16 @@ export function SampleWord() {
           onClick={() => setChecked(true)}
           className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-semibold text-white disabled:opacity-50"
         >
-          Check answer
+          {translate("Check answer")}
         </button>
         <p role="status" className="text-[15px]">
           {checked ? (
             correct ? (
               <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
-                <Check className="check-reveal size-5" aria-hidden="true" /> Correct — كِتَابٌ means book.
+                <Check className="check-reveal size-5" aria-hidden="true" />{" "}{translate("Correct — كِتَابٌ means book.")}
               </span>
             ) : (
-              <span className="text-foreground">Not quite. Look for something you read. Try again.</span>
+              <span className="text-foreground">{translate("Not quite. Look for something you read. Try again.")}</span>
             )
           ) : null}
         </p>

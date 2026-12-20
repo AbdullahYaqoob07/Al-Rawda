@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { ViewTransition } from "react";
 import Link from "next/link";
@@ -29,16 +30,17 @@ function Swap({ children }: { children: React.ReactNode }) {
 }
 
 export function GradesView({ state, learner, cohort, today, audience }: { state: AppState; learner: Learner; cohort: Cohort; today: string; audience: Audience }) {
+  const { t: translate } = useTranslation();
   const { values, set } = useUrlFilters(["view", "subject"] as const, `alr:grades:${audience}`);
   const view = values.view || "reports";
   return (
     <div className="flex flex-col gap-8">
       <GradesSummary state={state} learner={learner} cohort={cohort} today={today} />
       <Tabs value={view} onValueChange={(v) => set("view", v === "reports" ? "" : v)}>
-        <TabsList aria-label="Grades views" className="no-print">
-          <TabsTrigger value="reports">Report cards</TabsTrigger>
-          <TabsTrigger value="history">Marks history</TabsTrigger>
-          <TabsTrigger value="skills">Skills</TabsTrigger>
+        <TabsList aria-label={translate("Grades views")} className="no-print">
+          <TabsTrigger value="reports">{translate("Report cards")}</TabsTrigger>
+          <TabsTrigger value="history">{translate("Marks history")}</TabsTrigger>
+          <TabsTrigger value="skills">{translate("Skills")}</TabsTrigger>
         </TabsList>
         <TabsContent value="reports">
           <Swap>
@@ -63,6 +65,7 @@ export function GradesView({ state, learner, cohort, today, audience }: { state:
 /* ---------------- Summary tiles ---------------- */
 
 export function GradesSummary({ state, learner, cohort, today }: { state: AppState; learner: Learner; cohort: Cohort; today: string }) {
+  const { t: translate } = useTranslation();
   const st = standing(state, learner.id);
   const att = attendance(state, learner.id, cohort.id, today);
   const g = st.overall === null ? null : gradeFor(st.overall);
@@ -73,15 +76,15 @@ export function GradesSummary({ state, learner, cohort, today }: { state: AppSta
           <span className="flex flex-col items-center leading-none">
             <span className="font-display text-[30px] font-semibold">{g ? g.letter : "–"}</span>
             <span className="mt-1 text-[13px] tabular-nums text-muted-foreground">
-              {st.overall === null ? "No marks" : <AnimatedNumber value={st.overall} format={(n) => `${Math.round(n)}%`} />}
+              {st.overall === null ? translate("No marks") : <AnimatedNumber value={st.overall} format={(n) => `${Math.round(n)}%`} />}
             </span>
           </span>
         </ScoreRing>
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id="ov-h" className="font-sans text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Overall to date
+            {translate("Overall to date")}
           </h2>
-          <p className="font-display text-[24px] font-semibold leading-tight">{g ? g.label : "Not graded yet"}</p>
+          <p className="font-display text-[24px] font-semibold leading-tight">{g ? g.label : translate("Not graded yet")}</p>
           {g ? (
             <p lang="ar" dir="rtl" className="self-start font-arabic text-[18px] text-muted-foreground">
               {g.arabic}
@@ -103,12 +106,12 @@ export function GradesSummary({ state, learner, cohort, today }: { state: AppSta
           <p className="font-display text-[34px] font-semibold leading-none tabular-nums">
             {st[t].pct === null ? "–" : <AnimatedNumber value={st[t].pct!} format={(n) => `${Math.round(n)}%`} />}
           </p>
-          <p className="text-[13.5px] text-muted-foreground">{st[t].pct === null ? "No marks yet" : gradeFor(st[t].pct!).label}</p>
+          <p className="text-[13.5px] text-muted-foreground">{st[t].pct === null ? translate("No marks yet") : gradeFor(st[t].pct!).label}</p>
         </section>
       ))}
       <section aria-labelledby="sum-att" className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-5">
         <h2 id="sum-att" className="font-sans text-[15px] font-semibold">
-          Attendance
+          {translate("Attendance")}
         </h2>
         <p className="font-display text-[34px] font-semibold leading-none tabular-nums">
           {att.attended}
@@ -126,6 +129,7 @@ export function GradesSummary({ state, learner, cohort, today }: { state: AppSta
 /* ---------------- Report cards ---------------- */
 
 function ReportsList({ state, learner, cohort, today, audience }: { state: AppState; learner: Learner; cohort: Cohort; today: string; audience: Audience }) {
+  const { t: translate } = useTranslation();
   const reports = reportsFor(state, learner.id);
   const currentWeek = weekOf(cohort.startDate, today, PILOT.weeks);
   const showDraft = !reports.some((r) => r.week === currentWeek) && today <= cohort.endDate;
@@ -134,14 +138,14 @@ function ReportsList({ state, learner, cohort, today, audience }: { state: AppSt
       <p className="max-w-[70ch] text-muted-foreground">
         {audience === "family"
           ? `Your child’s teacher publishes a report at the end of each week. It shows the grade for each subject, how it was calculated, attendance and written comments.`
-          : "Your teacher publishes a report at the end of each week with your grades and a comment for each subject."}
+          : translate("Your teacher publishes a report at the end of each week with your grades and a comment for each subject.")}
       </p>
       <div className="stagger flex flex-col gap-4">
         {showDraft ? <ReportCardView state={state} learner={learner} cohort={cohort} week={currentWeek} today={today} /> : null}
         {reports.map((r, i) => (
           <ReportCardView key={r.id} state={state} learner={learner} cohort={cohort} week={r.week} report={r} today={today} defaultOpen={i === 0} />
         ))}
-        {!reports.length && !showDraft ? <p className="text-muted-foreground">No reports have been published yet.</p> : null}
+        {!reports.length && !showDraft ? <p className="text-muted-foreground">{translate("No reports have been published yet.")}</p> : null}
       </div>
     </>
   );
@@ -150,6 +154,7 @@ function ReportsList({ state, learner, cohort, today, audience }: { state: AppSt
 /* ---------------- Marks history ---------------- */
 
 function MarksHistory({ state, learner, subject, onSubject }: { state: AppState; learner: Learner; subject: string; onSubject: (s: string) => void }) {
+  const { t: translate } = useTranslation();
   const show: Track[] = subject === "arabic" ? ["arabic"] : subject === "quran" ? ["quran"] : ["arabic", "quran"];
   const trend = weeklyTrend(state, learner.id, PILOT.weeks);
   const lastWeekWithMarks = Math.max(1, ...trend.filter((t) => t.overall !== null).map((t) => t.week));
@@ -163,7 +168,7 @@ function MarksHistory({ state, learner, subject, onSubject }: { state: AppState;
 
   return (
     <>
-      <div role="radiogroup" aria-label="Subject" className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label={translate("Subject")} className="flex flex-wrap gap-2">
         {options.map((o) => {
           const on = (subject || "") === o.v;
           return (
@@ -186,7 +191,7 @@ function MarksHistory({ state, learner, subject, onSubject }: { state: AppState;
 
       <section aria-labelledby="trend-h" className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-5 sm:p-6">
         <h2 id="trend-h" className="font-display text-[22px] font-semibold">
-          Grade by week
+          {translate("Grade by week")}
         </h2>
         <MarksChart data={trend.map(({ week, arabic, quran }) => ({ week, arabic, quran }))} show={show} totalWeeks={Math.max(lastWeekWithMarks, Math.min(PILOT.weeks, lastWeekWithMarks + 1))} />
       </section>
@@ -194,18 +199,18 @@ function MarksHistory({ state, learner, subject, onSubject }: { state: AppState;
       <section aria-labelledby="marks-h" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="marks-h" className="font-display text-[22px] font-semibold">
-            All marks
+            {translate("All marks")}
           </h2>
           <p className="text-[14px] text-muted-foreground">
             {marks.length} {marks.length === 1 ? "mark" : "marks"} · newest first
           </p>
         </div>
-        {weeks.length === 0 ? <p className="text-muted-foreground">No marks yet. They appear here as soon as work is marked.</p> : null}
+        {weeks.length === 0 ? <p className="text-muted-foreground">{translate("No marks yet. They appear here as soon as work is marked.")}</p> : null}
         {weeks.map((w) => {
           const list = marks.filter((m) => m.week === w).reverse();
           return (
             <div key={w} className="flex flex-col gap-2">
-              <h3 className="font-sans text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Week {w}</h3>
+              <h3 className="font-sans text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{translate("Week")}{" "}{w}</h3>
               <ul className="stagger overflow-hidden rounded-[16px] border border-border bg-card">
                 {list.map((m) => {
                   const p = pct(m);
@@ -253,6 +258,7 @@ function MarksHistory({ state, learner, subject, onSubject }: { state: AppState;
 /* ---------------- Skills ---------------- */
 
 function SkillsPanel({ state, learner, audience }: { state: AppState; learner: Learner; audience: Audience }) {
+  const { t: translate } = useTranslation();
   const progress = progressOf(state, learner.id);
   const v = vocabCounts(progress);
   const q = quranReviews(state, learner.id);
@@ -262,36 +268,36 @@ function SkillsPanel({ state, learner, audience }: { state: AppState; learner: L
       <div className="grid gap-5 md:grid-cols-2">
         <section aria-labelledby="ar-h" className="flex flex-col gap-4 rounded-[20px] border border-border bg-card p-5 sm:p-6">
           <h2 id="ar-h" className="font-display text-[22px] font-semibold">
-            Arabic vocabulary
+            {translate("Arabic vocabulary")}
           </h2>
           <div className="flex flex-col gap-2">
             <p>
               <strong className="text-[22px]">{v.practised}</strong> words practiced
             </p>
-            <Meter value={(v.practised / 20) * 100} label="Words practiced, out of about 20 in the pilot" color="var(--series-arabic)" />
+            <Meter value={(v.practised / 20) * 100} label={translate("Words practiced, out of about 20 in the pilot")} color="var(--series-arabic)" />
           </div>
           <div className="flex flex-col gap-2">
             <p>
               <strong className="text-[22px]">{v.independent}</strong> remembered on your own
             </p>
-            <Meter value={(v.independent / 20) * 100} label="Words remembered without a hint, out of about 20" color="var(--series-arabic)" />
+            <Meter value={(v.independent / 20) * 100} label={translate("Words remembered without a hint, out of about 20")} color="var(--series-arabic)" />
           </div>
           <p className="text-sm text-muted-foreground">
-            Answers given with a hint count as practiced, not as remembered.
+            {translate("Answers given with a hint count as practiced, not as remembered.")}
             {v.hintAssisted ? ` ${v.hintAssisted} ${v.hintAssisted === 1 ? "word comes" : "words come"} up again for another try without help.` : ""}
           </p>
         </section>
         <section aria-labelledby="qu-h" className="flex flex-col gap-4 rounded-[20px] border border-border bg-card p-5 sm:p-6">
           <h2 id="qu-h" className="font-display text-[22px] font-semibold">
-            Qur’an reading
+            {translate("Qur’an reading")}
           </h2>
           <p>
             <strong className="text-[22px]">{q.count}</strong> reading {q.count === 1 ? "assessment" : "assessments"} reviewed by the teacher
           </p>
-          <Meter value={(q.count / 4) * 100} label="Reading assessments reviewed, out of 4 in the pilot" color="var(--series-quran)" />
+          <Meter value={(q.count / 4) * 100} label={translate("Reading assessments reviewed, out of 4 in the pilot")} color="var(--series-quran)" />
           {q.latestNextStep ? (
             <p className="rounded-[12px] bg-accent p-3 text-[15px]">
-              <span className="font-semibold text-primary">Current focus: </span>
+              <span className="font-semibold text-primary">{translate("Current focus:")}{" "}</span>
               {q.latestNextStep}
             </p>
           ) : null}
@@ -300,7 +306,7 @@ function SkillsPanel({ state, learner, audience }: { state: AppState; learner: L
       </div>
       {audience === "learner" ? (
         <Link href="/learn/arabic" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
-          Practice this week’s Arabic words
+          {translate("Practice this week’s Arabic words")}
         </Link>
       ) : null}
     </>

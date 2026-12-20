@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useLearnerData } from "@/components/learn/use-learner-data";
@@ -10,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export default function PracticePage() {
+  const { t: translate } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const { state, learner, cohort, progress, today } = useLearnerData();
   const practice = state.practices.find((p) => p.id === id);
@@ -20,8 +22,8 @@ export default function PracticePage() {
   if (!practice || !lesson || !available) {
     return (
       <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4">
-        <AccessScreen tone="missing" title="This practice isn’t available" actions={<><LinkButton href="/learn/arabic">Go to Arabic</LinkButton><LinkButton href="/learn" variant="secondary">Back to classroom</LinkButton></>}>
-          <p>It may not be released yet, or the link may be out of date.</p>
+        <AccessScreen tone="missing" title={translate("This practice isn’t available")} actions={<><LinkButton href="/learn/arabic">{translate("Go to Arabic")}</LinkButton><LinkButton href="/learn" variant="secondary">{translate("Back to classroom")}</LinkButton></>}>
+          <p>{translate("It may not be released yet, or the link may be out of date.")}</p>
         </AccessScreen>
       </main>
     );
@@ -32,11 +34,11 @@ export default function PracticePage() {
       <FocusHeader
         back={
           <Link href={`/learn/lessons/${lesson.id}?from=arabic`} className={cn(buttonVariants({ variant: "secondary" }), "min-h-12")}>
-            Save and exit
+            {translate("Save and exit")}
           </Link>
         }
         title={`${practice.title} · Arabic practice`}
-        right={<span className="text-sm text-muted-foreground" aria-live="polite">Saved automatically</span>}
+        right={<span className="text-sm text-muted-foreground" aria-live="polite">{translate("Saved automatically")}</span>}
       />
       <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 pb-[calc(24px+env(safe-area-inset-bottom))] sm:px-6 lg:py-10">
         <PracticePlayer learnerId={learner.id} practice={practice} lesson={lesson} progress={progress.practice[practice.id]} />

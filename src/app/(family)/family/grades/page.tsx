@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useFamily } from "@/components/shell/guard";
 import { EmptyState, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
@@ -10,6 +11,7 @@ import { governingEnrollment } from "@/lib/selectors";
 const SELECTED_KEY = "alr:family:selected-learner";
 
 export default function FamilyGradesPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Grades");
   const { state, family } = useFamily();
   const today = cohortToday();
@@ -27,9 +29,9 @@ export default function FamilyGradesPage() {
   if (!current) {
     return (
       <>
-        <PageHeading>Grades</PageHeading>
-        <EmptyState title="No grades yet" action={<LinkButton href="/family">Back to overview</LinkButton>}>
-          Grades and weekly reports appear here once an enrollment is confirmed and the first work is marked.
+        <PageHeading>{translate("Grades")}</PageHeading>
+        <EmptyState title={translate("No grades yet")} action={<LinkButton href="/family">{translate("Back to overview")}</LinkButton>}>
+          {translate("Grades and weekly reports appear here once an enrollment is confirmed and the first work is marked.")}
         </EmptyState>
       </>
     );
@@ -38,11 +40,11 @@ export default function FamilyGradesPage() {
 
   return (
     <>
-      <PageHeading description="Weekly reports, every mark so far, and how each grade is calculated.">
+      <PageHeading description={translate("Weekly reports, every mark so far, and how each grade is calculated.")}>
         {current.l.displayName}’s grades
       </PageHeading>
       {enrolled.length > 1 ? (
-        <div role="radiogroup" aria-label="Child" className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label={translate("Child")} className="flex flex-wrap gap-2">
           {enrolled.map(({ l }) => (
             <button
               key={l.id}

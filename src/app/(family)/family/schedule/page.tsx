@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import { useFamily } from "@/components/shell/guard";
 import { EmptyState, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { ScheduleList } from "@/components/shared/schedule-list";
@@ -8,6 +9,7 @@ import { cohortToday } from "@/lib/dates";
 import { governingEnrollment, publishedLessons } from "@/lib/selectors";
 
 export default function FamilySchedulePage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Schedule");
   const { state, family } = useFamily();
   const today = cohortToday();
@@ -20,11 +22,11 @@ export default function FamilySchedulePage() {
   return (
     <>
       <PageHeading description={`All times are cohort time, ${PILOT.timezoneLabel}. The same sessions appear in your child’s classroom.`}>
-        Schedule
+        {translate("Schedule")}
       </PageHeading>
       {cohortIds.length === 0 ? (
-        <EmptyState title="No confirmed classes yet" action={<LinkButton href="/family">Back to overview</LinkButton>}>
-          The schedule appears once an enrollment is confirmed.
+        <EmptyState title={translate("No confirmed classes yet")} action={<LinkButton href="/family">{translate("Back to overview")}</LinkButton>}>
+          {translate("The schedule appears once an enrollment is confirmed.")}
         </EmptyState>
       ) : (
         cohortIds.map((cid) => {
@@ -41,8 +43,8 @@ export default function FamilySchedulePage() {
                 </h2>
                 <p className="text-muted-foreground">For {names}</p>
               </div>
-              <h3 className="font-sans text-[15px] font-semibold uppercase tracking-wider text-muted-foreground">Upcoming</h3>
-              {upcoming.length ? <ScheduleList lessons={upcoming} today={today} /> : <p className="text-muted-foreground">No upcoming sessions.</p>}
+              <h3 className="font-sans text-[15px] font-semibold uppercase tracking-wider text-muted-foreground">{translate("Upcoming")}</h3>
+              {upcoming.length ? <ScheduleList lessons={upcoming} today={today} /> : <p className="text-muted-foreground">{translate("No upcoming sessions.")}</p>}
               <details className="group">
                 <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary">Completed sessions ({past.length})</summary>
                 <div className="mt-3">

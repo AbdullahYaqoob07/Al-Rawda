@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { CalendarClock, GraduationCap, Plus } from "lucide-react";
@@ -18,6 +19,7 @@ import { formatMoney } from "@/lib/utils";
 const SELECTED_KEY = "alr:family:selected-learner";
 
 export default function FamilyOverviewPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Family overview");
   const { state, family } = useFamily();
   const learners = state.learners.filter((l) => l.familyId === family.id);
@@ -34,26 +36,26 @@ export default function FamilyOverviewPage() {
   if (learners.length === 0) {
     return (
       <>
-        <PageHeading description="Add a learner to start an enrollment. One enrollment covers both Arabic and Qur’an.">
-          Welcome
+        <PageHeading description={translate("Add a learner to start an enrollment. One enrollment covers both Arabic and Qur’an.")}>
+          {translate("Welcome")}
         </PageHeading>
         {drafts[0] ? (
-          <Alert tone="info" title="You have an unfinished enrollment" action={<LinkButton href={`/family/enroll/${drafts[0].id}`} size="sm">Continue enrollment</LinkButton>} />
+          <Alert tone="info" title={translate("You have an unfinished enrollment")} action={<LinkButton href={`/family/enroll/${drafts[0].id}`} size="sm">{translate("Continue enrollment")}</LinkButton>} />
         ) : null}
         <EmptyState
-          title="No learners yet"
+          title={translate("No learners yet")}
           action={
             <div className="flex flex-wrap gap-3">
               <LinkButton href="/family/enroll">
-                <Plus aria-hidden="true" /> Add a learner
+                <Plus aria-hidden="true" />{" "}{translate("Add a learner")}
               </LinkButton>
               <LinkButton href="/courses" variant="secondary">
-                Explore courses
+                {translate("Explore courses")}
               </LinkButton>
             </div>
           }
         >
-          The pilot is for children aged 8 to 12. You’ll only need a first name and an age band.
+          {translate("The pilot is for children aged 8 to 12. You’ll only need a first name and an age band.")}
         </EmptyState>
       </>
     );
@@ -66,19 +68,19 @@ export default function FamilyOverviewPage() {
   return (
     <>
       <PageHeading
-        description="Enrollment, payments, classroom access and progress reports for your children."
+        description={translate("Enrollment, payments, classroom access and progress reports for your children.")}
         actions={
           <LinkButton href="/family/enroll" variant="secondary">
-            <Plus aria-hidden="true" /> Enroll another learner
+            <Plus aria-hidden="true" />{" "}{translate("Enroll another learner")}
           </LinkButton>
         }
       >
-        {family.adultName ? `Assalamu alaikum, ${family.adultName.split(" ")[0]}` : "Family overview"}
+        {family.adultName ? translate("Assalamu alaikum, {{name}}", { name: family.adultName.split(" ")[0] }) : translate("Family overview")}
       </PageHeading>
 
       {learners.length > 1 ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[15px] font-semibold">Learner</legend>
+          <legend className="mb-2 text-[15px] font-semibold">{translate("Learner")}</legend>
           <div className="flex flex-wrap gap-2">
             {learners.map((l) => {
               const e = governingEnrollment(state, l.id);
@@ -98,7 +100,7 @@ export default function FamilyOverviewPage() {
                     }}
                   />
                   <span className="font-semibold">{l.displayName}</span>
-                  {e ? <EnrollmentStatusBadge status={e.status} /> : <Badge>Not enrolled</Badge>}
+                  {e ? <EnrollmentStatusBadge status={e.status} /> : <Badge>{translate("Not enrolled")}</Badge>}
                 </label>
               );
             })}
@@ -108,54 +110,54 @@ export default function FamilyOverviewPage() {
 
       {learner ? (
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <section aria-labelledby="enr-h" className="flex flex-col gap-4 rounded-[16px] border border-border bg-card p-5 sm:p-6">
+          <section aria-labelledby="enr-h" className="flex flex-col gap-4 card-surface p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="enr-h" className="font-display text-xl font-semibold">
-                {learner.displayName}’s enrollment
+                {translate("{{name}}’s enrollment", { name: learner.displayName })}
               </h2>
               {enr ? <EnrollmentStatusBadge status={enr.status} /> : null}
             </div>
             {!enr ? (
               <>
-                <p className="text-muted-foreground">{learner.displayName} isn’t enrolled yet.</p>
-                <LinkButton href="/family/enroll" className="self-start">Enroll {learner.displayName}</LinkButton>
+                <p className="text-muted-foreground">{translate("{{name}} isn’t enrolled yet.", { name: learner.displayName })}</p>
+                <LinkButton href="/family/enroll" className="self-start">{translate("Enroll")}{" "}{learner.displayName}</LinkButton>
               </>
             ) : (
               <>
                 <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-[15px]">
-                  <dt className="text-muted-foreground">Group</dt>
-                  <dd>{cohort?.name ?? "Not chosen yet"}</dd>
-                  <dt className="text-muted-foreground">Tracks</dt>
+                  <dt className="text-muted-foreground">{translate("Group")}</dt>
+                  <dd>{cohort?.name ?? translate("Not chosen yet")}</dd>
+                  <dt className="text-muted-foreground">{translate("Tracks")}</dt>
                   <dd>
-                    Arabic and Qur’an
-                    <span className="text-muted-foreground">{enr.status === "confirmed" ? ", both open" : ", open once payment is confirmed"}</span>
+                    {translate(enr.status === "confirmed" ? "Arabic and Qur’an, both open" : "Arabic and Qur’an, open once payment is confirmed")}
                   </dd>
-                  <dt className="text-muted-foreground">Fee</dt>
+                  <dt className="text-muted-foreground">{translate("Fee")}</dt>
                   <dd>
                     {formatMoney(enr.amountCents, enr.currency)} {enr.currency}
                   </dd>
-                  <dt className="text-muted-foreground">Reference</dt>
+                  <dt className="text-muted-foreground">{translate("Reference")}</dt>
                   <dd className="font-mono">{enr.reference}</dd>
                 </dl>
                 {enr.status === "draft" ? (
-                  <LinkButton href={`/family/enroll/${enr.id}`} className="self-start">Continue enrollment</LinkButton>
+                  <LinkButton href={`/family/enroll/${enr.id}`} className="self-start">{translate("Continue enrollment")}</LinkButton>
                 ) : enr.status === "pending" ? (
-                  <Alert tone="warning" title="Payment confirmation pending" action={<LinkButton href={`/family/enroll/${enr.id}`} size="sm">View payment instructions</LinkButton>}>
-                    {enr.paymentDeadline ? `Please pay by ${formatYmd(enr.paymentDeadline)}.` : null} The classroom opens when the
-                    instructor confirms payment.
+                  <Alert tone="warning" title={translate("Payment confirmation pending")} action={<LinkButton href={`/family/enroll/${enr.id}`} size="sm">{translate("View payment instructions")}</LinkButton>}>
+                    {enr.paymentDeadline ? translate("Please pay by {{date}}.", { date: formatYmd(enr.paymentDeadline) }) : null}{" "}{translate("The classroom opens when the instructor confirms payment.")}
                   </Alert>
                 ) : enr.status === "needs_action" ? (
-                  <Alert tone="error" role="status" title="The instructor needs something from you" action={<LinkButton href={`/family/enroll/${enr.id}`} size="sm">See what to do</LinkButton>}>
+                  <Alert tone="error" role="status" title={translate("The instructor needs something from you")} action={<LinkButton href={`/family/enroll/${enr.id}`} size="sm">{translate("See what to do")}</LinkButton>}>
                     {enr.issue}
                   </Alert>
                 ) : enr.status === "confirmed" ? (
                   <>
-                    <Alert tone="success" title="Confirmed. Both tracks are open.">
-                      Confirmed {enr.confirmedAt ? new Date(enr.confirmedAt).toLocaleDateString("en-US", { month: "long", day: "numeric" }) : ""}.
+                    <Alert tone="success" title={translate("Confirmed. Both tracks are open.")}>
+                      {enr.confirmedAt
+                        ? translate("Confirmed {{date}}.", { date: formatYmd(enr.confirmedAt.slice(0, 10), { month: "long", day: "numeric" }) })
+                        : translate("Confirmed")}
                     </Alert>
                     <div className="flex flex-wrap gap-3">
                       <EnterClassroomButton learner={learner} />
-                      <LinkButton href="/family/schedule" variant="secondary">View schedule</LinkButton>
+                      <LinkButton href="/family/schedule" variant="secondary">{translate("View schedule")}</LinkButton>
                     </div>
                     <ClassroomCodePanel state={state} learner={learner} />
                   </>
@@ -165,34 +167,34 @@ export default function FamilyOverviewPage() {
           </section>
 
           <div className="flex flex-col gap-6">
-            <section aria-labelledby="next-h" className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-5 sm:p-6">
+            <section aria-labelledby="next-h" className="flex flex-col gap-3 card-surface p-4 sm:p-5">
               <h2 id="next-h" className="font-display text-xl font-semibold">
-                Next class
+                {translate("Next class")}
               </h2>
               {upcoming ? (
                 <div className="flex items-start gap-3">
                   <CalendarClock className="mt-0.5 size-6 text-russet" aria-hidden="true" />
                   <div>
                     <p className="font-semibold">
-                      <Badge tone="russet" className="me-2">{upcoming.track === "arabic" ? "Arabic" : "Qur’an"}</Badge>
+                      <Badge tone="russet" className="me-2">{upcoming.track === "arabic" ? translate("Arabic") : translate("Qur’an")}</Badge>
                       {upcoming.title}
                     </p>
                     <p className="text-muted-foreground">{formatSession(upcoming.date, upcoming.time)}</p>
-                    {upcoming.session === "open" ? <p className="mt-1 font-semibold text-primary">Join window is open now</p> : null}
+                    {upcoming.session === "open" ? <p className="mt-1 font-semibold text-primary">{translate("Join window is open now")}</p> : null}
                     {upcoming.session === "rescheduled" && upcoming.rescheduledFrom ? (
-                      <p className="mt-1 text-sm">Moved from {formatSession(upcoming.rescheduledFrom.date, upcoming.rescheduledFrom.time)}</p>
+                      <p className="mt-1 text-sm">{translate("Moved from {{date}}", { date: formatSession(upcoming.rescheduledFrom.date, upcoming.rescheduledFrom.time) })}</p>
                     ) : null}
                   </div>
                 </div>
               ) : (
                 <p className="text-muted-foreground">
-                  {enr?.status === "confirmed" ? "No upcoming classes scheduled." : "Classes appear here once the enrollment is confirmed."}
+                  {enr?.status === "confirmed" ? translate("No upcoming classes scheduled.") : translate("Classes appear here once the enrollment is confirmed.")}
                 </p>
               )}
               <Link href="/family/schedule" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
-                Full schedule
+                {translate("Full schedule")}
               </Link>
-              <p className="text-[14px] text-muted-foreground">Classes run on Google Meet. Your child joins from the classroom with the Join class button.</p>
+              <p className="text-[14px] text-muted-foreground">{translate("Classes run on Google Meet. Your child joins from the classroom with the Join class button.")}</p>
             </section>
             {enr?.status === "confirmed" ? <FamilyGradesCard state={state} learnerId={learner.id} name={learner.displayName} /> : null}
             {enr?.status === "confirmed" ? <WeeklySummary key={learner.id} state={state} learner={learner} /> : null}
@@ -202,9 +204,9 @@ export default function FamilyOverviewPage() {
 
       <section aria-labelledby="all-h" className="flex flex-col gap-3">
         <h2 id="all-h" className="font-display text-xl font-semibold">
-          All enrollments
+          {translate("All enrollments")}
         </h2>
-        <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border bg-card">
+        <ul className="flex flex-col divide-y divide-border card-surface">
           {state.enrollments
             .filter((e) => e.familyId === family.id)
             .map((e) => {
@@ -212,16 +214,16 @@ export default function FamilyOverviewPage() {
               return (
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="flex flex-col">
-                    <span className="font-semibold">{l?.displayName ?? "Learner"}</span>
+                    <span className="font-semibold">{l?.displayName ?? translate("Learner")}</span>
                     <span className="text-sm text-muted-foreground">
-                      {e.reference} · {state.cohorts.find((c) => c.id === e.cohortId)?.name ?? "Group not chosen"}
+                      {e.reference} · {state.cohorts.find((c) => c.id === e.cohortId)?.name ?? translate("Group not chosen")}
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
                     <EnrollmentStatusBadge status={e.status} />
                     <Link href={`/family/enroll/${e.id}`} className="inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline underline-offset-4">
-                      {e.status === "draft" ? "Continue" : "Details"}
-                      <span className="sr-only"> for {l?.displayName}</span>
+                      {e.status === "draft" ? translate("Continue") : translate("Details")}
+                      <span className="sr-only">{" "}{translate("for {{name}}", { name: l?.displayName ?? "" })}</span>
                     </Link>
                   </div>
                 </li>
@@ -234,14 +236,15 @@ export default function FamilyOverviewPage() {
 }
 
 function FamilyGradesCard({ state, learnerId, name }: { state: AppState; learnerId: string; name: string }) {
+  const { t: translate } = useTranslation();
   const st = standing(state, learnerId);
   const latest = reportsFor(state, learnerId)[0];
   return (
-    <section aria-labelledby="fg-h" className="lift flex flex-col gap-3 rounded-[16px] border border-border bg-card p-5 sm:p-6">
+    <section aria-labelledby="fg-h" className="lift flex flex-col gap-3 card-surface p-4 sm:p-5">
       <div className="flex items-center gap-2">
         <GraduationCap className="size-5 text-russet" aria-hidden="true" />
         <h2 id="fg-h" className="font-display text-xl font-semibold">
-          Grades
+          {translate("Grades")}
         </h2>
       </div>
       <div className="grid grid-cols-3 gap-3">
@@ -263,7 +266,7 @@ function FamilyGradesCard({ state, learnerId, name }: { state: AppState; learner
         {latest ? `Week ${latest.week} report published by ${latest.teacher}.` : `No weekly report for ${name} yet.`}
       </p>
       <Link href="/family/grades" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
-        Reports and marks history
+        {translate("Reports and marks history")}
       </Link>
     </section>
   );

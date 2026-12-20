@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -87,6 +88,7 @@ function fromValues(base: Story, v: Values): Story {
 }
 
 export function StoryEditor({ state, story, isNew }: { state: AppState; story: Story; isNew?: boolean }) {
+  const { t: translate } = useTranslation();
   const router = useRouter();
   const today = cohortToday();
   const [base, setBase] = React.useState(story);
@@ -192,7 +194,7 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
 
         <FieldSet legend="Content">
           <Field>
-            <FieldLabel htmlFor="st-title" required>Title</FieldLabel>
+            <FieldLabel htmlFor="st-title" required>{translate("Title")}</FieldLabel>
             <Input id="st-title" aria-invalid={errors.title ? true : undefined} {...form.register("title")} />
             <FieldError>{errors.title?.message}</FieldError>
           </Field>
@@ -239,10 +241,10 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
           </div>
         </FieldSet>
 
-        <FieldSet legend="Schedule">
+        <FieldSet legend={translate("Schedule")}>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field>
-              <FieldLabel htmlFor="st-cohort">Cohort</FieldLabel>
+              <FieldLabel htmlFor="st-cohort">{translate("Cohort")}</FieldLabel>
               <NativeSelect id="st-cohort" {...form.register("cohortId")}>
                 {state.cohorts.map((c) => (
                   <option key={c.id} value={c.id}>{c.name.split("·")[0]}</option>
@@ -250,17 +252,17 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
               </NativeSelect>
             </Field>
             <Field>
-              <FieldLabel htmlFor="st-date" required={status !== "draft"}>Date</FieldLabel>
+              <FieldLabel htmlFor="st-date" required={status !== "draft"}>{translate("Date")}</FieldLabel>
               <Input id="st-date" type="date" aria-invalid={errors.date || liveConflict ? true : undefined} aria-describedby="st-date-desc" {...form.register("date")} />
               <FieldDescription id="st-date-desc">YYYY-MM-DD · {PILOT.timezoneLabel}</FieldDescription>
               <FieldError>{errors.date?.message}</FieldError>
             </Field>
             <Field>
-              <FieldLabel htmlFor="st-status">Status</FieldLabel>
+              <FieldLabel htmlFor="st-status">{translate("Status")}</FieldLabel>
               <NativeSelect id="st-status" {...form.register("status")}>
-                <option value="draft">Draft</option>
-                <option value="reviewed">Reviewed</option>
-                <option value="scheduled">Scheduled</option>
+                <option value="draft">{translate("Draft")}</option>
+                <option value="reviewed">{translate("Reviewed")}</option>
+                <option value="scheduled">{translate("Scheduled")}</option>
               </NativeSelect>
             </Field>
           </div>
@@ -278,13 +280,13 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold">Publication</span>
             <Badge tone={wasLive ? "positive" : base.status === "scheduled" ? "russet" : "neutral"}>
-              {wasLive ? "Live" : base.status === "scheduled" ? "Scheduled" : base.status === "reviewed" ? "Reviewed" : "Draft"}
+              {wasLive ? translate("Live") : base.status === "scheduled" ? translate("Scheduled") : base.status === "reviewed" ? translate("Reviewed") : translate("Draft")}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">Draft → reviewed → scheduled → live on its date.</p>
-          <p role="status" className="text-sm">{saving ? "Saving…" : isDirty ? "Unsaved changes" : isNew ? "Not saved yet" : "All changes saved"}</p>
-          <Button type="submit" pending={saving} pendingLabel="Saving…">
-            {status === "scheduled" ? "Save and schedule" : "Save"}
+          <p role="status" className="text-sm">{saving ? translate("Saving…") : isDirty ? "Unsaved changes" : isNew ? "Not saved yet" : "All changes saved"}</p>
+          <Button type="submit" pending={saving} pendingLabel={translate("Saving…")}>
+            {status === "scheduled" ? "Save and schedule" : translate("Save")}
           </Button>
           {!isNew ? (
             <Link href={`/teach/stories/${base.id}/preview`} className="inline-flex h-11 items-center justify-center rounded-[12px] border border-input bg-card px-4 text-[15px] font-semibold">

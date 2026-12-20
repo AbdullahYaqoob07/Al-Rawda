@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -24,11 +27,12 @@ export function LogoMark({ className }: { className?: string }) {
 }
 
 export function Logo({ href = "/", className, label = "Al Rawda home" }: { href?: string; className?: string; label?: string }) {
+  const { t: translate } = useTranslation();
   return (
-    <Link href={href} className={cn("inline-flex items-center gap-2.5 rounded-lg", className)} aria-label={label}>
+    <Link href={href} className={cn("inline-flex items-center gap-2.5 rounded-lg", className)} aria-label={translate(label)}>
       <LogoMark />
       <span className="font-display text-[28px] font-semibold leading-none tracking-[-0.01em] text-foreground">
-        Al Rawda
+        {translate("Al Rawda")}
       </span>
     </Link>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { useTeacher } from "@/components/shell/guard";
 import { PageHeading, useDocumentTitle } from "@/components/shared/states";
@@ -7,13 +8,14 @@ import { cohortToday, formatSession, formatYmd } from "@/lib/dates";
 import { nextClass } from "@/lib/selectors";
 
 export default function CohortsPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Cohorts");
   const { state } = useTeacher();
   const today = cohortToday();
   return (
     <>
-      <PageHeading eyebrow="Teacher" description="Open a cohort to see the roster, update the next session, or view a learner’s private progress.">
-        Cohorts
+      <PageHeading eyebrow={translate("Teacher")} description={translate("Open a cohort to see the roster, update the next session, or view a learner’s private progress.")}>
+        {translate("Cohorts")}
       </PageHeading>
       <ul className="grid gap-4 lg:grid-cols-2">
         {state.cohorts.map((c) => {
@@ -28,10 +30,10 @@ export default function CohortsPage() {
                   {formatYmd(c.startDate, { month: "short", day: "numeric" })} – {formatYmd(c.endDate, { month: "short", day: "numeric" })}
                 </span>
                 <span className="text-[14px] text-muted-foreground">
-                  {roster} confirmed {roster === 1 ? "student" : "students"} · {c.seatsTaken} of {c.capacity} places ·{" "}
-                  <span className={c.status === "open" ? "text-primary" : "text-warning-fg"}>{c.status === "open" ? "Open" : "Full"}</span>
+                  {roster} confirmed {roster === 1 ? translate("student") : "students"} · {c.seatsTaken} of {c.capacity} places ·{" "}
+                  <span className={c.status === "open" ? "text-primary" : "text-warning-fg"}>{c.status === "open" ? translate("Open") : translate("Full")}</span>
                 </span>
-                <span className="text-sm text-muted-foreground">{next ? `Next: ${next.title} · ${formatSession(next.date, next.time)}` : "No upcoming sessions"}</span>
+                <span className="text-sm text-muted-foreground">{next ? `Next: ${next.title} · ${formatSession(next.date, next.time)}` : translate("No upcoming sessions")}</span>
               </Link>
             </li>
           );

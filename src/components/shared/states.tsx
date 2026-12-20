@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { Clock, Info, Lock, WifiOff } from "lucide-react";
@@ -44,9 +45,11 @@ export function PageHeading({
 }
 
 export function useDocumentTitle(title: string) {
+  const { t } = useTranslation();
+  const documentTitle = `${t(title)} · ${t("Al Rawda")}`;
   React.useEffect(() => {
-    document.title = `${title} · Al Rawda`;
-  }, [title]);
+    document.title = documentTitle;
+  }, [documentTitle]);
 }
 
 export function focusNextHeading() {
@@ -58,10 +61,11 @@ export function focusNextHeading() {
 }
 
 export function LoadingState({ label = "Loading…", rows = 3 }: { label?: string; rows?: number }) {
+  const { t } = useTranslation();
   return (
     <div aria-busy="true" className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground" role="status">
-        {label}
+        {t(label)}
       </p>
       <Skeleton className="h-10 w-2/3 max-w-md" />
       {Array.from({ length: rows }).map((_, i) => (
@@ -153,8 +157,9 @@ const statusMap = {
 
 /** Enrollment status as a plain, colored label. The wording carries the meaning. */
 export function EnrollmentStatusBadge({ status }: { status: keyof typeof statusMap }) {
+  const { t } = useTranslation();
   const { label, cls } = statusMap[status];
-  return <span className={cn("whitespace-nowrap text-[14px] font-semibold", cls)}>{label}</span>;
+  return <span className={cn("whitespace-nowrap text-[14px] font-semibold", cls)}>{t(label)}</span>;
 }
 
 export function useOnline() {
@@ -173,12 +178,13 @@ export function useOnline() {
 }
 
 export function OfflineBanner({ children }: { children?: React.ReactNode }) {
+  const { t: translate } = useTranslation();
   const online = useOnline();
   if (online) return null;
   return (
     <div role="status" className="flex items-start gap-3 rounded-[14px] border border-[#e2c38f] bg-warning-bg p-4 text-warning-fg">
       <WifiOff className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-      <p>{children ?? "You’re offline. You can keep reading. Saving will work again when you reconnect."}</p>
+      <p>{children ?? translate("You’re offline. You can keep reading. Saving will work again when you reconnect.")}</p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useTeacher } from "@/components/shell/guard";
 import { AttendanceGrid } from "@/components/attendance/attendance-grid";
@@ -14,6 +15,7 @@ import { formatYmd } from "@/lib/dates";
 import { useNow } from "@/lib/use-now";
 
 export default function AttendancePage() {
+  const { t: translate } = useTranslation();
   const { state, teacher } = useTeacher();
   useDocumentTitle("Attendance");
   const now = useNow(60_000);
@@ -29,21 +31,21 @@ export default function AttendancePage() {
 
   return (
     <>
-      <PageHeading>Attendance</PageHeading>
+      <PageHeading>{translate("Attendance")}</PageHeading>
 
       {!cohort ? (
-        <p className="text-muted-foreground">Attendance starts once a cohort has confirmed students.</p>
+        <p className="text-muted-foreground">{translate("Attendance starts once a cohort has confirmed students.")}</p>
       ) : (
         <Tabs value={view} onValueChange={(v) => set("view", v === "register" ? "" : v)} className="flex flex-col gap-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <TabsList aria-label="Attendance view">
-              <TabsTrigger value="register">Register</TabsTrigger>
-              <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsList aria-label={translate("Attendance view")}>
+              <TabsTrigger value="register">{translate("Register")}</TabsTrigger>
+              <TabsTrigger value="overview">{translate("Overview")}</TabsTrigger>
             </TabsList>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               {cohorts.length > 1 ? (
                 <label className="flex flex-col gap-1.5 text-[14px] font-medium">
-                  Cohort
+                  {translate("Cohort")}
                   <NativeSelect value={cohort.id} onChange={(e) => setMany({ cohort: e.target.value, class: "" })} className="h-11 min-w-[200px]">
                     {cohorts.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -55,11 +57,11 @@ export default function AttendancePage() {
               ) : null}
               {view === "register" && latestFirst.length ? (
                 <label className="flex flex-col gap-1.5 text-[14px] font-medium">
-                  Class
+                  {translate("Class")}
                   <NativeSelect value={lesson?.id} onChange={(e) => set("class", e.target.value)} className="h-11 min-w-[260px]">
                     {latestFirst.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {formatYmd(l.date, { weekday: "short", month: "short", day: "numeric" })} · {l.track === "arabic" ? "Arabic" : "Qur’an"}
+                        {formatYmd(l.date, { weekday: "short", month: "short", day: "numeric" })} · {l.track === "arabic" ? translate("Arabic") : translate("Qur’an")}
                         {registerTaken(state, l.id) ? "" : " · not taken"}
                       </option>
                     ))}
@@ -74,7 +76,7 @@ export default function AttendancePage() {
               {lesson ? (
                 <RegisterForm key={`${lesson.id}-${cohort.id}`} state={state} lesson={lesson} roster={roster} takenBy={teacher.name} />
               ) : (
-                <p className="text-muted-foreground">The first register opens when the first class starts.</p>
+                <p className="text-muted-foreground">{translate("The first register opens when the first class starts.")}</p>
               )}
             </SwapTransition>
           </TabsContent>

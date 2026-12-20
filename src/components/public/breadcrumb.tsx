@@ -1,9 +1,11 @@
+import { getTranslations } from "@/lib/i18n/server";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
-export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
+export async function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
+  const translate = await getTranslations();
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={translate("Breadcrumb")}>
       <ol className="flex flex-wrap items-center gap-1.5 text-[15px] text-muted-foreground">
         {items.map((it, i) => (
           <li key={it.label} className="inline-flex items-center gap-1.5">
@@ -16,7 +18,7 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
                 {it.label}
               </span>
             )}
-            {i < items.length - 1 ? <ChevronRight className="size-4" aria-hidden="true" /> : null}
+            {i < items.length - 1 ? <ChevronRight className="directional-icon size-4" aria-hidden="true" /> : null}
           </li>
         ))}
       </ol>

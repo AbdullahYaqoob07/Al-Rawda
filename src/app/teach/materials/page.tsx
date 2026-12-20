@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Upload } from "lucide-react";
@@ -17,6 +18,7 @@ import { ApiError } from "@/lib/store";
 import type { Resource } from "@/lib/types";
 
 export default function TeacherMaterialsPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Materials");
   const { state, teacher } = useTeacher();
   const [formOpen, setFormOpen] = React.useState(false);
@@ -33,19 +35,19 @@ export default function TeacherMaterialsPage() {
   return (
     <>
       <PageHeading
-        description="Upload a worksheet, slides or a recording once and choose the cohorts and classes that see it. Students who join later get it too."
+        description={translate("Upload a worksheet, slides or a recording once and choose the cohorts and classes that see it. Students who join later get it too.")}
         actions={
           <Button onClick={() => openForm()}>
-            <Upload aria-hidden="true" /> Share a material
+            <Upload aria-hidden="true" />{" "}{translate("Share a material")}
           </Button>
         }
       >
-        Materials
+        {translate("Materials")}
       </PageHeading>
 
       {items.length === 0 ? (
-        <EmptyState title="Nothing shared yet" action={<Button onClick={() => openForm()}>Share a material</Button>}>
-          Files you share appear in each student’s Materials page and in the lessons you choose.
+        <EmptyState title={translate("Nothing shared yet")} action={<Button onClick={() => openForm()}>{translate("Share a material")}</Button>}>
+          {translate("Files you share appear in each student’s Materials page and in the lessons you choose.")}
         </EmptyState>
       ) : (
         <ul className="stagger grid gap-4 xl:grid-cols-2">
@@ -57,15 +59,15 @@ export default function TeacherMaterialsPage() {
                   <div className="flex min-w-0 flex-col gap-1">
                     <h2 className="font-display text-[21px] font-semibold leading-tight">{r.title}</h2>
                     <p className="text-[13.5px] text-muted-foreground">
-                      {r.track ? TRACK_LABEL[r.track] : "Both subjects"} · updated {formatDateTime(r.updatedAt)}
+                      {r.track ? TRACK_LABEL[r.track] : translate("Both subjects")} · updated {formatDateTime(r.updatedAt)}
                     </p>
                   </div>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="sm" onClick={() => openForm(r)}>
-                      <Pencil aria-hidden="true" /> Edit<span className="sr-only"> {r.title}</span>
+                      <Pencil aria-hidden="true" />{" "}{translate("Edit")}<span className="sr-only"> {r.title}</span>
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => setRemoving(r)}>
-                      <Trash2 aria-hidden="true" /> Remove<span className="sr-only"> {r.title}</span>
+                      <Trash2 aria-hidden="true" />{" "}{translate("Remove")}<span className="sr-only"> {r.title}</span>
                     </Button>
                   </div>
                 </div>
@@ -77,9 +79,9 @@ export default function TeacherMaterialsPage() {
                 </div>
                 <div className="mt-auto border-t border-border pt-3 text-[14px]">
                   <p className="font-semibold">
-                    Shared with{" "}
+                    {translate("Shared with")}{" "}
                     <span className="font-normal text-muted-foreground">
-                      · visible to {reach} student{reach === 1 ? "" : "s"} now
+                      · visible to {reach}{" "}{translate("student")}{reach === 1 ? "" : "s"} now
                     </span>
                   </p>
                   <ul className="mt-1 flex flex-col gap-0.5 text-muted-foreground">
@@ -102,11 +104,11 @@ export default function TeacherMaterialsPage() {
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(undefined)}
         title={`Remove “${removing?.title ?? ""}”?`}
-        description="It disappears from every cohort and class it was shared with. Students can no longer open the files."
-        confirmLabel="Remove material"
+        description={translate("It disappears from every cohort and class it was shared with. Students can no longer open the files.")}
+        confirmLabel={translate("Remove material")}
         destructive
         pending={pending}
-        pendingLabel="Removing…"
+        pendingLabel={translate("Removing…")}
         onConfirm={async () => {
           if (!removing) return;
           setPending(true);

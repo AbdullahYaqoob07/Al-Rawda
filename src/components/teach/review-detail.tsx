@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
@@ -36,6 +37,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel = 2 }: { state: AppState; attempt: Attempt; reviewer: string; nextHref?: string; headingLevel?: 1 | 2 }) {
+  const { t: translate } = useTranslation();
   const learner = state.learners.find((l) => l.id === attempt.learnerId);
   const asg = state.assignments.find((a) => a.id === attempt.assignmentId);
   const history = state.attempts.filter((a) => a.learnerId === attempt.learnerId && a.assignmentId === attempt.assignmentId && a.id !== attempt.id);
@@ -65,12 +67,12 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
     <article className="flex min-w-0 flex-col gap-5">
       <header className="flex flex-col gap-1">
         <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">
-          {asg?.track === "arabic" ? "Arabic" : "Qur’an"} · Attempt {attempt.number}
+          {asg?.track === "arabic" ? translate("Arabic") : translate("Qur’an")} · Attempt {attempt.number}
         </p>
         <H tabIndex={-1} className="font-display text-[26px] font-semibold leading-tight">
           {learner?.displayName}: <ArabicAware text={asg?.title ?? ""} />
         </H>
-        <p className="text-[15px] text-muted-foreground">Sent {formatDateTime(attempt.submittedAt)}</p>
+        <p className="text-[15px] text-muted-foreground">{translate("Sent")}{" "}{formatDateTime(attempt.submittedAt)}</p>
       </header>
       <details className="rounded-[14px] border border-border bg-card px-4">
         <summary className="min-h-11 cursor-pointer py-3 font-semibold">Assignment instructions</summary>
@@ -109,7 +111,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
       {attempt.status === "reviewed" ? (
         <div ref={statusRef} tabIndex={-1} role="status" className="flex flex-col gap-2 rounded-[12px] border border-border border-s-[3px] border-s-primary bg-card px-4 py-3.5">
           <p className="font-semibold text-primary">
-            Feedback sent{sentNow ? "" : ` by ${attempt.feedback?.reviewer}`}. {learner?.displayName} can see it in the classroom.
+            {translate("Feedback sent")}{sentNow ? "" : ` by ${attempt.feedback?.reviewer}`}. {learner?.displayName} can see it in the classroom.
           </p>
           {markRec ? (
             <p className="flex flex-wrap items-center gap-2 text-foreground">
@@ -189,7 +191,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
             <Checkbox {...form.register("revisionAllowed")} />
             <span>Allow a new attempt after this feedback</span>
           </label>
-          <Button type="submit" className="self-start" pending={isSubmitting} pendingLabel="Sending…">
+          <Button type="submit" className="self-start" pending={isSubmitting} pendingLabel={translate("Sending…")}>
             Send feedback
           </Button>
           <Badge tone="outline" className="self-start">Not sent yet</Badge>

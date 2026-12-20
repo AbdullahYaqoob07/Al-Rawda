@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useFamily } from "@/components/shell/guard";
 import { AttendanceHistory } from "@/components/attendance/attendance-history";
@@ -10,6 +11,7 @@ import { useNow } from "@/lib/use-now";
 const SELECTED_KEY = "alr:family:selected-learner";
 
 export default function FamilyAttendancePage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Attendance");
   const { state, family } = useFamily();
   const now = useNow(60_000);
@@ -27,9 +29,9 @@ export default function FamilyAttendancePage() {
   if (!current) {
     return (
       <>
-        <PageHeading>Attendance</PageHeading>
-        <EmptyState title="No attendance yet" action={<LinkButton href="/family">Back to overview</LinkButton>}>
-          Attendance appears here once an enrollment is confirmed and classes begin.
+        <PageHeading>{translate("Attendance")}</PageHeading>
+        <EmptyState title={translate("No attendance yet")} action={<LinkButton href="/family">{translate("Back to overview")}</LinkButton>}>
+          {translate("Attendance appears here once an enrollment is confirmed and classes begin.")}
         </EmptyState>
       </>
     );
@@ -37,9 +39,9 @@ export default function FamilyAttendancePage() {
 
   return (
     <>
-      <PageHeading description="Taken by the teacher at every live class.">{current.l.displayName}’s attendance</PageHeading>
+      <PageHeading description={translate("Taken by the teacher at every live class.")}>{current.l.displayName}’s attendance</PageHeading>
       {enrolled.length > 1 ? (
-        <div role="radiogroup" aria-label="Child" className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label={translate("Child")} className="flex flex-wrap gap-2">
           {enrolled.map(({ l }) => (
             <button
               key={l.id}

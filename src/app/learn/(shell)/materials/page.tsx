@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useLearnerData } from "@/components/learn/use-learner-data";
 import { AttachmentLink } from "@/components/files/file-ui";
@@ -18,6 +19,7 @@ const FILTERS: { value: "all" | Track; label: string }[] = [
 ];
 
 export default function LearnerMaterialsPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Materials");
   const { state, learner } = useLearnerData();
   const [filter, setFilter] = React.useState<"all" | Track>("all");
@@ -26,12 +28,12 @@ export default function LearnerMaterialsPage() {
 
   return (
     <>
-      <PageHeading description="Worksheets, cards and recordings from your teacher. Open them on screen or print them at home.">Materials</PageHeading>
+      <PageHeading description={translate("Worksheets, cards and recordings from your teacher. Open them on screen or print them at home.")}>{translate("Materials")}</PageHeading>
       {all.length === 0 ? (
-        <EmptyState title="No materials yet">When your teacher shares a file with your group, it appears here.</EmptyState>
+        <EmptyState title={translate("No materials yet")}>{translate("When your teacher shares a file with your group, it appears here.")}</EmptyState>
       ) : (
         <>
-          <div role="radiogroup" aria-label="Subject" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label={translate("Subject")} className="flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <button
                 key={f.value}
@@ -47,7 +49,7 @@ export default function LearnerMaterialsPage() {
           </div>
           <SwapTransition swapKey={filter}>
             {items.length === 0 ? (
-              <p className="text-muted-foreground">No {filter === "quran" ? "Qur’an" : "Arabic"} materials yet.</p>
+              <p className="text-muted-foreground">No {filter === "quran" ? translate("Qur’an") : translate("Arabic")} materials yet.</p>
             ) : (
               <ul className="stagger grid gap-4 lg:grid-cols-2">
                 {items.map(({ resource: r, reach }) => (
@@ -56,7 +58,7 @@ export default function LearnerMaterialsPage() {
                       <h2 className="font-display text-[22px] font-semibold leading-tight">{r.title}</h2>
                       <p className="text-[14px] text-muted-foreground">
                         <span className={cn("font-semibold", r.track === "quran" ? "text-[#a4561f]" : r.track === "arabic" ? "text-[#2f5f93]" : "text-foreground")}>
-                          {r.track ? TRACK_LABEL[r.track] : "Arabic and Qur’an"}
+                          {r.track ? TRACK_LABEL[r.track] : translate("Arabic and Qur’an")}
                         </span>
                         {" · "}
                         {reach.wholeCohort ? "for your whole group" : `for ${reach.classes.map(lessonLabel).join("; ")}`}

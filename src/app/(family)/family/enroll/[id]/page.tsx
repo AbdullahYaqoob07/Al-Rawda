@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "next/navigation";
 import { useFamily } from "@/components/shell/guard";
 import { EnrollWizard } from "@/components/family/enroll-wizard";
@@ -7,6 +8,7 @@ import { EnrollmentStatusView } from "@/components/family/enrollment-status";
 import { AccessScreen, LinkButton, useDocumentTitle } from "@/components/shared/states";
 
 export default function EnrollmentPage() {
+  const { t: translate } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const sp = useSearchParams();
   const { state, family } = useFamily();
@@ -21,17 +23,17 @@ export default function EnrollmentPage() {
     return (
       <AccessScreen
         tone="missing"
-        title="We couldn’t find this enrollment"
+        title={translate("We couldn’t find this enrollment")}
         actions={
           <>
-            <LinkButton href="/family">Back to overview</LinkButton>
+            <LinkButton href="/family">{translate("Back to overview")}</LinkButton>
             <LinkButton href="/family/enroll" variant="secondary">
-              Start an enrollment
+              {translate("Start an enrollment")}
             </LinkButton>
           </>
         }
       >
-        <p>It may belong to another family account, or the link may be out of date.</p>
+        <p>{translate("It may belong to another family account, or the link may be out of date.")}</p>
       </AccessScreen>
     );
   }

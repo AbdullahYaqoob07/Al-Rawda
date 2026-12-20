@@ -180,7 +180,7 @@
   }
   .skip-link {
     position: absolute;
-    left: 12px;
+    inset-inline-start: 12px;
     top: -100px;
     z-index: 100;
     background: var(--primary);
@@ -816,4 +816,12 @@
     box-shadow: none !important;
     border-color: #bbb !important;
   }
+}
+
+html[lang="ar"] :is(body, h1, h2, h3, .font-display, .font-sans) {
+  font-family: var(--font-arabic);
+}
+
+:dir(rtl) .directional-icon {
+  scale: -1 1;
 }

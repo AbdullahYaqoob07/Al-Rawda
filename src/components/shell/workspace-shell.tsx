@@ -1,9 +1,11 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Menu, type LucideIcon } from "lucide-react";
+import { LanguageSwitch } from "@/components/shared/language-switch";
 import { LogoMark } from "@/components/brand/logo";
 import { PageTransition } from "@/components/shared/motion";
 import { Sheet } from "@/components/ui/overlays";
@@ -25,6 +27,7 @@ function isActive(item: NavItem, path: string) {
 }
 
 function NavLinks({ items, path, onNavigate, size = "md" }: { items: NavItem[]; path: string; onNavigate?: () => void; size?: "md" | "lg" }) {
+  const { t: translate } = useTranslation();
   return (
     <ul className="flex flex-col gap-1">
       {items.map((it) => {
@@ -35,18 +38,14 @@ function NavLinks({ items, path, onNavigate, size = "md" }: { items: NavItem[]; 
               href={it.href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-[12px] px-3 font-medium text-foreground transition-[background-color,color,transform] duration-[var(--dur-2)] ease-[var(--ease-out)] hover:bg-muted active:scale-[0.98]",
-                size === "lg" ? "min-h-12 text-[17px]" : "min-h-11 text-[15.5px]",
-                active && "bg-primary text-primary-foreground hover:bg-primary",
-              )}
+              className={cn("sidebar-link", size === "lg" ? "text-[17px]" : "min-h-11 text-[15.5px]")}
             >
               <it.Icon className="size-5 shrink-0" aria-hidden="true" />
-              <span className="flex-1">{it.label}</span>
+              <span className="flex-1">{translate(it.label)}</span>
               {it.badge ? (
-                <span className={cn("text-[13px] font-semibold tabular-nums", active ? "text-white/85" : "text-russet")}>
+                <span className={cn("min-w-6 rounded-full px-1.5 text-center text-[13px] font-semibold leading-6 tabular-nums", active ? "bg-white/15 text-white" : "bg-card text-russet")}>
                   {it.badge}
-                  <span className="sr-only"> waiting</span>
+                  <span className="sr-only">{" "}{translate("waiting")}</span>
                 </span>
               ) : null}
             </Link>
@@ -74,65 +73,71 @@ export function WorkspaceShell({
   mobileNav?: "sheet" | "bottom";
   children: React.ReactNode;
 }) {
+  const { t: translate } = useTranslation();
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
-  const doSignOut = () => void signOutWithFeedback(() => router.replace("/sign-in"));
+  function doSignOut() {
+    setOpen(false);
+    void signOutWithFeedback(() => router.replace("/sign-in"));
+  }
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-border bg-[#ede4d4] px-4 py-6 lg:flex">
-        <Link href={homeHref} className="flex items-center gap-2 rounded-lg px-2" aria-label={`Al Rawda ${areaName} home`}>
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-e border-border bg-[#ede4d4] px-4 py-5 lg:flex">
+        <Link href={homeHref} className="flex items-center gap-2 rounded-lg px-2" aria-label={translate("Al Rawda {{area}} home", { area: translate(areaName) })}>
           <LogoMark className="h-9 w-10" />
           <span className="flex flex-col leading-tight">
-            <span className="font-display text-[22px] font-semibold">Al Rawda</span>
-            <span className="text-[13px] text-muted-foreground">{areaName}</span>
+            <span className="font-display text-[22px] font-semibold">{translate("Al Rawda")}</span>
+            <span className="text-[13px] text-muted-foreground">{translate(areaName)}</span>
           </span>
         </Link>
-        <nav aria-label={areaName}>
+        <nav aria-label={translate(areaName)}>
           <NavLinks items={nav} path={path} />
         </nav>
         <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
           <div className="px-2 text-[14px]">{user}</div>
+          <LanguageSwitch className="justify-start" />
           <button type="button" onClick={doSignOut} className={cn(buttonVariants({ variant: "ghost", size: "md" }), "justify-start")}>
-            <LogOut aria-hidden="true" /> {signOutLabel}
+            <LogOut aria-hidden="true" /> {translate(signOutLabel)}
           </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:hidden">
-          <Link href={homeHref} className="flex items-center gap-2 rounded-lg" aria-label={`Al Rawda ${areaName} home`}>
+          <Link href={homeHref} className="flex items-center gap-2 rounded-lg" aria-label={translate("Al Rawda {{area}} home", { area: translate(areaName) })}>
             <LogoMark className="h-8 w-9" />
             <span className="flex flex-col leading-tight">
-              <span className="font-display text-lg font-semibold">Al Rawda</span>
-              <span className="text-[12px] text-muted-foreground">{areaName}</span>
+              <span className="font-display text-lg font-semibold">{translate("Al Rawda")}</span>
+              <span className="text-[12px] text-muted-foreground">{translate(areaName)}</span>
             </span>
           </Link>
           {mobileNav === "sheet" ? (
             <Sheet
               open={open}
               onOpenChange={setOpen}
-              title={`${areaName} menu`}
+              title={translate("{{area}} menu", { area: translate(areaName) })}
               trigger={
-                <button type="button" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "size-12")} aria-label="Open menu">
+                <button type="button" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "size-12")} aria-label={translate("Open menu")}>
                   <Menu aria-hidden="true" />
                 </button>
               }
             >
-              <nav aria-label={areaName}>
+              <nav aria-label={translate(areaName)}>
                 <NavLinks items={nav} path={path} onNavigate={() => setOpen(false)} size="lg" />
               </nav>
               <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
                 <div className="px-2 text-[14px]">{user}</div>
+                <LanguageSwitch className="justify-start" />
                 <button type="button" onClick={doSignOut} className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}>
-                  <LogOut aria-hidden="true" /> {signOutLabel}
+                  <LogOut aria-hidden="true" /> {translate(signOutLabel)}
                 </button>
               </div>
             </Sheet>
           ) : (
             <button type="button" onClick={doSignOut} className={cn(buttonVariants({ variant: "ghost" }), "min-h-12 text-[15px]")}>
-              <LogOut aria-hidden="true" /> {signOutLabel}
+              <LogOut aria-hidden="true" /> {translate(signOutLabel)}
             </button>
           )}
         </header>
@@ -141,17 +146,17 @@ export function WorkspaceShell({
           id="main"
           tabIndex={-1}
           className={cn(
-            "mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-10 lg:py-10",
-            mobileNav === "bottom" && "pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-10",
+            "mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-4 py-5 sm:px-6 lg:px-8 lg:py-8",
+            mobileNav === "bottom" && "pb-[calc(135px+env(safe-area-inset-bottom))] lg:pb-8",
           )}
         >
-          <PageTransition className="flex min-w-0 flex-1 flex-col gap-8">{children}</PageTransition>
+          <PageTransition className="flex min-w-0 flex-1 flex-col gap-6">{children}</PageTransition>
         </main>
       </div>
 
       {mobileNav === "bottom" ? (
         <nav
-          aria-label={`${areaName} tabs`}
+          aria-label={translate("{{area}} tabs", { area: translate(areaName) })}
           className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/98 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-12px_rgba(73,35,16,0.3)] lg:hidden"
         >
           <ul className="mx-auto grid max-w-[640px]" style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}>
@@ -171,11 +176,11 @@ export function WorkspaceShell({
                     <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-[background-color,transform] duration-[var(--dur-3)] ease-[var(--ease-spring)]", active ? "scale-100 bg-accent" : "scale-90")}>
                       <it.Icon className="size-5" aria-hidden="true" />
                     </span>
-                    {it.label}
+                    {translate(it.label)}
                     {it.badge ? (
                       <span className="absolute right-[calc(50%-28px)] top-1 text-[11px] font-bold tabular-nums text-russet">
                         {it.badge}
-                        <span className="sr-only"> waiting</span>
+                        <span className="sr-only">{" "}{translate("waiting")}</span>
                       </span>
                     ) : null}
                   </Link>
@@ -183,6 +188,9 @@ export function WorkspaceShell({
               );
             })}
           </ul>
+          <div className="flex justify-center border-t border-border">
+            <LanguageSwitch />
+          </div>
         </nav>
       ) : null}
     </div>
@@ -190,13 +198,16 @@ export function WorkspaceShell({
 }
 
 /** Focused header for lesson, practice and assignment views (spec 01). */
-export function FocusHeader({ back, title, right }: { back: { href: string; label: string } | React.ReactNode; title: string; right?: React.ReactNode }) {
+export function FocusHeader({ back, title, right, wide }: { wide?: boolean; back: { href: string; label: string } | React.ReactNode; title: string; right?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+      <div className={cn(
+        "mx-auto flex h-16 items-center justify-between gap-3 px-4 sm:px-6",
+        wide ? "max-w-[1664px] lg:px-8" : "max-w-[1180px] lg:px-10",
+      )}>
         {back && typeof back === "object" && "href" in (back as object) ? (
           <Link href={(back as { href: string }).href} className={cn(buttonVariants({ variant: "ghost" }), "min-h-12 -ms-2 px-3 text-[16px]")}>
-            <span aria-hidden="true">←</span> {(back as { label: string }).label}
+            <span aria-hidden="true" className="directional-icon">←</span> {(back as { label: string }).label}
           </Link>
         ) : (
           (back as React.ReactNode)

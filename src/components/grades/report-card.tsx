@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { ChevronDown, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,7 @@ export function ReportCardView({
   today: string;
   defaultOpen?: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const [open, setOpen] = React.useState(defaultOpen);
   const st = standing(state, learner.id, week);
   const att = attendance(state, learner.id, cohort.id, today, week);
@@ -46,13 +48,13 @@ export function ReportCardView({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((o) => !o)}
-          className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 p-5 text-left transition-colors duration-[var(--dur-2)] hover:bg-background/50 sm:p-6"
+          className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 p-5 text-start transition-colors duration-[var(--dur-2)] hover:bg-background/50 sm:p-6"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-russet">
-              {report ? "Weekly report" : "In progress"}
+              {report ? translate("Weekly report") : "In progress"}
             </span>
-            <span className="font-display text-[22px] font-semibold leading-tight text-foreground">Week {week} report</span>
+            <span className="font-display text-[22px] font-semibold leading-tight text-foreground">{translate("Week")}{" "}{week} report</span>
             <span className="text-[14px] font-normal text-muted-foreground">
               {report ? `Published ${formatDateTime(report.publishedAt)} by ${report.teacher}` : "Updates as new marks arrive. Your teacher publishes it at the end of the week."}
             </span>
@@ -79,11 +81,11 @@ export function ReportCardView({
           <div className="flex flex-col gap-6 border-t border-border p-5 sm:p-6">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-[14.5px] sm:grid-cols-4">
               <div>
-                <dt className="text-muted-foreground">Student</dt>
+                <dt className="text-muted-foreground">{translate("Student")}</dt>
                 <dd className="font-semibold">{learner.displayName}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Group</dt>
+                <dt className="text-muted-foreground">{translate("Group")}</dt>
                 <dd className="font-semibold">{cohort.name.split("·")[0].trim()}</dd>
               </div>
               <div>
@@ -93,7 +95,7 @@ export function ReportCardView({
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Attendance</dt>
+                <dt className="text-muted-foreground">{translate("Attendance")}</dt>
                 <dd className="font-semibold">
                   {att.attended} of {att.total} classes
                 </dd>
@@ -102,13 +104,13 @@ export function ReportCardView({
 
             <div className="relative overflow-x-auto rounded-[14px] border border-border">
               <table className="w-full min-w-[480px] text-[15px]">
-                <caption className="sr-only">Week {week} grades by subject</caption>
-                <thead className="bg-muted/50 text-left text-[12.5px] uppercase tracking-wider text-muted-foreground">
+                <caption className="sr-only">{translate("Week")}{" "}{week} grades by subject</caption>
+                <thead className="bg-muted/50 text-start text-[12.5px] uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Subject</th>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Subject")}</th>
                     <th scope="col" className="px-4 py-2.5 font-semibold">Breakdown</th>
-                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">Mark</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Grade</th>
+                    <th scope="col" className="px-4 py-2.5 text-end font-semibold">Mark</th>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Grade")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -116,7 +118,7 @@ export function ReportCardView({
                     const sub = st[t];
                     return (
                       <tr key={t} className="border-t border-border align-top">
-                        <th scope="row" className="px-4 py-3 text-left font-semibold">{TRACK_LABEL[t]}</th>
+                        <th scope="row" className="px-4 py-3 text-start font-semibold">{TRACK_LABEL[t]}</th>
                         <td className="px-4 py-3">
                           <ul className="flex flex-col gap-2">
                             {sub.categories.map((c) => (
@@ -124,7 +126,7 @@ export function ReportCardView({
                                 <span className="text-muted-foreground">
                                   {KIND_LABEL[c.kind]} <span className="text-[12px]">({Math.round(c.weight * 100)}%)</span>
                                 </span>
-                                <span className="text-right tabular-nums">{formatPct(c.pct)}</span>
+                                <span className="text-end tabular-nums">{formatPct(c.pct)}</span>
                                 <span className="col-span-2">
                                   <Meter value={c.pct} label={`${TRACK_LABEL[t]} ${KIND_LABEL[c.kind]}`} color={t === "arabic" ? "var(--series-arabic)" : "var(--series-quran)"} />
                                 </span>
@@ -132,7 +134,7 @@ export function ReportCardView({
                             ))}
                           </ul>
                         </td>
-                        <td className="px-4 py-3 text-right font-display text-[20px] font-semibold tabular-nums">{formatPct(sub.pct)}</td>
+                        <td className="px-4 py-3 text-end font-display text-[20px] font-semibold tabular-nums">{formatPct(sub.pct)}</td>
                         <td className="px-4 py-3">
                           <GradeBadge pct={sub.pct} size="sm" />
                         </td>
@@ -140,10 +142,10 @@ export function ReportCardView({
                     );
                   })}
                   <tr className="border-t-2 border-border bg-background/40">
-                    <th scope="row" className="px-4 py-3 text-left font-semibold" colSpan={2}>
-                      Overall
+                    <th scope="row" className="px-4 py-3 text-start font-semibold" colSpan={2}>
+                      {translate("Overall")}
                     </th>
-                    <td className="px-4 py-3 text-right font-display text-[20px] font-semibold tabular-nums">{formatPct(st.overall)}</td>
+                    <td className="px-4 py-3 text-end font-display text-[20px] font-semibold tabular-nums">{formatPct(st.overall)}</td>
                     <td className="px-4 py-3">
                       <GradeBadge pct={st.overall} size="sm" />
                     </td>

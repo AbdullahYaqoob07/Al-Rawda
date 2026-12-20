@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { AlertDialog as AD, Dialog as D } from "radix-ui";
 import { X } from "lucide-react";
@@ -18,6 +19,7 @@ export function DialogContent({
   description,
   ...props
 }: React.ComponentProps<typeof D.Content> & { title: React.ReactNode; description?: React.ReactNode }) {
+  const { t: translate } = useTranslation();
   return (
     <D.Portal>
       <D.Overlay className="anim-overlay fixed inset-0 z-50" />
@@ -33,7 +35,7 @@ export function DialogContent({
             <D.Title className="font-display text-xl font-semibold">{title}</D.Title>
             {description ? <D.Description className="text-muted-foreground">{description}</D.Description> : null}
           </div>
-          <D.Close className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "-me-2 -mt-2")} aria-label="Close">
+          <D.Close className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "-me-2 -mt-2")} aria-label={translate("Close")}>
             <X aria-hidden="true" />
           </D.Close>
         </div>
@@ -69,6 +71,7 @@ export function ConfirmDialog({
   pending?: boolean;
   pendingLabel?: string;
 }) {
+  const { t: translate } = useTranslation();
   const cancelRef = React.useRef<HTMLButtonElement>(null);
   return (
     <AD.Root open={open} onOpenChange={onOpenChange}>
@@ -95,7 +98,7 @@ export function ConfirmDialog({
               onClick={onConfirm}
               className={buttonVariants({ variant: destructive ? "destructive" : "primary" })}
             >
-              {pending ? pendingLabel ?? "Working…" : confirmLabel}
+              {pending ? pendingLabel ?? translate("Working…") : confirmLabel}
             </button>
           </div>
         </AD.Content>
@@ -108,7 +111,7 @@ export function ConfirmDialog({
 export function Sheet({
   open,
   onOpenChange,
-  side = "right",
+  side,
   title,
   children,
   trigger,
@@ -120,6 +123,8 @@ export function Sheet({
   children: React.ReactNode;
   trigger: React.ReactNode;
 }) {
+  const { i18n, t: translate } = useTranslation();
+  const placement = side ?? (i18n.dir() === "rtl" ? "left" : "right");
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Trigger asChild>{trigger}</D.Trigger>
@@ -128,13 +133,13 @@ export function Sheet({
         <D.Content
           className={cn(
             "fixed inset-y-0 z-50 flex w-[min(340px,88vw)] flex-col gap-4 overflow-y-auto border-border bg-card p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-xl",
-            side === "right" ? "anim-sheet-right right-0 border-l" : "anim-sheet-left left-0 border-r",
+            placement === "right" ? "anim-sheet-right right-0 border-l" : "anim-sheet-left left-0 border-r",
           )}
           aria-describedby={undefined}
         >
           <div className="flex items-center justify-between">
             <D.Title className="font-display text-lg font-semibold">{title}</D.Title>
-            <D.Close className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Close menu">
+            <D.Close className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={translate("Close menu")}>
               <X aria-hidden="true" />
             </D.Close>
           </div>

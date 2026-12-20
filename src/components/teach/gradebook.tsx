@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2 } from "lucide-react";
@@ -50,6 +51,7 @@ export function MarkDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
+  const { t: translate } = useTranslation();
   const lessons = publishedLessons(state, cohort.id).filter((l) => l.date <= today);
   const initial: Draft = mark
     ? {
@@ -115,7 +117,7 @@ export function MarkDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={mark ? "Edit mark" : "Add a mark"} description={`${learner.displayName} · ${cohort.name.split("·")[0].trim()}`} className="max-w-xl">
+      <DialogContent title={mark ? "Edit mark" : translate("Add a mark")} description={`${learner.displayName} · ${cohort.name.split("·")[0].trim()}`} className="max-w-xl">
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           {serverError ? <Alert tone="error">{serverError}</Alert> : null}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -128,20 +130,20 @@ export function MarkDialog({
               </NativeSelect>
             </Field>
             <Field>
-              <FieldLabel htmlFor="mk-track" required>Subject</FieldLabel>
+              <FieldLabel htmlFor="mk-track" required>{translate("Subject")}</FieldLabel>
               <NativeSelect id="mk-track" value={d.track} onChange={(e) => up({ track: e.target.value as Track })}>
-                <option value="arabic">Arabic</option>
-                <option value="quran">Qur’an</option>
+                <option value="arabic">{translate("Arabic")}</option>
+                <option value="quran">{translate("Qur’an")}</option>
               </NativeSelect>
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="mk-lesson" required={d.kind === "participation"}>Class</FieldLabel>
+            <FieldLabel htmlFor="mk-lesson" required={d.kind === "participation"}>{translate("Class")}</FieldLabel>
             <NativeSelect id="mk-lesson" value={d.lessonId} onChange={(e) => pickLesson(e.target.value)} aria-invalid={errors.lessonId ? true : undefined} aria-describedby="mk-lesson-err">
               <option value="">Not linked to a class</option>
               {lessons.map((l) => (
                 <option key={l.id} value={l.id}>
-                  Week {l.week} · {TRACK_LABEL[l.track]} · {l.title}
+                  {translate("Week")}{" "}{l.week} · {TRACK_LABEL[l.track]} · {l.title}
                 </option>
               ))}
             </NativeSelect>
@@ -164,12 +166,12 @@ export function MarkDialog({
               <FieldError id="mk-outof-err">{errors.outOf}</FieldError>
             </Field>
             <Field>
-              <FieldLabel htmlFor="mk-week" required>Week</FieldLabel>
+              <FieldLabel htmlFor="mk-week" required>{translate("Week")}</FieldLabel>
               <Input id="mk-week" inputMode="numeric" value={d.week} onChange={(e) => up({ week: e.target.value })} aria-invalid={errors.week ? true : undefined} aria-describedby="mk-week-err" />
               <FieldError id="mk-week-err">{errors.week}</FieldError>
             </Field>
             <Field>
-              <FieldLabel htmlFor="mk-date" required>Date</FieldLabel>
+              <FieldLabel htmlFor="mk-date" required>{translate("Date")}</FieldLabel>
               <Input id="mk-date" type="date" value={d.date} onChange={(e) => up({ date: e.target.value })} aria-invalid={errors.date ? true : undefined} aria-describedby="mk-date-err" />
               <FieldError id="mk-date-err">{errors.date}</FieldError>
             </Field>
@@ -187,8 +189,8 @@ export function MarkDialog({
             <FieldDescription>Optional. One specific strength or next step reads best.</FieldDescription>
           </Field>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" pending={pending} pendingLabel="Saving…">{mark ? "Save changes" : "Add mark"}</Button>
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>{translate("Cancel")}</Button>
+            <Button type="submit" pending={pending} pendingLabel={translate("Saving…")}>{mark ? "Save changes" : "Add mark"}</Button>
           </div>
         </form>
       </DialogContent>
@@ -215,6 +217,7 @@ export function PublishReportDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
+  const { t: translate } = useTranslation();
   const existingFor = (w: number) => state.reports.find((r) => r.learnerId === learner.id && r.week === w);
   const [week, setWeek] = React.useState(defaultWeek);
   const ex = existingFor(week);
@@ -258,11 +261,11 @@ export function PublishReportDialog({
           {err ? <Alert tone="error">{err}</Alert> : null}
           <div className="grid gap-4 sm:grid-cols-[160px_1fr] sm:items-end">
             <Field>
-              <FieldLabel htmlFor="rp-week" required>Week</FieldLabel>
+              <FieldLabel htmlFor="rp-week" required>{translate("Week")}</FieldLabel>
               <NativeSelect id="rp-week" value={week} onChange={(e) => changeWeek(Number(e.target.value))}>
                 {[1, 2, 3, 4].map((w) => (
                   <option key={w} value={w}>
-                    Week {w}{existingFor(w) ? " (published)" : ""}
+                    {translate("Week")}{" "}{w}{existingFor(w) ? " (published)" : ""}
                   </option>
                 ))}
               </NativeSelect>
@@ -275,7 +278,7 @@ export function PublishReportDialog({
                 </div>
               ))}
               <div>
-                <dt className="text-muted-foreground">Overall</dt>
+                <dt className="text-muted-foreground">{translate("Overall")}</dt>
                 <dd className="font-semibold tabular-nums">{st.overall === null ? "–" : `${Math.round(st.overall)}% · ${gradeFor(st.overall).letter}`}</dd>
               </div>
             </dl>
@@ -293,7 +296,7 @@ export function PublishReportDialog({
             </Field>
           ))}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>{translate("Cancel")}</Button>
             <Button type="submit" pending={pending} pendingLabel="Publishing…">{ex ? "Update report" : "Publish report"}</Button>
           </div>
         </form>
@@ -305,6 +308,7 @@ export function PublishReportDialog({
 /* ---------------- Marks table (teacher) ---------------- */
 
 export function TeacherMarksTable({ state, learner, onEdit }: { state: AppState; learner: Learner; onEdit: (m: Mark) => void }) {
+  const { t: translate } = useTranslation();
   const marks = [...marksFor(state, learner.id)].reverse();
   const [toDelete, setToDelete] = React.useState<Mark | null>(null);
   const [pending, setPending] = React.useState(false);
@@ -314,14 +318,14 @@ export function TeacherMarksTable({ state, learner, onEdit }: { state: AppState;
       <div className="relative overflow-x-auto rounded-[16px] border border-border bg-card">
         <table className="w-full min-w-[640px] text-[14.5px]">
           <caption className="sr-only">All marks for {learner.displayName}</caption>
-          <thead className="bg-muted/50 text-left text-[12.5px] uppercase tracking-wider text-muted-foreground">
+          <thead className="bg-muted/50 text-start text-[12.5px] uppercase tracking-wider text-muted-foreground">
             <tr>
-              <th scope="col" className="px-4 py-2.5 font-semibold">Date</th>
-              <th scope="col" className="px-4 py-2.5 font-semibold">Assessment</th>
+              <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Date")}</th>
+              <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Assessment")}</th>
               <th scope="col" className="px-4 py-2.5 font-semibold">Type</th>
-              <th scope="col" className="px-4 py-2.5 text-right font-semibold">Mark</th>
-              <th scope="col" className="px-4 py-2.5 font-semibold">Grade</th>
-              <th scope="col" className="px-4 py-2.5"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="px-4 py-2.5 text-end font-semibold">Mark</th>
+              <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Grade")}</th>
+              <th scope="col" className="px-4 py-2.5"><span className="sr-only">{translate("Actions")}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -340,7 +344,7 @@ export function TeacherMarksTable({ state, learner, onEdit }: { state: AppState;
                     <span className="text-[13px] text-muted-foreground">{KIND_LABEL[m.kind]}</span>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                <td className="px-4 py-3 text-end font-semibold tabular-nums">
                   {m.score}/{m.outOf}
                 </td>
                 <td className="px-4 py-3">

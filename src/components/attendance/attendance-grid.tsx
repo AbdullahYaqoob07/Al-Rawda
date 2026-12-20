@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import { ATTENDANCE_CODE, ATTENDANCE_LABEL, ATTENDANCE_ORDER, attendanceEntry, attendanceSummary } from "@/lib/attendance";
 import { formatYmd } from "@/lib/dates";
 import type { AppState, AttendanceStatus, Learner, Lesson } from "@/lib/types";
@@ -28,6 +29,7 @@ export function AttendanceGrid({
   now: Date;
   onOpen: (lessonId: string) => void;
 }) {
+  const { t: translate } = useTranslation();
   if (!lessons.length) return <p className="text-muted-foreground">No classes have been held yet.</p>;
   const anyMeet = roster.some((l) => lessons.some((x) => attendanceEntry(state, x, l.id).source === "meet"));
   return (
@@ -36,9 +38,9 @@ export function AttendanceGrid({
         <table className="w-full min-w-[560px] text-[15px]">
           <caption className="sr-only">Attendance by student and class</caption>
           <thead>
-            <tr className="border-b border-border text-left align-bottom">
-              <th scope="col" className="sticky left-0 z-[1] bg-card px-4 py-3 font-semibold">
-                Student
+            <tr className="border-b border-border text-start align-bottom">
+              <th scope="col" className="sticky start-0 z-[1] bg-card px-4 py-3 font-semibold">
+                {translate("Student")}
               </th>
               {lessons.map((x) => (
                 <th key={x.id} scope="col" className="px-2 py-2 text-center font-normal">
@@ -47,13 +49,13 @@ export function AttendanceGrid({
                     onClick={() => onOpen(x.id)}
                     className="flex w-full min-w-14 flex-col items-center rounded-[10px] px-2 py-1.5 leading-tight transition-colors duration-[var(--dur-2)] hover:bg-muted"
                   >
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{x.track === "arabic" ? "Arabic" : "Qur’an"}</span>
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{x.track === "arabic" ? translate("Arabic") : translate("Qur’an")}</span>
                     <span className="font-semibold">{formatYmd(x.date, { month: "short", day: "numeric" })}</span>
                     <span className="sr-only">, open the register</span>
                   </button>
                 </th>
               ))}
-              <th scope="col" className="px-4 py-3 text-right font-semibold">
+              <th scope="col" className="px-4 py-3 text-end font-semibold">
                 Attended
               </th>
             </tr>
@@ -63,7 +65,7 @@ export function AttendanceGrid({
               const sum = attendanceSummary(state, l.id, cohortId, now);
               return (
                 <tr key={l.id} className="border-t border-border first:border-t-0">
-                  <th scope="row" className="sticky left-0 z-[1] bg-card px-4 py-3 text-left font-semibold">
+                  <th scope="row" className="sticky start-0 z-[1] bg-card px-4 py-3 text-start font-semibold">
                     {l.displayName}
                   </th>
                   {lessons.map((x) => {
@@ -91,7 +93,7 @@ export function AttendanceGrid({
                       </td>
                     );
                   })}
-                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3 text-end tabular-nums">
                     <span className="font-semibold">{sum.attended}</span>
                     <span className="text-muted-foreground"> of {sum.counted}</span>
                     {sum.rate !== null ? <span className="block text-[13px] text-muted-foreground">{Math.round(sum.rate)}%</span> : null}

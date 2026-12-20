@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -13,6 +14,7 @@ import type { AppState, Enrollment } from "@/lib/types";
 import { formatMoney } from "@/lib/utils";
 
 export function EnrollmentStatusView({ state, enrollment }: { state: AppState; enrollment: Enrollment }) {
+  const { t: translate } = useTranslation();
   const learner = state.learners.find((l) => l.id === enrollment.learnerId)!;
   const cohort = state.cohorts.find((c) => c.id === enrollment.cohortId);
   const amount = `${formatMoney(enrollment.amountCents, enrollment.currency)} ${enrollment.currency}`;
@@ -47,14 +49,14 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
       <section aria-labelledby="status-h" className="flex flex-col gap-4 rounded-[16px] border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="status-h" className="font-display text-xl font-semibold">
-            Status
+            {translate("Status")}
           </h2>
           <EnrollmentStatusBadge status={enrollment.status} />
         </div>
 
         {enrollment.status === "pending" ? (
           <>
-            <Alert tone="warning" title="Payment confirmation pending">
+            <Alert tone="warning" title={translate("Payment confirmation pending")}>
               Thank you. Your enrollment is saved. Send the transfer below, and the instructor will confirm it by hand. The classroom
               opens for both tracks as soon as that happens.
             </Alert>
@@ -64,7 +66,7 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
 
         {enrollment.status === "needs_action" ? (
           <>
-            <Alert tone="error" role="status" title="The instructor needs something from you">
+            <Alert tone="error" role="status" title={translate("The instructor needs something from you")}>
               {enrollment.issue}
             </Alert>
             <p className="text-[15px]">
@@ -89,7 +91,7 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
             <div className="flex flex-wrap gap-3">
               <EnterClassroomButton learner={learner} />
               <LinkButton href="/family/schedule" variant="secondary">
-                View schedule
+                {translate("View schedule")}
               </LinkButton>
             </div>
             <p className="text-sm text-muted-foreground">On another device? Create a classroom code from the family overview.</p>
@@ -100,7 +102,7 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
 
         {enrollment.status === "pending" || enrollment.status === "needs_action" ? (
           <LinkButton href={`/family/messages?enrollment=${enrollment.id}`} className="self-start">
-            Message the teacher
+            {translate("Message the teacher")}
           </LinkButton>
         ) : null}
 
@@ -118,7 +120,7 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
 
       <section aria-labelledby="hist-h" className="flex flex-col gap-3">
         <h2 id="hist-h" className="font-display text-xl font-semibold">
-          History
+          {translate("History")}
         </h2>
         <ol className="flex flex-col gap-2 border-s-2 border-border ps-4">
           {enrollment.history.map((h) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import { ATTENDANCE_LABEL, attendanceEntry, attendanceSummary, heldClasses } from "@/lib/attendance";
 import { formatYmd } from "@/lib/dates";
 import type { AppState, AttendanceStatus, Learner } from "@/lib/types";
@@ -28,6 +29,7 @@ export function AttendanceHistory({
   audience: "learner" | "family";
   headingId?: string;
 }) {
+  const { t: translate } = useTranslation();
   const held = heldClasses(state, cohortId, now).slice().reverse();
   const sum = attendanceSummary(state, learner.id, cohortId, now);
   const who = audience === "learner" ? "You" : learner.displayName;
@@ -41,7 +43,7 @@ export function AttendanceHistory({
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 id={headingId} className="font-display text-[24px] font-semibold">
-          Attendance
+          {translate("Attendance")}
         </h2>
         <p className="text-muted-foreground">
           {held.length === 0
@@ -54,15 +56,15 @@ export function AttendanceHistory({
           <table className="w-full min-w-[420px] text-[15px]">
             <caption className="sr-only">Attendance for each class</caption>
             <thead>
-              <tr className="border-b border-border text-left text-[13px] uppercase tracking-[0.08em] text-muted-foreground">
+              <tr className="border-b border-border text-start text-[13px] uppercase tracking-[0.08em] text-muted-foreground">
                 <th scope="col" className="px-4 py-3 font-semibold">
-                  Date
+                  {translate("Date")}
                 </th>
                 <th scope="col" className="px-4 py-3 font-semibold">
-                  Class
+                  {translate("Class")}
                 </th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">
-                  Attendance
+                <th scope="col" className="px-4 py-3 text-end font-semibold">
+                  {translate("Attendance")}
                 </th>
               </tr>
             </thead>
@@ -74,9 +76,9 @@ export function AttendanceHistory({
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatYmd(l.date, { weekday: "short", month: "short", day: "numeric" })}</td>
                     <td className="px-4 py-3">
                       <span className="block font-medium">{l.title}</span>
-                      <span className="text-[13.5px] text-muted-foreground">{l.track === "arabic" ? "Arabic" : "Qur’an"}</span>
+                      <span className="text-[13.5px] text-muted-foreground">{l.track === "arabic" ? translate("Arabic") : translate("Qur’an")}</span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-end">
                       {e.status ? (
                         <>
                           <span className={cn("font-semibold", ink[e.status])}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { Download, ExternalLink, File, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo, Presentation, UploadCloud, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export function fileMeta(file: FileLike & { byteCount: number }) {
 
 /** A stored file: images show as a thumbnail, everything else as a row with Open or Download. */
 export function AttachmentLink({ asset, className }: { asset: Asset; className?: string }) {
+  const { t: translate } = useTranslation();
   const { url, missing } = useAssetUrl(asset);
   const kind = fileKind(asset);
   const opens = kind === "image" || kind === "pdf" || kind === "audio" || kind === "video";
@@ -73,7 +75,7 @@ export function AttachmentLink({ asset, className }: { asset: Asset; className?:
           className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "shrink-0")}
         >
           {opens ? <ExternalLink aria-hidden="true" /> : <Download aria-hidden="true" />}
-          {opens ? "Open" : "Download"}
+          {opens ? translate("Open") : "Download"}
           <span className="sr-only"> {asset.name}</span>
         </a>
       ) : missing ? (

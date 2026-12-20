@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { Table2 } from "lucide-react";
 import { round } from "@/lib/grades";
@@ -35,6 +36,7 @@ function useWidth<T extends HTMLElement>() {
 
 /** Running subject grade after each week. One y-axis (percent), weeks on x. */
 export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; show: Track[]; totalWeeks: number }) {
+  const { t: translate } = useTranslation();
   const [wrapRef, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = React.useState<number | null>(null);
   const [table, setTable] = React.useState(false);
@@ -114,9 +116,9 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
         <div className="fade-in relative overflow-x-auto rounded-[14px] border border-border">
           <table className="w-full text-[15px]">
             <caption className="sr-only">Subject grade after each week</caption>
-            <thead className="bg-muted/60 text-left text-[13px] uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted/60 text-start text-[13px] uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th scope="col" className="px-4 py-2.5 font-semibold">Week</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Week")}</th>
                 {series.map((s) => (
                   <th key={s.key} scope="col" className="px-4 py-2.5 font-semibold">{s.label}</th>
                 ))}
@@ -125,7 +127,7 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
             <tbody>
               {data.map((d) => (
                 <tr key={d.week} className="border-t border-border">
-                  <th scope="row" className="px-4 py-2.5 text-left font-semibold">Week {d.week}</th>
+                  <th scope="row" className="px-4 py-2.5 text-start font-semibold">{translate("Week")}{" "}{d.week}</th>
                   {series.map((s) => (
                     <td key={s.key} className="px-4 py-2.5 tabular-nums">{d[s.key] === null ? "–" : `${round(d[s.key]!)}%`}</td>
                   ))}
@@ -158,7 +160,7 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
               ))}
               {Array.from({ length: totalWeeks }, (_, i) => i + 1).map((w) => (
                 <text key={w} x={x(w)} y={H - 10} textAnchor="middle" className={cn("text-[12px]", active === w ? "fill-foreground font-semibold" : "fill-muted-foreground")}>
-                  Week {w}
+                  {translate("Week")}{" "}{w}
                 </text>
               ))}
               {/* crosshair */}

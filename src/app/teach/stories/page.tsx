@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useTeacher } from "@/components/shell/guard";
@@ -22,6 +23,7 @@ function storyStatus(s: Story, today: string) {
 }
 
 export default function TeacherStoriesPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Stories");
   const { state } = useTeacher();
   const today = cohortToday();
@@ -54,19 +56,19 @@ export default function TeacherStoriesPage() {
   return (
     <>
       <PageHeading
-        eyebrow="Teacher"
+        eyebrow={translate("Teacher")}
         description={`One approved story per cohort day. Dates are cohort time (ET). Today is ${formatYmd(today, { weekday: "long", month: "long", day: "numeric" })}.`}
         actions={
           <LinkButton href={`/teach/stories/new?cohort=${cohortId}`}>
-            <Plus aria-hidden="true" /> New story
+            <Plus aria-hidden="true" />{" "}{translate("New story")}
           </LinkButton>
         }
       >
-        Stories
+        {translate("Stories")}
       </PageHeading>
       <div className="grid gap-4 rounded-[16px] border border-border bg-card p-4 sm:grid-cols-3">
         <Field>
-          <FieldLabel htmlFor="s-cohort">Cohort</FieldLabel>
+          <FieldLabel htmlFor="s-cohort">{translate("Cohort")}</FieldLabel>
           <NativeSelect id="s-cohort" value={cohortId} onChange={(e) => set("cohort", e.target.value === state.cohorts[0].id ? "" : e.target.value)}>
             {state.cohorts.map((c) => (
               <option key={c.id} value={c.id}>
@@ -76,26 +78,26 @@ export default function TeacherStoriesPage() {
           </NativeSelect>
         </Field>
         <Field>
-          <FieldLabel htmlFor="s-status">Status</FieldLabel>
+          <FieldLabel htmlFor="s-status">{translate("Status")}</FieldLabel>
           <NativeSelect id="s-status" value={values.status || "all"} onChange={(e) => set("status", e.target.value)}>
-            <option value="all">All</option>
-            <option value="draft">Draft</option>
-            <option value="reviewed">Reviewed</option>
-            <option value="scheduled">Scheduled (upcoming)</option>
-            <option value="live">Live</option>
+            <option value="all">{translate("All")}</option>
+            <option value="draft">{translate("Draft")}</option>
+            <option value="reviewed">{translate("Reviewed")}</option>
+            <option value="scheduled">{translate("Scheduled (upcoming)")}</option>
+            <option value="live">{translate("Live")}</option>
           </NativeSelect>
         </Field>
         {active ? (
           <Button variant="ghost" className="self-end" onClick={reset}>
-            Reset filters
+            {translate("Reset filters")}
           </Button>
         ) : null}
       </div>
 
       <Tabs value={values.view || "agenda"} onValueChange={(v) => set("view", v === "agenda" ? "" : v)}>
-        <TabsList aria-label="Story views">
-          <TabsTrigger value="agenda">Agenda</TabsTrigger>
-          <TabsTrigger value="calendar">Calendar</TabsTrigger>
+        <TabsList aria-label={translate("Story views")}>
+          <TabsTrigger value="agenda">{translate("Agenda")}</TabsTrigger>
+          <TabsTrigger value="calendar">{translate("Calendar")}</TabsTrigger>
         </TabsList>
         <TabsContent value="agenda">
           <ol className="flex flex-col gap-2">
@@ -116,18 +118,18 @@ export default function TeacherStoriesPage() {
                         {s.title}
                       </Link>
                     ) : (
-                      <p className="font-semibold text-warning-fg">Gap · no story scheduled</p>
+                      <p className="font-semibold text-warning-fg">{translate("Gap · no story scheduled")}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-3">
                     {st ? <Badge tone={st.tone}>{st.t}</Badge> : null}
                     {s ? (
                       <Link href={`/teach/stories/${s.id}/preview`} className="inline-flex min-h-11 items-center text-[15px] underline underline-offset-4">
-                        Preview<span className="sr-only"> {s.title}</span>
+                        {translate("Preview")}<span className="sr-only"> {s.title}</span>
                       </Link>
                     ) : (
                       <Link href={`/teach/stories/new?cohort=${cohortId}&date=${d}`} className="inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline underline-offset-4">
-                        Fill this day
+                        {translate("Fill this day")}
                       </Link>
                     )}
                   </div>
@@ -138,11 +140,11 @@ export default function TeacherStoriesPage() {
         </TabsContent>
         <TabsContent value="calendar">
           <div className="flex items-center justify-between gap-2">
-            <Button variant="ghost" size="sm" onClick={() => set("month", prevMonth)} aria-label="Previous month">
+            <Button variant="ghost" size="sm" onClick={() => set("month", prevMonth)} aria-label={translate("Previous month")}>
               <ChevronLeft aria-hidden="true" /> {formatYmd(`${prevMonth}-01`, { month: "short" })}
             </Button>
             <h2 className="font-display text-xl font-semibold">{formatYmd(first, { month: "long", year: "numeric" })}</h2>
-            <Button variant="ghost" size="sm" onClick={() => set("month", nextMonth)} aria-label="Next month">
+            <Button variant="ghost" size="sm" onClick={() => set("month", nextMonth)} aria-label={translate("Next month")}>
               {formatYmd(`${nextMonth}-01`, { month: "short" })} <ChevronRight aria-hidden="true" />
             </Button>
           </div>
@@ -174,7 +176,7 @@ export default function TeacherStoriesPage() {
                     </Link>
                   ) : inPilot ? (
                     <Link href={`/teach/stories/new?cohort=${cohortId}&date=${d}`} className="text-[12px] font-semibold text-warning-fg underline">
-                      Gap
+                      {translate("Gap")}
                     </Link>
                   ) : null}
                 </div>
@@ -186,10 +188,10 @@ export default function TeacherStoriesPage() {
 
       <section aria-labelledby="unsched-h" className="flex flex-col gap-3">
         <h2 id="unsched-h" className="font-display text-xl font-semibold">
-          Drafts and unscheduled
+          {translate("Drafts and unscheduled")}
         </h2>
         {unscheduled.length === 0 ? (
-          <p className="text-muted-foreground">No drafts.</p>
+          <p className="text-muted-foreground">{translate("No drafts.")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {unscheduled.map((s) => (
@@ -197,7 +199,7 @@ export default function TeacherStoriesPage() {
                 <Link href={`/teach/stories/${s.id}`} className="font-semibold text-primary underline underline-offset-4">
                   {s.title}
                 </Link>
-                <Badge tone="neutral">Draft</Badge>
+                <Badge tone="neutral">{translate("Draft")}</Badge>
               </li>
             ))}
           </ul>

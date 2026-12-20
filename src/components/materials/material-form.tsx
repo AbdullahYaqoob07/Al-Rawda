@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { toast } from "sonner";
 import { FilePicker } from "@/components/files/file-ui";
@@ -29,6 +30,7 @@ export function MaterialForm({
   teacherName: string;
   onDone: () => void;
 }) {
+  const { t: translate } = useTranslation();
   const ids = React.useId();
   const [title, setTitle] = React.useState(editing?.title ?? "");
   const [description, setDescription] = React.useState(editing?.description ?? "");
@@ -74,14 +76,14 @@ export function MaterialForm({
 
   return (
     <DialogContent
-      title={editing ? "Edit material" : "Share a material"}
+      title={editing ? "Edit material" : translate("Share a material")}
       description="Upload a file once and choose who sees it. Every student in the cohorts and classes you pick gets it."
       className="max-w-2xl"
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <Field>
           <FieldLabel htmlFor={`${ids}-title`} required>
-            Title
+            {translate("Title")}
           </FieldLabel>
           <Input
             id={`${ids}-title`}
@@ -110,11 +112,11 @@ export function MaterialForm({
             <FieldError>{errors.description}</FieldError>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${ids}-track`}>Subject</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-track`}>{translate("Subject")}</FieldLabel>
             <NativeSelect id={`${ids}-track`} value={track} onChange={(e) => setTrack(e.target.value as Track | "")}>
-              <option value="">Both subjects</option>
-              <option value="arabic">Arabic</option>
-              <option value="quran">Qur’an</option>
+              <option value="">{translate("Both subjects")}</option>
+              <option value="arabic">{translate("Arabic")}</option>
+              <option value="quran">{translate("Qur’an")}</option>
             </NativeSelect>
           </Field>
         </div>
@@ -141,7 +143,7 @@ export function MaterialForm({
 
         <fieldset className="flex min-w-0 flex-col gap-3" aria-describedby={errors.audience ? `${ids}-aud-err` : `${ids}-aud-hint`}>
           <legend className="mb-1 text-[15px] font-semibold">
-            Who sees it <span className="font-normal text-muted-foreground">(required)</span>
+            Who sees it <span className="font-normal text-muted-foreground">{translate("(required)")}</span>
           </legend>
           <FieldDescription id={`${ids}-aud-hint`}>
             A whole cohort includes every class in it, now and later. Pick single classes to share with one lesson only.
@@ -211,9 +213,9 @@ export function MaterialForm({
         <FieldError role="alert">{errors.form}</FieldError>
         <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
           <Button type="button" variant="secondary" onClick={onDone} disabled={pending}>
-            Cancel
+            {translate("Cancel")}
           </Button>
-          <Button type="submit" pending={pending} pendingLabel={files.length ? "Uploading…" : "Saving…"}>
+          <Button type="submit" pending={pending} pendingLabel={files.length ? "Uploading…" : translate("Saving…")}>
             {editing ? "Save changes" : "Share material"}
           </Button>
         </div>
