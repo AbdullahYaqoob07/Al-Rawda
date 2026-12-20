@@ -1,12 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Server sign-in (Better Auth on D1) and private files (R2) against the local Workers preview.
+ * Server sign-in (D1) and private files (R2) against the local Workers preview.
  *
  *   npm run preview > .wrangler/preview.log 2>&1 &     # http://localhost:8787, AUTH_EMAIL_DELIVERY=log
  *   CF_PREVIEW_LOG=.wrangler/preview.log npm run test:cf
  *
- * The tests read sign-in links from the preview's log, the same place a developer finds them.
+ * The tests read sign-in codes from the preview's log, the same place a developer finds them.
  */
 export default defineConfig({
   testDir: "./e2e-cloudflare",

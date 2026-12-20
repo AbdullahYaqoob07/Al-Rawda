@@ -3,11 +3,9 @@
 Arabic and Qur’an for young learners (ages 8–12): public site, family area, classroom and teacher workspace.
 Next.js 16 (App Router) · Tailwind v4 · shadcn/ui-style components on Radix · React Hook Form + Zod.
 
-**Implementation status.** The app targets **Cloudflare Workers** (OpenNext), with **D1** and **Better Auth**
-for teacher and family sign-in and **R2** for private files. That stack runs and is tested locally; it hasn't been
-deployed yet. Classroom codes and the classroom, grades, attendance, messages and materials data still use browser
-fixtures (`localStorage`, key `alrawda:state`). Use sample data only until the rest of the API is connected.
-See [Cloudflare](docs/cloudflare.md) for what is connected, local setup and deployment.
+Cloudflare Workers runs the server app with D1 sessions, six-digit email codes, private R2 materials and signed Mux playback.
+Enrollment, lessons and the classroom roster still use browser fixtures. Use sample data until those records are server-backed.
+See [Cloudflare setup](docs/cloudflare.md) for credentials, local testing and deployment.
 
 ## Production backend specification
 
@@ -28,16 +26,16 @@ npm start            # http://localhost:3000
 These run on Node 20 or later without Cloudflare bindings, as on the temporary Vercel deployment. Sign-in then uses
 the demo flow below.
 
-To run the Worker with local D1, R2 and Better Auth (Node 22.19 or later):
+To run the Worker with local D1, R2 and email codes (Node 22.19 or later):
 
 ```bash
 cp .dev.vars.example .dev.vars     # then set BETTER_AUTH_SECRET
 npm run db:migrate:local
-npm run db:seed:local              # adds the sample teacher to local D1
+npm run db:seed:local              # retires legacy sample teacher access
 npm run preview                    # http://localhost:8787, or: npm run dev:cf on :3000
 ```
 
-Deployment (`npm run deploy`) is described in [docs/cloudflare.md](docs/cloudflare.md#deploy-later).
+Deployment (`npm run deploy`) is described in [docs/cloudflare.md](docs/cloudflare.md#deployment).
 
 ## Demo access
 
@@ -50,10 +48,8 @@ Open **/demo** (“Demo access” in the site footer) for credentials, guided fl
 | Family | Sign in → Student → “Manage family enrollment”, or `/family/sign-in` → `parent@example.com` → **Open sign-in link (demo)**. Any other email creates a new family. |
 | Student | A parent creates a classroom code in the family area (or use **Issue a code for …** on the Student sign-in), then enter it. Codes are single use and expire in 30 minutes. |
 
-On the Worker (`npm run preview` or `npm run dev:cf`), teacher and family sign-in use real Better Auth email links.
-Locally the terminal prints each link instead of sending email. A deployed Worker emails it through Better Auth
-Infrastructure (`AUTH_EMAIL_DELIVERY=better-auth`). The teacher address must exist in D1 (`npm run db:seed:local`).
-The `/demo` shortcuts can't open the teacher or family area there.
+On the Worker, enter the six-digit code from the local terminal or your email. Only the address configured in TEACHER_EMAIL can sign in as a teacher.
+The demo shortcuts cannot open server accounts.
 
 Seeded situations: Amina is confirmed (practice in progress, an assignment to submit); Idris is pending
 until the teacher confirms him in **Enrollments**; Zayd has work waiting in **Reviews**. Both have two weeks
@@ -95,15 +91,13 @@ confirmation, sharing a material with one class, stories
 
 `npm run test:cf` (`e2e-cloudflare/`) runs against the local Worker. It covers:
 
-- email-link sign-in, with the token kept in the link's fragment
+- single-use six-digit codes and incorrect attempt limits
 - session persistence
 - revocation that must succeed before sign-out, code entry or handoff, including when it fails
-- teacher eligibility and the temporary trusted origin
+- teacher eligibility and origin checks
 - R2 file access control, upload validation, quotas and rate limits
 
-`npm run test:email` checks the production email sender offline, against a mocked `fetch` (no email is sent).
-`npm run test:dash` checks the Better Auth dashboard ownership check (`GET /api/auth/dash/validate`) offline, with
-dummy keys and a mocked JWKS.
+`npm run test:providers` tests SMTP configuration, signed import URLs and Mux playback offline.
 
 See [docs/cloudflare.md](docs/cloudflare.md#checks).
 

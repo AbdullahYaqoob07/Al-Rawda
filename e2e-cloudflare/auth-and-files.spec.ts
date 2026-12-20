@@ -7,15 +7,10 @@ import { expect, request as playwrightRequest, test, type APIRequestContext, typ
  * See playwright.cloudflare.config.ts. Every run uses fresh email addresses, so it can be repeated.
  */
 const LOG = process.env.CF_PREVIEW_LOG;
-const TEACHER = "teacher@alrawda.example"; // seeded by `npm run db:seed:local`
-/** The temporary trusted origin from .dev.vars.example (BETTER_AUTH_TRUSTED_ORIGINS). */
-const TEMP_ORIGIN = process.env.CF_TRUSTED_ORIGIN ?? "https://rawda-mocha.vercel.app";
+const TEACHER = process.env.CF_TEST_TEACHER ?? "teacher@alrawda.example";
 const run = Date.now().toString(36);
 const email = (who: string) => `${who}-${run}@example.com`;
 const HANDOFF_FAILED = "We couldn’t sign the adult account out of this device first.";
-
-/** Server sign-in links carry the token in the fragment: /sign-in/verify?next=…#token=… */
-const tokenOf = (link: string) => new URLSearchParams(new URL(link).hash.slice(1)).get("token") ?? "";
 
 /** Makes the browser's DELETE /api/v1/session fail, as if the server or network couldn't revoke the session. */
 async function failSessionRevocation(page: Page, how: "503" | "offline") {
@@ -29,7 +24,7 @@ async function failSessionRevocation(page: Page, how: "503" | "offline") {
 const restoreSessionRevocation = (page: Page) => page.unroute("**/api/v1/session");
 
 /**
- * The magic-link limit (20 per client per 15 minutes) also applies locally and every local request shares
+ * The code limit (30 per client per 15 minutes) also applies locally and every local request shares
  * one client bucket, so the suite clears the *local* D1 rate-limit rows before and after it runs.
  */
 function localD1(sql: string) {
@@ -49,9 +44,9 @@ const logSize = () => fs.statSync(LOG!).size;
 /** Log text written after byte offset `from` (offsets are bytes; the log has multi-byte characters). */
 const logSince = (from: number) => fs.readFileSync(LOG!).subarray(from).toString("utf8");
 
-/** Waits for the sign-in link the server printed for `address` after byte offset `from`. */
-async function linkFor(address: string, role: "family" | "teacher", from: number): Promise<string> {
-  const pattern = new RegExp(`\\[auth\\] Local ${role} sign-in link for ${address.replace(/[.+]/g, "\\$&")}: (\\S+)`);
+/** Waits for the sign-in code the server printed for `address` after byte offset `from`. */
+async function codeFor(address: string, role: "family" | "teacher", from: number): Promise<string> {
+  const pattern = new RegExp(`\\[auth\\] Local ${role} code for ${address.replace(/[.+]/g, "\\$&")}: (\\S+)`);
   for (let i = 0; i < 50; i++) {
     const fd = fs.openSync(LOG!, "r");
     const size = fs.fstatSync(fd).size;
@@ -62,14 +57,14 @@ async function linkFor(address: string, role: "family" | "teacher", from: number
     if (m) return m[1];
     await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error(`No ${role} sign-in link was logged for ${address}`);
+  throw new Error(`No ${role} sign-in code was logged for ${address}`);
 }
 
-/** Asserts that no link is printed for `address` (ineligible requests get the same answer but no email). */
-async function expectNoLink(address: string, from: number) {
+/** Asserts that no code is printed for `address` (ineligible requests get the same answer but no email). */
+async function expectNoCode(address: string, from: number) {
   await new Promise((r) => setTimeout(r, 1500));
   const text = logSince(from);
-  expect(text).not.toContain(`sign-in link for ${address}:`);
+  expect(text).not.toContain(`code for ${address}:`);
 }
 
 async function sessionUser(req: APIRequestContext) {
@@ -78,53 +73,56 @@ async function sessionUser(req: APIRequestContext) {
   return ((await res.json()) as { data: { mode: string; user: { role: string; email: string } | null } }).data;
 }
 
-async function requestLinkInUi(page: Page, panel: "family" | "teacher", address: string) {
+async function requestCodeInUi(page: Page, panel: "family" | "teacher", address: string) {
   if (panel === "family") {
     await page.goto("/family/sign-in?next=%2Ffamily");
     await page.getByLabel("Your email").fill(address);
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await page.getByRole("button", { name: "Send sign-in code" }).click();
   } else {
     await page.goto("/sign-in?role=teacher");
     await page.getByLabel("Work email").fill(address);
-    await page.getByRole("button", { name: "Send sign-in link" }).click();
+    await page.getByRole("button", { name: "Send sign-in code" }).click();
   }
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open sign-in link (demo)" })).toHaveCount(0);
 }
 
-/** Signs an API client in through the real endpoints (link request → logged link → POST exchange). */
-async function apiSignIn(baseURL: string, address: string) {
+async function enterOtp(page: Page, code: string) {
+  expect(code).toMatch(/^\d{6}$/);
+  await page.getByLabel("Six-digit code").fill(code);
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
+}
+async function apiSignIn(baseURL: string, address: string, role: "family" | "teacher" = "family") {
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL } });
   const from = logSize();
-  const res = await ctx.post("/api/auth/sign-in/magic-link", { data: { email: address, metadata: { role: "family", next: "/family" } } });
+  const res = await ctx.post("/api/v1/auth/request", { data: { email: address, role } });
   expect(res.status()).toBe(200);
-  const token = tokenOf(await linkFor(address, "family", from));
-  const verified = await ctx.post("/api/v1/auth/verify", { data: { token } });
+
+  const code = await codeFor(address, role, from);
+  const verified = await ctx.post("/api/v1/auth/verify", { data: { email: address, role, code } });
   expect(verified.status()).toBe(200);
   return ctx;
 }
 
-test("a family signs in with an emailed link; the D1 session survives reloads and sign-out revokes it", async ({ page, context, baseURL }) => {
+test("a family signs in with an emailed code; the D1 session survives reloads and sign-out revokes it", async ({
+  page,
+  context,
+  baseURL,
+}) => {
   const parent = email("family");
   const from = logSize();
-  await requestLinkInUi(page, "family", parent);
-  await expect(page.getByText("The sign-in link is printed in the terminal running the app.")).toBeVisible();
+  await requestCodeInUi(page, "family", parent);
+  await expect(page.getByText("The code is printed in the terminal running the app.")).toBeVisible();
 
-  const link = await linkFor(parent, "family", from);
-  expect(new URL(link).pathname).toBe("/sign-in/verify");
-  expect(new URL(link).search).not.toContain("token");
-  const token = tokenOf(link);
-  expect(token.length).toBeGreaterThan(16);
-  await page.goto(link);
+  const code = await codeFor(parent, "family", from);
+  await enterOtp(page, code);
   await page.waitForURL("**/family");
   expect(page.url()).not.toContain("token");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome" })).toBeVisible();
-  // The token was never sent in a request URL: the server log holds it once, in the local email sink line.
-  expect(fs.readFileSync(LOG!, "utf8").split(token).length - 1).toBe(1);
 
   const status = await sessionUser(page.request);
   expect(status).toMatchObject({ mode: "server", user: { role: "family", email: parent } });
-  const cookie = (await context.cookies()).find((c) => c.name === "alr.session_token");
+  const cookie = (await context.cookies()).find((c) => c.name === "alr.sid");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
 
   // Persistence: reload, then a second tab.
@@ -135,17 +133,15 @@ test("a family signs in with an emailed link; the D1 session survives reloads an
   await expect(second).toHaveURL(/\/family\/settings$/);
   await second.close();
 
-  // The same link can't be used twice.
-  const reuse = await context.browser()!.newContext({ baseURL });
-  const reusePage = await reuse.newPage();
-  await reusePage.goto(link);
-  await expect(reusePage.getByRole("heading", { name: "This sign-in link didn’t work" })).toBeVisible();
-  await reuse.close();
-
+  const reuse = await page.request.post("/api/v1/auth/verify", {
+    headers: { Origin: baseURL! },
+    data: { email: parent, role: "family", code },
+  });
+  expect(reuse.status()).toBe(422);
   // Sign out from the workspace: the server session is revoked, not just the cookie removed.
   await page.getByRole("button", { name: "Sign out" }).filter({ visible: true }).first().click();
   await expect.poll(async () => (await sessionUser(page.request)).user).toBeNull();
-  const replay = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Cookie: `alr.session_token=${cookie!.value}` } });
+  const replay = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Cookie: `alr.sid=${cookie!.value}` } });
   expect((await sessionUser(replay)).user).toBeNull();
   await replay.dispose();
 
@@ -153,22 +149,22 @@ test("a family signs in with an emailed link; the D1 session survives reloads an
   await page.waitForURL("**/family/sign-in**");
 });
 
-test("only an invited teacher gets a teacher link; teacher addresses never open the family area", async ({ page }) => {
+test("only an invited teacher gets a teacher code; teacher addresses never open the family area", async ({ page }) => {
   let from = logSize();
-  await requestLinkInUi(page, "teacher", TEACHER);
-  await page.goto(await linkFor(TEACHER, "teacher", from));
+  await requestCodeInUi(page, "teacher", TEACHER);
+  await enterOtp(page, await codeFor(TEACHER, "teacher", from));
   await page.waitForURL("**/teach");
-  await expect(page.getByText("Signed in as Ustadha Huda")).toBeVisible();
+  await expect(page.getByText(/Signed in as /).first()).toBeVisible();
   expect((await sessionUser(page.request)).user).toMatchObject({ role: "teacher", email: TEACHER });
 
   const outsider = email("not-a-teacher");
   from = logSize();
-  await requestLinkInUi(page, "teacher", outsider);
-  await expectNoLink(outsider, from);
+  await requestCodeInUi(page, "teacher", outsider);
+  await expectNoCode(outsider, from);
 
   from = logSize();
-  await requestLinkInUi(page, "family", TEACHER);
-  await expectNoLink(TEACHER, from);
+  await requestCodeInUi(page, "family", TEACHER);
+  await expectNoCode(TEACHER, from);
 });
 
 test("a server session can't be forged with the browser fixture cookie", async ({ page, context, baseURL }) => {
@@ -188,8 +184,8 @@ test("a server session can't be forged with the browser fixture cookie", async (
 async function signInSampleParent(page: Page) {
   const parent = "parent@example.com";
   const from = logSize();
-  await requestLinkInUi(page, "family", parent);
-  await page.goto(await linkFor(parent, "family", from));
+  await requestCodeInUi(page, "family", parent);
+  await enterOtp(page, await codeFor(parent, "family", from));
   await page.waitForURL("**/family");
   expect((await sessionUser(page.request)).user).toMatchObject({ role: "family", email: parent });
   return parent;
@@ -247,8 +243,8 @@ test("a classroom code isn't used up when the adult session can't be revoked fir
 test("sign-out reports a failed revoke and stays signed in until it succeeds", async ({ page }) => {
   const parent = email("signout");
   const from = logSize();
-  await requestLinkInUi(page, "family", parent);
-  await page.goto(await linkFor(parent, "family", from));
+  await requestCodeInUi(page, "family", parent);
+  await enterOtp(page, await codeFor(parent, "family", from));
   await page.waitForURL("**/family");
 
   await failSessionRevocation(page, "503");
@@ -263,83 +259,58 @@ test("sign-out reports a failed revoke and stays signed in until it succeeds", a
   expect((await sessionUser(page.request)).user).toBeNull();
 });
 
-test("tokens only work from the fragment: tampered, missing and query-string tokens show the recovery screen", async ({ page, baseURL }) => {
-  await page.goto("/sign-in/verify?next=%2Ffamily#token=not-a-real-token-value");
-  await expect(page.getByRole("heading", { name: "This sign-in link didn’t work" })).toBeVisible();
-  expect(page.url()).not.toContain("token");
-
-  await page.goto("/sign-in/verify?next=%2Ffamily");
-  await expect(page.getByRole("heading", { name: "This sign-in link didn’t work" })).toBeVisible();
-
-  // A real token moved into the query string is ignored (and stripped), and stays usable from the fragment.
-  const address = email("query-token");
+test("failed guesses lock the code and cross-origin requests are rejected", async ({ baseURL }) => {
+  const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL! } });
+  const data = { email: email("lock"), role: "family" };
   const from = logSize();
-  const api = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL! } });
-  expect((await api.post("/api/auth/sign-in/magic-link", { data: { email: address, metadata: { role: "family" } } })).status()).toBe(200);
-  const link = await linkFor(address, "family", from);
-  await page.goto(`/sign-in/verify?token=${tokenOf(link)}&next=%2Ffamily`);
-  await expect(page.getByRole("heading", { name: "This sign-in link didn’t work" })).toBeVisible();
-  expect(page.url()).not.toContain("token");
-  await page.goto(link);
-  await page.waitForURL("**/family");
-  await api.dispose();
+  expect((await ctx.post("/api/v1/auth/request", { headers: { Origin: "https://other.example" }, data })).status()).toBe(403);
+  await ctx.post("/api/v1/auth/request", { data });
+  const code = await codeFor(data.email, "family", from);
+  for (let i = 0; i < 5; i++) {
+    expect(
+      (await ctx.post("/api/v1/auth/verify", { data: { ...data, code: code === "000000" ? "000001" : "000000" } })).status(),
+    ).toBe(422);
+  }
+  expect((await ctx.post("/api/v1/auth/verify", { data: { ...data, code } })).status()).toBe(422);
+  await ctx.dispose();
 });
 
-test("the temporary Vercel origin may only request links; it gets no session, file or forwarded-host access", async ({ baseURL }) => {
-  const trusted = await playwrightRequest.newContext({
-    baseURL,
-    extraHTTPHeaders: { Origin: TEMP_ORIGIN, "X-Forwarded-Host": new URL(TEMP_ORIGIN).host, "X-Forwarded-Proto": "https" },
+test("only the teacher and granted classroom can read a material", async ({ baseURL }) => {
+  const teacher = await apiSignIn(baseURL!, TEACHER, "teacher");
+  const address = email("granted");
+  const parent = await apiSignIn(baseURL!, address);
+  const path = "/api/v1/materials";
+  const multipart = { file: { name: "note.txt", mimeType: "text/plain", buffer: Buffer.from("worksheet") } };
+  expect((await parent.post(path + "/files", { multipart })).status()).toBe(403);
+  const upload = await teacher.post(path + "/files", { multipart });
+  expect(upload.status()).toBe(201);
+  const file = (await upload.json()).data.id;
+  const save = await teacher.post(path, {
+    data: { title: "Test", files: [file], cohortIds: ["c"], lessonIds: [], recipients: [[address, "learner"]] },
   });
-  const address = email("vercel-origin");
-  const from = logSize();
-  const res = await trusted.post("/api/auth/sign-in/magic-link", { data: { email: address, metadata: { role: "family" } } });
-  expect(res.status()).toBe(200);
-  expect(res.headers()["access-control-allow-origin"]).toBeUndefined();
-  const link = new URL(await linkFor(address, "family", from));
-  expect(link.hostname).toBe("localhost"); // links never point at the trusted origin
-  const token = tokenOf(link.toString());
-
-  expect((await trusted.post("/api/v1/auth/verify", { data: { token } })).status()).toBe(403);
-  expect((await trusted.delete("/api/v1/session")).status()).toBe(403);
-  expect((await trusted.post("/api/v1/files", { multipart: { file: { name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("x") } } })).status()).toBe(403);
-  await trusted.dispose();
-
-  // Exact match only: other origins, lookalikes and the http variant are refused.
-  for (const origin of ["https://evil.example", `${TEMP_ORIGIN}.evil.example`, "https://other.vercel.app", TEMP_ORIGIN.replace("https:", "http:")]) {
-    const other = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: origin } });
-    const refused = await other.post("/api/auth/sign-in/magic-link", { data: { email: address, metadata: { role: "family" } } });
-    expect(refused.status(), origin).toBe(403);
-    await other.dispose();
-  }
+  expect(save.status()).toBe(200);
+  const id = (await save.json()).data.id;
+  const url = path + "/files?id=" + file;
+  expect((await parent.get(url)).status()).toBe(404);
+  expect((await parent.delete("/api/v1/session", { headers: { "x-classroom-learner": "learner" } })).status()).toBe(204);
+  expect((await sessionUser(parent)).user).toBeNull();
+  expect(await (await parent.get(url)).text()).toBe("worksheet");
+  expect((await teacher.delete(path + "?id=" + id)).status()).toBe(204);
+  expect((await parent.get(url)).status()).toBe(404);
+  await teacher.dispose();
+  await parent.dispose();
 });
-
-test("only the link request endpoint of Better Auth is public", async ({ request, baseURL }) => {
-  const hidden: [string, string][] = [
-    ["GET", "/api/auth/get-session"],
-    ["POST", "/api/auth/sign-out"],
-    ["GET", "/api/auth/magic-link/verify?token=x"],
-    ["POST", "/api/auth/sign-in/email"],
-    ["POST", "/api/auth/sign-up/email"],
-    ["GET", "/api/auth/ok"],
-  ];
-  for (const [method, path] of hidden) {
-    const res = await request.fetch(path, { method, headers: { Origin: baseURL! }, data: method === "POST" ? {} : undefined });
-    expect(res.status(), `${method} ${path}`).toBe(404);
-  }
-  expect((await request.get("/api/auth/sign-in/magic-link")).status()).toBe(405);
-});
-
-test("each address gets at most five links per 15 minutes; extra requests get the same answer", async ({ baseURL }) => {
+test("each address gets at most five codes per 15 minutes; extra requests get the same answer", async ({ baseURL }) => {
   resetLocalRateLimits();
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL! } });
   const address = email("per-address");
   const from = logSize();
   for (let i = 0; i < 6; i++) {
-    const res = await ctx.post("/api/auth/sign-in/magic-link", { data: { email: address, metadata: { role: "family" } } });
+    const res = await ctx.post("/api/v1/auth/request", { data: { email: address, role: "family" } });
     expect(res.status()).toBe(200);
   }
   await new Promise((r) => setTimeout(r, 1000));
-  const sent = logSince(from).split(`sign-in link for ${address}:`).length - 1;
+  const sent = logSince(from).split(`code for ${address}:`).length - 1;
   expect(sent).toBe(5);
   await ctx.dispose();
 });
@@ -475,17 +446,17 @@ test.describe("private files in R2", () => {
   });
 });
 
-test("sign-in link requests are rate limited per client", async ({ baseURL }) => {
+test("sign-in code requests are rate limited per client", async ({ baseURL }) => {
   resetLocalRateLimits();
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL! } });
   let attempt = 0;
   let status = 0;
-  while (status !== 429 && attempt < 25) {
+  while (status !== 429 && attempt < 35) {
     attempt += 1;
-    const res = await ctx.post("/api/auth/sign-in/magic-link", { data: { email: email(`limit-${attempt}`), metadata: { role: "family" } } });
+    const res = await ctx.post("/api/v1/auth/request", { data: { email: email(`limit-${attempt}`), role: "family" } });
     status = res.status();
   }
   expect(status).toBe(429);
-  expect(attempt).toBe(21);
+  expect(attempt).toBe(31);
   await ctx.dispose();
 });
