@@ -1,0 +1,51 @@
+name: Cloudflare production
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-env-files.mjs
+      - run: npm run test:providers
+      - run: npx --no-install opennextjs-cloudflare build
+      - name: Check deployment access
+        id: access
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          echo "enabled=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::warning::Build only. Configure CLOUDFLARE_API_TOKEN in repository secrets to deploy."
+            echo 'Deployment skipped because CLOUDFLARE_API_TOKEN is missing.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Deploy Worker
+        if: steps.access.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 84596c25ac8338889ef27207389dfc68
+        run: npx --no-install wrangler deploy --message "GitHub main $GITHUB_SHA"
+      - name: Check live authentication
+        if: steps.access.outputs.enabled == 'true'
+        run: |
+          curl -fsS --retry 4 https://al-rawda.al-rawda.workers.dev/api/v1/session |
+            jq -e '.data.mode == "server" and .data.delivery == "smtp"'

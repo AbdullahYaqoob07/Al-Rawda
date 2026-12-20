@@ -83,3 +83,7 @@ npm run preview > .wrangler/preview.log 2>&1
 # In another terminal
 CF_PREVIEW_LOG=.wrangler/preview.log npm run test:cf
 ```
+
+### GitHub deployment
+
+The Cloudflare production workflow builds pushes to main. Add CLOUDFLARE_API_TOKEN as a GitHub Actions repository secret scoped to this account for Worker deployment. Without the token the workflow reports a build-only warning. After adding it, use Run workflow on main or push a new commit. Keep SMTP and Mux credentials in Cloudflare Worker secrets. Apply any new D1 migrations before releasing dependent code.
