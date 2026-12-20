@@ -1,10 +1,11 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AccessScreen, LinkButton, LoadingState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
-import { signOutWithFeedback } from "@/components/auth/sign-out";
+import { useSignOut } from "@/components/auth/sign-out";
 import { adoptServerUser, sessionMatchesServerUser } from "@/lib/actions";
 import { fetchAuthStatus, knownAuthMode } from "@/lib/auth-client";
 import { governingEnrollment } from "@/lib/selectors";
@@ -108,10 +109,12 @@ function useServerSessionCheck(area: Area): [ServerCheck, () => void] {
  * link or a role switch is always re-validated.
  */
 export function AreaGuard({ area, children }: { area: Area; children: React.ReactNode }) {
+  const { t: translate } = useTranslation();
   const session = useSession();
   const state = useAppState();
   const pathname = usePathname();
   const router = useRouter();
+  const signOutWithFeedback = useSignOut();
   const [serverCheck, retryServerCheck] = useServerSessionCheck(area);
 
   const missingIdentity =
@@ -135,17 +138,17 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
     return (
       <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4">
         <AccessScreen
-          title="We couldn’t check your sign-in"
+          title={translate("We couldn’t check your sign-in")}
           actions={
             <>
-              <Button onClick={retryServerCheck}>Try again</Button>
+              <Button onClick={retryServerCheck}>{translate("Try again")}</Button>
               <LinkButton href="/" variant="secondary">
-                Back to home
+                {translate("Back to home")}
               </LinkButton>
             </>
           }
         >
-          <p>Check your connection, then try again.</p>
+          <p>{translate("Check your connection, then try again.")}</p>
         </AccessScreen>
       </main>
     );
@@ -154,7 +157,7 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
   if (serverCheck === "pending" || session === undefined || state === null || session === null || missingIdentity) {
     return (
       <div className="mx-auto w-full max-w-[1100px] p-6">
-        <LoadingState label="Checking access…" />
+        <LoadingState label={translate("Checking access…")} />
       </div>
     );
   }
@@ -165,25 +168,25 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
     return (
       <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4">
         <AccessScreen
-          title={`This page is part of ${areaLabel[area]}`}
+          title={translate("This page is part of {{area}}", { area: translate(areaLabel[area]) })}
           actions={
             <>
-              <LinkButton href={home.href}>{home.label}</LinkButton>
+              <LinkButton href={home.href}>{translate(home.label)}</LinkButton>
               <Button
                 variant="secondary"
-                onClick={() => void signOutWithFeedback(() => router.replace(signInHref(area, pathname)))}
+                onClick={() => void signOutWithFeedback(signInHref(area, pathname))}
               >
-                Sign out and switch
+                {translate("Sign out and switch")}
               </Button>
             </>
           }
         >
           <p>
-            You’re signed in as a <strong>{session.role === "student" ? "student" : session.role}</strong>. Each role has its own
+            You’re signed in as a <strong>{session.role === "student" ? translate("student") : session.role}</strong>. Each role has its own
             area. To open this page, sign out and sign in with the right role.
           </p>
           {session.role === "student" && area === "family" ? (
-            <p className="mt-2">The family area needs a fresh sign-in from a parent or guardian.</p>
+            <p className="mt-2">{translate("The family area needs a fresh sign-in from a parent or guardian.")}</p>
           ) : null}
         </AccessScreen>
       </main>
@@ -197,20 +200,20 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
         <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4">
           <AccessScreen
             tone="pending"
-            title="Your classroom isn’t open yet"
+            title={translate("Your classroom isn’t open yet")}
             actions={
               <>
-                <LinkButton href="/family/sign-in?next=/family">View enrollment status</LinkButton>
-                <Button variant="secondary" onClick={() => void signOutWithFeedback(() => router.replace("/"))}>
-                  Leave
+                <LinkButton href="/family/sign-in?next=/family">{translate("View enrollment status")}</LinkButton>
+                <Button variant="secondary" onClick={() => void signOutWithFeedback("/")}>
+                  {translate("Leave")}
                 </Button>
               </>
             }
           >
             <p>
               {enr?.status === "pending"
-                ? "Payment confirmation is pending. A parent or guardian can check the enrollment in the family area."
-                : "This learner doesn’t have a confirmed enrollment. A parent or guardian can check it in the family area."}
+                ? translate("Payment confirmation is pending. A parent or guardian can check the enrollment in the family area.")
+                : translate("This learner doesn’t have a confirmed enrollment. A parent or guardian can check it in the family area.")}
             </p>
           </AccessScreen>
         </main>

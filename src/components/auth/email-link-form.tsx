@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { MailCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useAuthProgress } from "./auth-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -40,7 +42,9 @@ export function EmailLinkForm({
   /** Server sign-in (Better Auth) or the browser fixture; decided by the deployment, see src/server/auth.ts. */
   auth: AuthUi;
 }) {
+  const { t: translate } = useTranslation();
   const router = useRouter();
+  const { run } = useAuthProgress();
   const server = auth.mode !== "demo";
   // Sample accounts exist in the fixture and in a seeded local D1, never on a deployed Worker.
   const showSamples = auth.mode === "demo" || auth.delivery === "log";
@@ -71,7 +75,7 @@ export function EmailLinkForm({
   async function onSubmit(v: Values) {
     setServerError(null);
     try {
-      const token = await sendLink(v.email);
+      const token = await run("Sending sign-in link…", () => sendLink(v.email));
       setSent({ email: v.email.trim(), token });
       setResent(false);
     } catch (e) {
@@ -83,7 +87,7 @@ export function EmailLinkForm({
     if (!sent) return;
     setResending(true);
     try {
-      const token = await sendLink(sent.email);
+      const token = await run("Sending sign-in link…", () => sendLink(sent.email));
       setSent({ ...sent, token });
       setResent(true);
     } catch (e) {
@@ -101,38 +105,37 @@ export function EmailLinkForm({
           <MailCheck className="mt-1 size-6 shrink-0 text-primary" aria-hidden="true" />
           <div className="flex flex-col gap-1">
             <h2 ref={sentHeading} tabIndex={-1} className="font-display text-2xl font-semibold">
-              Check your email
+              {translate("Check your email")}
             </h2>
             <p className="text-muted-foreground">
-              If <strong className="text-foreground">{sent.email}</strong> can sign in here, a link is on its way. It works once
-              and expires in 15 minutes.
+              {translate("If {{email}} can sign in here, a link is on its way. It works once and expires in 15 minutes.", { email: sent.email })}
             </p>
           </div>
         </div>
         {resent ? (
           <p role="status" className="text-sm font-medium text-primary">
-            We sent a new link. Earlier links no longer work.
+            {translate("We sent a new link. Earlier links no longer work.")}
           </p>
         ) : null}
-        {serverError ? <Alert tone="error">{serverError}</Alert> : null}
+        {serverError ? <Alert tone="error">{translate(serverError)}</Alert> : null}
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={() => setSent(null)}>
-            Change email
+            {translate("Change email")}
           </Button>
-          <Button variant="secondary" onClick={resend} pending={resending} pendingLabel="Sending link…">
-            Resend link
+          <Button variant="secondary" onClick={resend} pending={resending} pendingLabel={translate("Sending link…")}>
+            {translate("Resend link")}
           </Button>
         </div>
         {verifyHref ? (
           <DemoNote>
-            <p>Demo accounts don’t receive email. Open the sign-in link here:</p>
+            <p>{translate("Demo accounts don’t receive email. Open the sign-in link here:")}</p>
             <Button className="mt-2" onClick={() => router.push(verifyHref)}>
-              Open sign-in link (demo)
+              {translate("Open sign-in link (demo)")}
             </Button>
           </DemoNote>
         ) : auth.delivery === "log" ? (
-          <DemoNote title="Local development">
-            <p>This local server doesn’t send email. The sign-in link is printed in the terminal running the app.</p>
+          <DemoNote title={translate("Local development")}>
+            <p>{translate("This local server doesn’t send email. The sign-in link is printed in the terminal running the app.")}</p>
           </DemoNote>
         ) : null}
       </div>
@@ -141,7 +144,7 @@ export function EmailLinkForm({
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5">
-      {serverError ? <Alert tone="error">{serverError}</Alert> : null}
+      {serverError ? <Alert tone="error">{translate(serverError)}</Alert> : null}
       <Field>
         <FieldLabel htmlFor={`${role}-email`} required>
           {label}
@@ -149,6 +152,7 @@ export function EmailLinkForm({
         <Input
           id={`${role}-email`}
           type="email"
+          dir="ltr"
           autoComplete="email"
           inputMode="email"
           required
@@ -156,11 +160,11 @@ export function EmailLinkForm({
           aria-describedby={`${role}-email-desc ${errors.email ? `${role}-email-err` : ""}`}
           {...form.register("email")}
         />
-        <FieldDescription id={`${role}-email-desc`}>We’ll email you a one-time sign-in link. No password needed.</FieldDescription>
-        <FieldError id={`${role}-email-err`}>{errors.email?.message}</FieldError>
+        <FieldDescription id={`${role}-email-desc`}>{translate("We’ll email you a one-time sign-in link. No password needed.")}</FieldDescription>
+        <FieldError id={`${role}-email-err`}>{errors.email?.message && translate(errors.email.message)}</FieldError>
       </Field>
-      <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-start" pending={isSubmitting} pendingLabel="Sending link…">
-        {submitLabel}
+      <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-start" pending={isSubmitting} pendingLabel={translate("Sending link…")}>
+        {translate(submitLabel)}
       </Button>
       {showSamples ? (
         <DemoNote>
@@ -170,7 +174,7 @@ export function EmailLinkForm({
             className="font-semibold text-primary underline underline-offset-4"
             onClick={() => form.setValue("email", demoEmail, { shouldValidate: true })}
           >
-            Use {demoEmail}
+            {translate("Use {{email}}", { email: demoEmail })}
           </button>
         </DemoNote>
       ) : null}

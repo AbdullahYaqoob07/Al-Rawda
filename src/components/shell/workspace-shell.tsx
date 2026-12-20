@@ -3,14 +3,14 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LogOut, Menu, type LucideIcon } from "lucide-react";
 import { LanguageSwitch } from "@/components/shared/language-switch";
 import { LogoMark } from "@/components/brand/logo";
 import { PageTransition } from "@/components/shared/motion";
 import { Sheet } from "@/components/ui/overlays";
 import { buttonVariants } from "@/components/ui/button";
-import { signOutWithFeedback } from "@/components/auth/sign-out";
+import { useSignOut } from "@/components/auth/sign-out";
 import { cn } from "@/lib/utils";
 
 export interface NavItem {
@@ -75,11 +75,11 @@ export function WorkspaceShell({
 }) {
   const { t: translate } = useTranslation();
   const path = usePathname();
-  const router = useRouter();
+  const signOutWithFeedback = useSignOut();
   const [open, setOpen] = React.useState(false);
   function doSignOut() {
     setOpen(false);
-    void signOutWithFeedback(() => router.replace("/sign-in"));
+    void signOutWithFeedback("/sign-in");
   }
 
   return (

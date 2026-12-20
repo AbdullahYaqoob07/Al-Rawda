@@ -1,3 +1,5 @@
+import { getTranslations } from "@/lib/i18n/server";
+import { Trans } from "@/lib/i18n/trans";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, GraduationCap, KeyRound } from "lucide-react";
@@ -8,9 +10,13 @@ import { DEMO } from "@/lib/fixtures";
 import { safeNext } from "@/lib/utils";
 import { authUi } from "@/server/auth";
 
-export const metadata: Metadata = { title: "Sign in" };
+export async function generateMetadata(): Promise<Metadata> {
+  const translate = await getTranslations();
+  return { title: translate("Sign in") };
+}
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const translate = await getTranslations();
   const sp = await searchParams;
   const role = sp.role === "teacher" || sp.role === "student" ? sp.role : null;
   const next = sp.next ?? null;
@@ -23,8 +29,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         {!role ? (
           <>
             <div className="flex flex-col gap-2">
-              <h1 className="font-display text-[34px] font-semibold leading-tight sm:text-[44px]">Choose how to sign in</h1>
-              <p className="text-muted-foreground">Teachers use their invited work email. Students use the classroom code from a parent.</p>
+              <h1 className="font-display text-[34px] font-semibold leading-tight sm:text-[44px]">{translate("Choose how to sign in")}</h1>
+              <p className="text-muted-foreground">{translate("Teachers use their invited work email. Students use the classroom code from a parent.")}</p>
             </div>
             <ul className="grid gap-4 sm:grid-cols-2">
               {[
@@ -41,24 +47,23 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
                     </span>
                     <span className="flex items-end justify-between gap-3">
                       <span className="flex flex-col">
-                        <span className="font-display text-[28px] font-semibold">{title}</span>
-                        <span className="text-muted-foreground">{sub}</span>
+                        <span className="font-display text-[28px] font-semibold">{translate(title)}</span>
+                        <span className="text-muted-foreground">{translate(sub)}</span>
                       </span>
-                      <ArrowRight className="size-6 text-primary transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                      <ArrowRight className="directional-icon size-6 text-primary transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" aria-hidden="true" />
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
             <p className="text-[15px] text-muted-foreground">
-              Parents and guardians manage enrollment from the{" "}
-              <Link href="/family/sign-in" className="font-medium text-foreground underline underline-offset-4">
-                family area
-              </Link>
-              , linked from the Student panel.
+              <Trans
+                defaults="Parents and guardians manage enrollment from the <family>family area</family>, linked from the Student panel."
+                components={{ family: <Link href="/family/sign-in" className="font-medium text-foreground underline underline-offset-4" /> }}
+              />
             </p>
             <Link href="/" className="inline-flex min-h-11 items-center gap-2 self-start font-medium underline underline-offset-4">
-              <ArrowLeft className="size-4" aria-hidden="true" /> Back to home
+              <ArrowLeft className="directional-icon size-4" aria-hidden="true" />{" "}{translate("Back to home")}
             </Link>
           </>
         ) : (
@@ -67,25 +72,25 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
               href={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`}
               className="inline-flex min-h-11 items-center gap-2 self-start font-medium underline underline-offset-4"
             >
-              <ArrowLeft className="size-4" aria-hidden="true" /> Back to role selection
+              <ArrowLeft className="directional-icon size-4" aria-hidden="true" />{" "}{translate("Back to role selection")}
             </Link>
             <div className="rounded-[20px] border border-border bg-card p-6 sm:p-10">
               <div className="mb-6 flex flex-col gap-2">
-                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">{role === "teacher" ? "Teacher" : "Student"}</p>
+                <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">{role === "teacher" ? translate("Teacher") : translate("Student")}</p>
                 <h1 className="font-display text-[32px] font-semibold leading-tight sm:text-[40px]">
-                  {role === "teacher" ? "Sign in to teach" : "Enter your classroom"}
+                  {role === "teacher" ? translate("Sign in to teach") : translate("Enter your classroom")}
                 </h1>
                 {next ? (
-                  <p className="text-[15px] text-muted-foreground">Sign in to continue to the page you opened.</p>
+                  <p className="text-[15px] text-muted-foreground">{translate("Sign in to continue to the page you opened.")}</p>
                 ) : null}
               </div>
               {role === "teacher" ? (
                 <EmailLinkForm
                   role="teacher"
-                  label="Work email"
+                  label={translate("Work email")}
                   next={safeNext(next, "/teach", "/teach")}
                   demoEmail={DEMO.teacherEmail}
-                  demoHint={<>Teacher accounts are invited. The demo teacher is <strong>{DEMO.teacherEmail}</strong>.</>}
+                  demoHint={translate("Teacher accounts are invited. The demo teacher is {{email}}.", { email: DEMO.teacherEmail })}
                   auth={auth}
                 />
               ) : (

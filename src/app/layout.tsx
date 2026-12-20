@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import { StoreProvider } from "@/lib/store";
+import { AuthProgressProvider } from "@/components/auth/auth-progress";
 import { direction } from "@/lib/i18n/config";
 import { LocaleProvider } from "@/lib/i18n/provider";
 import { getLocale, getTranslations } from "@/lib/i18n/server";
@@ -31,7 +32,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {t("Skip to main content")}
         </a>
         <LocaleProvider locale={locale}>
-          <StoreProvider>{children}</StoreProvider>
+          <AuthProgressProvider>
+            <StoreProvider>{children}</StoreProvider>
+          </AuthProgressProvider>
         </LocaleProvider>
         <Toaster
           position="bottom-center"

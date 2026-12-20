@@ -1,7 +1,7 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { copyText } from "@/components/family/family-widgets";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { signOutWithFeedback } from "@/components/auth/sign-out";
+import { useSignOut } from "@/components/auth/sign-out";
 import { updateAdultName, updateLearnerProfile } from "@/lib/actions";
 import { formatDateTime } from "@/lib/dates";
 import { ApiError } from "@/lib/store";
@@ -25,6 +25,7 @@ const profileSchema = z.object({
 });
 
 function LearnerProfileForm({ learner }: { learner: Learner }) {
+  const { t: translate } = useTranslation();
   const [status, setStatus] = React.useState<string | null>(null);
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -48,12 +49,12 @@ function LearnerProfileForm({ learner }: { learner: Learner }) {
       className="grid gap-4 rounded-[14px] border border-border bg-background/60 p-4 sm:grid-cols-[1fr_200px_auto] sm:items-start"
     >
       <Field>
-        <FieldLabel htmlFor={`n-${learner.id}`}>Display name</FieldLabel>
+        <FieldLabel htmlFor={`n-${learner.id}`}>{translate("Display name")}</FieldLabel>
         <Input id={`n-${learner.id}`} aria-invalid={errors.displayName ? true : undefined} aria-describedby={`n-${learner.id}-err`} {...form.register("displayName")} />
         <FieldError id={`n-${learner.id}-err`}>{errors.displayName?.message}</FieldError>
       </Field>
       <Field>
-        <FieldLabel htmlFor={`a-${learner.id}`}>Age band</FieldLabel>
+        <FieldLabel htmlFor={`a-${learner.id}`}>{translate("Age band")}</FieldLabel>
         <NativeSelect id={`a-${learner.id}`} {...form.register("ageBand")}>
           {AGE_BANDS.map((a) => (
             <option key={a.value} value={a.value}>
@@ -63,8 +64,8 @@ function LearnerProfileForm({ learner }: { learner: Learner }) {
         </NativeSelect>
       </Field>
       <div className="flex flex-col gap-1 sm:pt-7">
-        <Button type="submit" variant="secondary" disabled={!isDirty} pending={isSubmitting} pendingLabel="Saving…">
-          Save
+        <Button type="submit" variant="secondary" disabled={!isDirty} pending={isSubmitting} pendingLabel={translate("Saving…")}>
+          {translate("Save")}
         </Button>
         <p role="status" className="text-sm font-medium text-primary">
           {status}
@@ -75,8 +76,9 @@ function LearnerProfileForm({ learner }: { learner: Learner }) {
 }
 
 export default function FamilySettingsPage() {
+  const { t: translate } = useTranslation();
   useDocumentTitle("Account");
-  const router = useRouter();
+  const signOutWithFeedback = useSignOut();
   const { state, family } = useFamily();
   const learners = state.learners.filter((l) => l.familyId === family.id);
   const enrollments = state.enrollments.filter((e) => e.familyId === family.id && e.status !== "draft");
@@ -87,23 +89,23 @@ export default function FamilySettingsPage() {
 
   return (
     <>
-      <PageHeading description="Profiles, payment history and sign-out. Nothing on this page appears in the classroom.">
-        Account
+      <PageHeading description={translate("Profiles, payment history and sign-out. Nothing on this page appears in the classroom.")}>
+        {translate("Account")}
       </PageHeading>
 
       <section aria-labelledby="learners-h" className="flex flex-col gap-3">
         <h2 id="learners-h" className="font-display text-xl font-semibold">
-          Learner profiles
+          {translate("Learner profiles")}
         </h2>
-        {learners.length ? learners.map((l) => <LearnerProfileForm key={l.id} learner={l} />) : <p className="text-muted-foreground">No learners yet.</p>}
+        {learners.length ? learners.map((l) => <LearnerProfileForm key={l.id} learner={l} />) : <p className="text-muted-foreground">{translate("No learners yet.")}</p>}
       </section>
 
       <section aria-labelledby="pay-h" className="flex flex-col gap-3">
         <h2 id="pay-h" className="font-display text-xl font-semibold">
-          Payment history
+          {translate("Payment history")}
         </h2>
         {enrollments.length === 0 ? (
-          <p className="text-muted-foreground">No submitted enrollments yet.</p>
+          <p className="text-muted-foreground">{translate("No submitted enrollments yet.")}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border bg-card">
             {visible.map((e) => {
@@ -131,7 +133,7 @@ export default function FamilySettingsPage() {
                       {label}
                     </span>
                     <Button size="sm" variant="ghost" onClick={() => copyText(e.reference, "Reference")}>
-                      Copy reference <span className="font-mono">{e.reference}</span>
+                      {translate("Copy reference")}{" "}<span className="font-mono">{e.reference}</span>
                     </Button>
                   </div>
                 </li>
@@ -141,14 +143,14 @@ export default function FamilySettingsPage() {
         )}
         {enrollments.length > 3 ? (
           <button type="button" className="self-start font-semibold text-primary underline underline-offset-4" aria-expanded={showAll} onClick={() => setShowAll((s) => !s)}>
-            {showAll ? "Show fewer" : `Show all ${enrollments.length}`}
+            {showAll ? translate("Show fewer") : `Show all ${enrollments.length}`}
           </button>
         ) : null}
       </section>
 
       <section aria-labelledby="acct-h" className="flex max-w-[680px] flex-col gap-4 rounded-[16px] border border-border bg-card p-5 sm:p-6">
         <h2 id="acct-h" className="font-display text-xl font-semibold">
-          Your details
+          {translate("Your details")}
         </h2>
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -164,26 +166,26 @@ export default function FamilySettingsPage() {
           }}
         >
           <Field className="flex-1">
-            <FieldLabel htmlFor="adult-name">Your name</FieldLabel>
+            <FieldLabel htmlFor="adult-name">{translate("Your name")}</FieldLabel>
             <Input id="adult-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           </Field>
           <Button type="submit" variant="secondary">
-            Save name
+            {translate("Save name")}
           </Button>
         </form>
         <p role="status" className="text-sm font-medium text-primary">
           {nameStatus}
         </p>
         <p className="text-[15px]">
-          <span className="text-muted-foreground">Sign-in email:</span> <strong className="break-all">{family.email}</strong>
+          <span className="text-muted-foreground">{translate("Sign-in email:")}</span> <strong className="break-all">{family.email}</strong>
         </p>
-        <p className="text-sm text-muted-foreground">Changing your email isn’t available in the pilot. Contact the instructor if it changes.</p>
+        <p className="text-sm text-muted-foreground">{translate("Changing your email isn’t available in the pilot. Contact the instructor if it changes.")}</p>
         <Button
           variant="secondary"
           className="self-start"
-          onClick={() => void signOutWithFeedback(() => router.replace("/family/sign-in"))}
+          onClick={() => void signOutWithFeedback("/family/sign-in")}
         >
-          <LogOut aria-hidden="true" /> Sign out
+          <LogOut aria-hidden="true" />{" "}{translate("Sign out")}
         </Button>
       </section>
     </>

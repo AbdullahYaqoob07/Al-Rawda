@@ -825,3 +825,24 @@ html[lang="ar"] :is(body, h1, h2, h3, .font-display, .font-sans) {
 :dir(rtl) .directional-icon {
   scale: -1 1;
 }
+
+.auth-progress {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-inline-size: calc(100% - 2rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 12px 40px rgb(73 35 16 / 20%);
+}
+
+.auth-progress::backdrop {
+  background: rgb(41 26 16 / 30%);
+  backdrop-filter: blur(6px);
+}
+
+html:has(.auth-progress[open]) {
+  overflow: hidden;
+}

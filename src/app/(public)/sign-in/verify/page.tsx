@@ -1,8 +1,12 @@
+import { getTranslations } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { VerifyLink } from "@/components/auth/verify-link";
 import { authUi } from "@/server/auth";
 
-export const metadata: Metadata = { title: "Signing you in" };
+export async function generateMetadata(): Promise<Metadata> {
+  const translate = await getTranslations();
+  return { title: translate("Signing you in") };
+}
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;

@@ -1,7 +1,8 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useAuthProgress } from "./auth-progress";
 import { AccessScreen, focusNextHeading, LinkButton, LoadingState } from "@/components/shared/states";
 import { adoptServerUser, verifyMagicLink, type VerifyResult } from "@/lib/actions";
 import { verifySignInLink, type AuthMode } from "@/lib/auth-client";
@@ -14,7 +15,8 @@ function fragmentToken() {
 }
 
 export function VerifyLink({ demoToken, next, mode }: { demoToken: string; next: string | null; mode: AuthMode }) {
-  const router = useRouter();
+  const { t: translate } = useTranslation();
+  const { run, replace } = useAuthProgress();
   const [result, setResult] = React.useState<VerifyResult | { ok: false; reason: "error" } | null>(null);
   const ran = React.useRef(false);
   const role = React.useMemo(() => {
@@ -26,34 +28,30 @@ export function VerifyLink({ demoToken, next, mode }: { demoToken: string; next:
   React.useEffect(() => {
     if (ran.current) return;
     ran.current = true;
+    // Server tokens are exchanged by POST, after removing them from browser history.
+    const token = mode === "demo" ? demoToken : fragmentToken();
     if (mode !== "demo") {
-      // Server sign-in: take the token from the fragment, then remove it (and any query token) from the
-      // address bar and history before exchanging it by POST.
-      const token = fragmentToken();
       window.history.replaceState(null, "", `/sign-in/verify${next ? `?next=${encodeURIComponent(next)}` : ""}`);
-      if (mode === "unavailable") return;
-      verifySignInLink(token)
-        .then((user) => {
-          if (!user) return setResult({ ok: false, reason: "expired" });
-          adoptServerUser(user);
-          setResult({ ok: true, role: user.role });
-          focusNextHeading();
-          router.replace(user.role === "teacher" ? safeNext(next, "/teach", "/teach") : safeNext(next, "/family", "/family"));
-        })
-        .catch(() => setResult({ ok: false, reason: "error" }));
-      return;
     }
-    verifyMagicLink(demoToken)
-      .then((r) => {
-        setResult(r);
-        if (r.ok) {
-          focusNextHeading();
-          const dest = r.role === "teacher" ? safeNext(next, "/teach", "/teach") : safeNext(next, "/family", "/family");
-          router.replace(dest);
-        }
-      })
-      .catch(() => setResult({ ok: false, reason: "error" }));
-  }, [demoToken, next, router, mode]);
+    if (mode === "unavailable") return;
+
+    void run("Signing in…", async () => {
+      let verified: VerifyResult;
+      if (mode === "demo") {
+        verified = await verifyMagicLink(token);
+      } else {
+        const user = await verifySignInLink(token);
+        if (user) adoptServerUser(user);
+        verified = user ? { ok: true, role: user.role } : { ok: false, reason: "expired" };
+      }
+      setResult(verified);
+      if (verified.ok) {
+        focusNextHeading();
+        const root = verified.role === "teacher" ? "/teach" : "/family";
+        replace(safeNext(next, root, root));
+      }
+    }).catch(() => setResult({ ok: false, reason: "error" }));
+  }, [demoToken, mode, next, replace, run]);
 
   // A new link opened in this same tab only changes the fragment (same path and query), which doesn't load
   // the page again. Start over so the new token is read and exchanged.
@@ -66,24 +64,23 @@ export function VerifyLink({ demoToken, next, mode }: { demoToken: string; next:
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [mode]);
 
-  if (mode !== "unavailable" && (!result || result.ok)) return <LoadingState label="Checking your sign-in link…" rows={1} />;
+  if (mode !== "unavailable" && (!result || result.ok)) return <LoadingState label={translate("Checking your sign-in link…")} rows={1} />;
 
   const retryHref = role === "family" ? `/family/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}` : `/sign-in?role=teacher${next ? `&next=${encodeURIComponent(next)}` : ""}`;
   return (
     <AccessScreen
-      title="This sign-in link didn’t work"
+      title={translate("This sign-in link didn’t work")}
       actions={
         <>
-          <LinkButton href={retryHref}>Send a new link</LinkButton>
+          <LinkButton href={retryHref}>{translate("Send a new link")}</LinkButton>
           <LinkButton href="/" variant="secondary">
-            Back to home
+            {translate("Back to home")}
           </LinkButton>
         </>
       }
     >
       <p>
-        Links work once and expire after 15 minutes. If the email isn’t set up for this area, the link won’t open it either.
-        Ask for a new link to try again.
+        {translate("Links work once and expire after 15 minutes. If the email isn’t set up for this area, the link won’t open it either. Ask for a new link to try again.")}
       </p>
     </AccessScreen>
   );

@@ -1,8 +1,9 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useAuthProgress } from "./auth-progress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -26,7 +27,8 @@ const schema = z.object({
 type Values = z.input<typeof schema>;
 
 export function StudentCodeForm({ next }: { next: string | null }) {
-  const router = useRouter();
+  const { t: translate } = useTranslation();
+  const { run, replace } = useAuthProgress();
   const state = useAppState();
   const [serverError, setServerError] = React.useState<string | null>(null);
   // A new code only helps when the code itself was the problem (not, say, a lost connection).
@@ -38,14 +40,16 @@ export function StudentCodeForm({ next }: { next: string | null }) {
   async function onSubmit(v: z.output<typeof schema>) {
     setServerError(null);
     try {
-      await enterWithCode(v.code);
-      focusNextHeading();
-      router.replace(safeNext(next, "/learn", "/learn"));
+      await run("Signing in…", async () => {
+        await enterWithCode(v.code);
+        focusNextHeading();
+        replace(safeNext(next, "/learn", "/learn"));
+      });
     } catch (e) {
       // keep the typed value; one neutral message
       setServerError(e instanceof ApiError ? e.message : "We couldn’t check the code. Try again.");
       setCodeProblem(e instanceof ApiError && (e.code === "invalid" || e.code === "rate_limited"));
-      form.setFocus("code");
+      requestAnimationFrame(() => form.setFocus("code"));
     }
   }
 
@@ -62,20 +66,21 @@ export function StudentCodeForm({ next }: { next: string | null }) {
             action={
               codeProblem ? (
                 <Link href="/family/sign-in?next=/family" className="text-sm font-semibold underline">
-                  Ask for a new code (family sign-in)
+                  {translate("Ask for a new code (family sign-in)")}
                 </Link>
               ) : undefined
             }
           >
-            {serverError}
+            {translate(serverError)}
           </Alert>
         ) : null}
         <Field>
           <FieldLabel htmlFor="classroom-code" required>
-            Classroom code
+            {translate("Classroom code")}
           </FieldLabel>
           <Input
             id="classroom-code"
+            dir="ltr"
             autoComplete="one-time-code"
             autoCapitalize="characters"
             spellCheck={false}
@@ -86,24 +91,23 @@ export function StudentCodeForm({ next }: { next: string | null }) {
             {...form.register("code")}
           />
           <FieldDescription id="code-desc">
-            Your parent or guardian makes this code in their family area. It works once and lasts 30 minutes. You can paste
-            it.
+            {translate("Your parent or guardian makes this code in their family area. It works once and lasts 30 minutes. You can paste it.")}
           </FieldDescription>
-          <FieldError id="code-err">{errors.code?.message}</FieldError>
+          <FieldError id="code-err">{errors.code?.message && translate(errors.code.message)}</FieldError>
         </Field>
-        <Button type="submit" size="child" className="w-full sm:w-auto sm:self-start" pending={isSubmitting} pendingLabel="Checking code…">
-          Enter classroom
+        <Button type="submit" size="child" className="w-full sm:w-auto sm:self-start" pending={isSubmitting} pendingLabel={translate("Checking code…")}>
+          {translate("Enter classroom")}
         </Button>
       </form>
       <p className="text-sm text-muted-foreground">
-        Parent or guardian?{" "}
+        {translate("Parent or guardian?")}{" "}
         <Link href="/family/sign-in" className="font-medium text-foreground underline underline-offset-4">
-          Manage family enrollment
+          {translate("Manage family enrollment")}
         </Link>
       </p>
       <DemoNote>
         <p>
-          In the demo you can act as the parent and issue a code for an enrolled learner. A newer code replaces the old one.
+          {translate("In the demo you can act as the parent and issue a code for an enrolled learner. A newer code replaces the old one.")}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {demoLearners.map((l) => (
@@ -119,17 +123,17 @@ export function StudentCodeForm({ next }: { next: string | null }) {
                 setServerError(null);
               }}
             >
-              Issue a code for {l.displayName}
+              {translate("Issue a code for {{name}}", { name: l.displayName })}
             </Button>
           ))}
-          {state && demoLearners.length === 0 ? <span>No confirmed learners in the demo family yet.</span> : null}
+          {state && demoLearners.length === 0 ? <span>{translate("No confirmed learners in the demo family yet.")}</span> : null}
         </div>
         {demoCode ? (
           <p role="status" className="mt-2 font-mono font-semibold">
-            {demoCode} (filled in above)
+            {translate("{{code}} (filled in above)", { code: demoCode })}
           </p>
         ) : null}
-        <p className="mt-2 text-muted-foreground">Try an invalid code such as ZZZ-999 to see recovery.</p>
+        <p className="mt-2 text-muted-foreground">{translate("Try an invalid code such as ZZZ-999 to see recovery.")}</p>
       </DemoNote>
     </div>
   );
