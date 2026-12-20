@@ -61,6 +61,8 @@ export async function settleAnimations(page: Page, capMs = 3000) {
           document
             .getAnimations()
             .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            // Scroll-driven animations (hero depth) follow the scroll position and never finish on their own.
+            .filter((a) => a.timeline === document.timeline)
             .filter((a) => !((a.effect as KeyframeEffect | null)?.pseudoElement ?? "").startsWith("::view-transition"))
             .map((a) => a.finished.catch(() => undefined)),
         ),

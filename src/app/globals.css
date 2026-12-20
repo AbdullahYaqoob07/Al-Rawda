@@ -43,6 +43,8 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* Long, decelerating curve for the larger marketing entrances. */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 120ms;
   --dur-2: 160ms;
   --dur-3: 180ms;
@@ -92,6 +94,14 @@
   --ease-brand: var(--ease-out);
 }
 
+@utility card-surface {
+  @apply rounded-xl border border-border bg-card text-card-foreground;
+}
+
+@utility section-spacing {
+  padding-block: clamp(2.25rem, 5vw, 4rem);
+}
+
 @layer base {
   * {
     border-color: var(--border);
@@ -138,6 +148,15 @@
 }
 
 @layer components {
+  .sidebar-link {
+    @apply flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium text-foreground transition-colors;
+  }
+  .sidebar-link:hover {
+    @apply bg-muted;
+  }
+  .sidebar-link[aria-current] {
+    @apply bg-primary font-semibold text-primary-foreground;
+  }
   .arabic-learning {
     font-family: var(--font-arabic);
     font-size: 26px;
@@ -326,6 +345,281 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Public marketing motion (home, courses, how it works).
+   1. Page intros (.intro-*, .hero-*) are CSS-only and run on load, with or
+      without JavaScript.
+   2. [data-reveal] blocks are hidden only while scripting is on and motion is
+      allowed; components/public/motion-runtime.tsx marks each one
+      [data-revealed] as it scrolls into view. If that script never arms an
+      element, a failsafe shows it after 4s; a runtime that starts later keeps
+      on-screen blocks shown and arms only those still below the fold.
+   3. Scroll-linked hero depth where scroll-driven animations are supported.
+   Under reduced motion none of this applies: content renders in place.
+------------------------------------------------------------------- */
+
+/* Words of a split heading (components/public/split-words.tsx). Padding and
+   matching negative margin give the clip room for ascenders and descenders
+   without changing layout. */
+.split-word {
+  display: inline-block;
+  padding: 0.08em 0.06em 0.22em;
+  margin: -0.08em -0.06em -0.22em;
+}
+.split-word > span {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .split-word {
+    clip-path: inset(0);
+  }
+
+  /* Headline words rise out of their own baseline, one after another. */
+  .intro-words .split-word > span {
+    transform-origin: 0 100%;
+    animation: word-rise 1100ms var(--ease-expo) backwards;
+    animation-delay: calc(var(--intro-delay, 0ms) + var(--w, 0) * 75ms);
+  }
+  .intro-rise {
+    animation: rise-soft 1000ms var(--ease-expo) backwards;
+    animation-delay: var(--intro-delay, 0ms);
+  }
+  /* Body copy settles into focus. */
+  .intro-focus {
+    animation: focus-in 1100ms var(--ease-expo) backwards;
+    animation-delay: var(--intro-delay, 0ms);
+  }
+
+  /* Hero photo opens like an aperture while the headline rises. Entrances use
+     backwards fill: once finished, elements fall back to their own styles. */
+  .hero-photo-frame {
+    animation:
+      hero-aperture 1500ms var(--ease-expo) 60ms backwards,
+      fade-in 500ms var(--ease-out) 60ms backwards;
+  }
+  .hero-photo-img {
+    animation: hero-zoom 2200ms var(--ease-expo) 60ms backwards;
+  }
+  .hero-photo-shadow {
+    animation: fade-in 1200ms var(--ease-out) 560ms backwards;
+  }
+}
+
+@keyframes word-rise {
+  from {
+    transform: translate3d(0, 112%, 0) rotate(5deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rise-soft {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes hero-aperture {
+  from {
+    clip-path: inset(9% 11% 9% 11% round 44px);
+  }
+  to {
+    clip-path: inset(0 round 28px);
+  }
+}
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.22);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Scroll-linked depth: while the hero scrolls away the photo drifts and
+   deepens inside its frame (scale always covers the drift, so no edge shows)
+   and the copy lifts slightly faster than the page. Transform only: text
+   contrast never changes. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-depth {
+      animation: hero-depth linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 85vh;
+    }
+    .hero-copy {
+      animation: hero-copy-depth linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 85vh;
+    }
+  }
+}
+@keyframes hero-depth {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translate3d(0, 6%, 0) scale(1.16);
+  }
+}
+@keyframes hero-copy-depth {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translate3d(0, -64px, 0);
+  }
+}
+
+/* Scroll reveals. The runtime sets --reveal-order so blocks that enter
+   together cascade top to bottom, left to right, and --reveal-base so blocks
+   visible on arrival wait for the page intro. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    --reveal-delay: calc(var(--reveal-base, 0ms) + var(--reveal-order, 0) * 90ms);
+    transition:
+      opacity 900ms var(--ease-expo),
+      transform 1100ms var(--ease-expo),
+      filter 900ms var(--ease-expo),
+      letter-spacing 1100ms var(--ease-expo);
+    transition-delay: var(--reveal-delay);
+  }
+  /* Words and rows keep their box visible and animate their children instead. */
+  [data-reveal]:not([data-revealed], [data-reveal="words"], [data-reveal="rows"]) {
+    opacity: 0;
+  }
+  /* Failsafe: shown anyway if the runtime never arms the element. */
+  [data-reveal]:not([data-revealed], [data-reveal-armed], [data-reveal="words"], [data-reveal="rows"]) {
+    animation: reveal-failsafe 600ms var(--ease-out) 4s forwards;
+  }
+  [data-reveal][data-reveal-instant],
+  [data-reveal][data-reveal-instant] .split-word > span,
+  [data-reveal][data-reveal-instant] .report-bar,
+  [data-reveal="rows"][data-reveal-instant] > * {
+    transition: none;
+  }
+
+  [data-reveal="up"]:not([data-revealed]) {
+    transform: translate3d(0, 40px, 0);
+  }
+  [data-reveal="zoom"]:not([data-revealed]) {
+    transform: translate3d(0, 32px, 0) scale(0.94);
+  }
+  [data-reveal="focus"]:not([data-revealed]) {
+    transform: translate3d(0, 18px, 0);
+    filter: blur(6px);
+  }
+  [data-reveal="tilt"]:not([data-revealed]) {
+    transform: perspective(1000px) translate3d(0, 56px, 0) rotateX(16deg);
+    transform-origin: 50% 100%;
+  }
+  [data-reveal="left"]:not([data-revealed]) {
+    transform: translate3d(-48px, 0, 0);
+  }
+  [data-reveal="right"]:not([data-revealed]) {
+    transform: translate3d(48px, 0, 0);
+  }
+  @media (max-width: 1023px) {
+    [data-reveal="left"]:not([data-revealed]),
+    [data-reveal="right"]:not([data-revealed]) {
+      transform: translate3d(0, 32px, 0);
+    }
+  }
+  /* Small uppercase labels track in from wide letter-spacing. */
+  [data-reveal="eyebrow"]:not([data-revealed]) {
+    letter-spacing: 0.32em;
+  }
+
+  /* Headings: the box stays put, words rise through their clip in turn. */
+  [data-reveal="words"] .split-word > span {
+    transform-origin: 0 100%;
+    transition: transform 1000ms var(--ease-expo);
+    transition-delay: calc(var(--reveal-delay) + var(--w, 0) * 45ms);
+  }
+  [data-reveal="words"]:not([data-revealed]) .split-word > span {
+    transform: translate3d(0, 112%, 0) rotate(4deg);
+  }
+  [data-reveal="words"]:not([data-revealed], [data-reveal-armed]) .split-word > span {
+    animation: reveal-failsafe 600ms var(--ease-out) 4s forwards;
+  }
+
+  /* Lists: each row follows the previous one. */
+  [data-reveal="rows"] > * {
+    transition:
+      opacity 800ms var(--ease-expo),
+      transform 1000ms var(--ease-expo);
+    transition-delay: calc(var(--reveal-delay) + var(--row, 0) * 70ms);
+  }
+  [data-reveal="rows"]:not([data-revealed]) > * {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  [data-reveal="rows"]:not([data-revealed], [data-reveal-armed]) > * {
+    animation: reveal-failsafe 600ms var(--ease-out) 4s forwards;
+  }
+  [data-reveal="rows"] > :nth-child(2) { --row: 1; }
+  [data-reveal="rows"] > :nth-child(3) { --row: 2; }
+  [data-reveal="rows"] > :nth-child(4) { --row: 3; }
+  [data-reveal="rows"] > :nth-child(5) { --row: 4; }
+  [data-reveal="rows"] > :nth-child(6) { --row: 5; }
+  [data-reveal="rows"] > :nth-child(7) { --row: 6; }
+  [data-reveal="rows"] > :nth-child(n + 8) { --row: 7; }
+
+  /* Sample report: the card lifts and the bars fill. */
+  [data-reveal="report"]:not([data-revealed]) {
+    transform: translate3d(0, 44px, 0) scale(0.96);
+  }
+  [data-reveal="report"] .report-bar {
+    transform-origin: 0 50%;
+    transition: transform 1300ms var(--ease-expo);
+    transition-delay: calc(var(--reveal-delay) + 380ms + var(--bar, 0) * 90ms);
+  }
+  [data-reveal="report"]:not([data-revealed]) .report-bar {
+    transform: scaleX(0);
+  }
+
+  /* Keyboard focus never lands on something hidden or half faded: a block
+     holding visible (keyboard) focus snaps to its final state, even before
+     the runtime loads. Pointer focus is left alone: it happens on mousedown,
+     and moving the block then would pull a link out from under the pointer
+     before mouseup and lose the click. Kept last so it outranks the hidden
+     states above. */
+  [data-reveal]:is(:focus-visible, :has(:focus-visible)),
+  [data-reveal]:is(:focus-visible, :has(:focus-visible)) .split-word > span,
+  [data-reveal]:is(:focus-visible, :has(:focus-visible)) .report-bar,
+  [data-reveal="rows"]:is(:focus-visible, :has(:focus-visible)) > * {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+    animation: none;
+  }
+}
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 }
 
