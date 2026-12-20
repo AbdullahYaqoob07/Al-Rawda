@@ -1,3 +1,4 @@
+import { connect, type TLSSocket } from "node:tls";
 import mailer from "nodemailer";
 
 export type MailSettings = Partial<Record<"SMTP_HOST" | "SMTP_PORT" | "SMTP_USER" | "SMTP_PASSWORD" | "SMTP_FROM", string>>;
@@ -12,6 +13,30 @@ export function smtp(env: MailSettings) {
       port,
       secure: port === 465,
       requireTLS: true,
+      // Workers routes outbound TLS by hostname. Let the runtime resolve the host
+      // instead of asking Nodemailer to open a connection to a DNS result.
+      getSocket:
+        port === 465
+          ? (
+              _options: unknown,
+              done: (error: Error | null, result: { connection: TLSSocket; secured: true } | false) => void,
+            ) => {
+              const socket = connect({ host, port, servername: host });
+              const timeout = setTimeout(() => socket.destroy(new Error("SMTP connection timed out")), 8000);
+              const failed = (error: Error) => {
+                clearTimeout(timeout);
+                socket.off("secureConnect", ready);
+                done(error, false);
+              };
+              const ready = () => {
+                clearTimeout(timeout);
+                socket.off("error", failed);
+                done(null, { connection: socket, secured: true });
+              };
+              socket.once("error", failed);
+              socket.once("secureConnect", ready);
+            }
+          : undefined,
       auth: { user, pass },
       connectionTimeout: 8000,
       greetingTimeout: 8000,

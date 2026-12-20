@@ -12,6 +12,7 @@ test("SMTP enforces TLS and preserves leading zeroes", async (t) => {
   t.mock.method(mailer, "createTransport", (options: Record<string, unknown>) => {
     assert.equal(options.requireTLS, true);
     assert.equal(options.secure, true);
+    assert.equal(typeof options.getSocket, "function");
     return {
       sendMail: async (message: { text: string; from: unknown }) => {
         assert.deepEqual(message.from, { name: "Al Rawda", address: "from@example.org" });
