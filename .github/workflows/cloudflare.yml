@@ -43,7 +43,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 84596c25ac8338889ef27207389dfc68
-        run: npx --no-install wrangler deploy --message "GitHub main $GITHUB_SHA"
+        run: npx --no-install opennextjs-cloudflare deploy --message="github-$GITHUB_SHA"
       - name: Check live authentication
         if: steps.access.outputs.enabled == 'true'
         run: |
