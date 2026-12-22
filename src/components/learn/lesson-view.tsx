@@ -21,6 +21,7 @@ import { useNow } from "@/lib/use-now";
 import type { AppState, LearnerProgress, Lesson, Material } from "@/lib/types";
 
 function LessonTextMaterial({ material }: { material: Material }) {
+  const { t: translate } = useTranslation();
   const [hideMeanings, setHideMeanings] = React.useState(false);
   const [revealed, setRevealed] = React.useState<number[]>([]);
   const [audioNote, setAudioNote] = React.useState("");
@@ -45,7 +46,7 @@ function LessonTextMaterial({ material }: { material: Material }) {
             setHideMeanings(!hideMeanings);
             setRevealed([]);
           }}>
-            {hideMeanings ? "Show all meanings" : "Hide meanings"}
+            {hideMeanings ? translate("Show all meanings") : translate("Hide meanings")}
           </Button>
         ) : null}
       </div>
@@ -60,13 +61,13 @@ function LessonTextMaterial({ material }: { material: Material }) {
               {hideMeanings ? (
                 <Button type="button" variant="ghost" className="whitespace-normal px-2" aria-expanded={revealed.includes(index)}
                   onClick={() => setRevealed((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index])}>
-                  {revealed.includes(index) ? meaning : "Reveal"}
-                  <span className="sr-only"> · meaning of {pronunciation}</span>
+                  {revealed.includes(index) ? meaning : translate("Reveal")}
+                  <span className="sr-only">{" "}{translate("· meaning of {{pronunciation}}", { pronunciation })}</span>
                 </Button>
               ) : (
                 <span className="px-2 text-[15px] font-medium">{meaning}</span>
               )}
-              <Button type="button" variant="ghost" size="icon" className="bg-accent text-primary hover:bg-primary hover:text-primary-foreground" aria-label={`Listen to ${pronunciation}`} onClick={() => playWord(arabic)}>
+              <Button type="button" variant="ghost" size="icon" className="bg-accent text-primary hover:bg-primary hover:text-primary-foreground" aria-label={translate("Listen to {{pronunciation}}", { pronunciation })} onClick={() => playWord(arabic)}>
                 <Volume2 aria-hidden="true" />
               </Button>
             </div>
@@ -75,7 +76,7 @@ function LessonTextMaterial({ material }: { material: Material }) {
           <li key={index} className="break-words border-t border-border py-2.5"><ArabicAware text={line} /></li>
         ))}
       </ul>
-      {isWordList ? <p role="status" className={audioNote ? "pb-3 text-sm text-muted-foreground" : "sr-only"}>{audioNote}</p> : null}
+      {isWordList ? <p role="status" className={audioNote ? "pb-3 text-sm text-muted-foreground" : "sr-only"}>{translate(audioNote)}</p> : null}
     </div>
   );
 }
@@ -164,7 +165,7 @@ export function LessonView({
     lead = (
       <Button asChild size="child" className="max-w-full whitespace-normal px-4 py-2">
         <LessonLink href={preview ? "#activity" : `/learn/practice/${practice.id}`}>
-          {preview ? "View practice" : pp ? `Continue at question ${questionNumber}` : translate("Start practice")} <ArrowRight aria-hidden="true" />
+          {preview ? translate("View practice") : pp ? translate("Continue at question {{questionNumber}}", { questionNumber }) : translate("Start practice")} <ArrowRight aria-hidden="true" />
         </LessonLink>
       </Button>
     );
@@ -172,7 +173,7 @@ export function LessonView({
     lead = (
       <Button asChild size="child" className="max-w-full whitespace-normal px-4 py-2">
         <LessonLink href={preview ? "#assignment" : `/learn/assignments/${assignment.id}`}>
-          {last ? "See feedback" : preview ? "View assignment" : translate("Open assignment")} <ArrowRight aria-hidden="true" />
+          {last ? translate("See feedback") : preview ? translate("View assignment") : translate("Open assignment")} <ArrowRight aria-hidden="true" />
         </LessonLink>
       </Button>
     );
@@ -185,7 +186,7 @@ export function LessonView({
     try {
       await setLessonComplete(learnerId, lesson.id, !complete);
     } catch (e) {
-      setCompleteErr(e instanceof ApiError ? e.message : "That didn’t save. Try again.");
+      setCompleteErr(e instanceof ApiError ? translate(e.message) : translate("That didn’t save. Try again."));
     } finally {
       setSavingComplete(false);
     }
@@ -196,7 +197,7 @@ export function LessonView({
       <header className="flex min-w-0 flex-col gap-3 @min-[900px]/lesson:flex-row @min-[900px]/lesson:items-center @min-[900px]/lesson:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="russet">{lesson.track === "arabic" ? translate("Arabic") : translate("Qur’an")} · Week {lesson.week}</Badge>
+            <Badge tone="russet">{lesson.track === "arabic" ? translate("Arabic") : translate("Qur’an")}{" "}{translate("· Week {{week}}", { week: lesson.week })}</Badge>
             <span aria-hidden="true" className="h-3 w-px bg-input" />
             <LessonStateBadge lesson={lesson} progress={progress} today={today} />
           </div>
@@ -204,7 +205,7 @@ export function LessonView({
             <ArabicAware text={lesson.title} />
           </h1>
           <p className="max-w-[80ch] text-muted-foreground">
-            <span className="font-semibold text-foreground">Goal: </span>
+            <span className="font-semibold text-foreground">{translate("Goal:")}{" "}</span>
             <ArabicAware text={lesson.objective} />
           </p>
         </div>
@@ -220,28 +221,28 @@ export function LessonView({
           <section id="session" aria-labelledby="session-h" className="card-surface scroll-mt-20 flex flex-col gap-2 p-4 sm:p-5">
             <h2 id="session-h" tabIndex={-1} className="flex items-center gap-2 font-display text-[24px] font-semibold leading-tight">
               <MonitorPlay className="size-5 text-russet" aria-hidden="true" />
-              Live class
+              {translate("Live class")}
             </h2>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-col gap-1">
                 <p className={lesson.session === "cancelled" ? "line-through" : "font-semibold"}>
-                  {formatSession(lesson.date, lesson.time)} · {lesson.durationMin} minutes
+                  {translate("{{when}} · {{durationMin}} minutes", { when: formatSession(lesson.date, lesson.time), durationMin: lesson.durationMin })}
                 </p>
                 <p className="flex items-center gap-1.5 text-[14.5px] text-muted-foreground">
-                  Google Meet{info.status === "ended" ? " · Class finished" : ""}
+                  {translate("Google Meet")}{info.status === "ended" ? translate(" · Class finished") : ""}
                 </p>
                 {lesson.session === "cancelled" ? (
-                  <p>This class was cancelled. Your teacher will tell you what to do instead.</p>
+                  <p>{translate("This class was cancelled. Your teacher will tell you what to do instead.")}</p>
                 ) : lesson.session === "rescheduled" && lesson.rescheduledFrom ? (
                   <p>
-                    <strong>Moved.</strong> The new time is shown above. It was {formatSession(lesson.rescheduledFrom.date, lesson.rescheduledFrom.time)}.
+                    <strong>{translate("Moved.")}</strong>{" "}{translate("The new time is shown above. It was {{when}}.", { when: formatSession(lesson.rescheduledFrom.date, lesson.rescheduledFrom.time) })}
                   </p>
                 ) : info.status !== "ended" ? (
-                  <p className="text-[14.5px] text-muted-foreground">Join class unlocks 10 minutes before the start. Times are Eastern Time (ET).</p>
+                  <p className="text-[14.5px] text-muted-foreground">{translate("Join class unlocks 10 minutes before the start. Times are Eastern Time (ET).")}</p>
                 ) : null}
               </div>
               {info.status === "ended" && lesson.recap ? (
-                <a href="#recap" className={buttonVariants({ variant: "secondary" })}>Read recap <ArrowRight aria-hidden="true" /></a>
+                <a href="#recap" className={buttonVariants({ variant: "secondary" })}>{translate("Read recap")}{" "}<ArrowRight aria-hidden="true" /></a>
               ) : null}
               {info.status !== "ended" && info.status !== "cancelled" && !preview ? (
                 <JoinClassButton lesson={lesson} learnerId={learnerId} now={now} size="child" className="sm:w-[220px] [&_button]:w-full" />
@@ -249,7 +250,7 @@ export function LessonView({
             </div>
             {canJoin(info) && !preview ? (
               <p className="text-[14px] text-muted-foreground">
-                If Google Meet doesn’t open, allow pop-ups for this site and press Join class again. Still stuck? Ask your parent or guardian to contact your teacher.
+                {translate("If Google Meet doesn’t open, allow pop-ups for this site and press Join class again. Still stuck? Ask your parent or guardian to contact your teacher.")}
               </p>
             ) : null}
           </section>
@@ -257,17 +258,17 @@ export function LessonView({
           <section id="recap" aria-labelledby="recap-h" className="card-surface scroll-mt-20 flex flex-col gap-2 p-4 sm:p-5">
             <h2 id="recap-h" tabIndex={-1} className="flex items-center gap-2 font-display text-[24px] font-semibold leading-tight">
               <BookOpen className="size-5 text-russet" aria-hidden="true" />
-              Recap
+              {translate("Recap")}
             </h2>
             {lesson.recap ? (
               <p className="text-[17px] leading-8">
                 <ArabicAware text={lesson.recap} />
               </p>
             ) : (
-              <p className="text-muted-foreground">The recap appears here after the class.</p>
+              <p className="text-muted-foreground">{translate("The recap appears here after the class.")}</p>
             )}
             {lesson.replay === "unavailable" ? (
-              <p className="text-sm text-muted-foreground">Replay unavailable</p>
+              <p className="text-sm text-muted-foreground">{translate("Replay unavailable")}</p>
             ) : null}
           </section>
         </div>
@@ -277,7 +278,7 @@ export function LessonView({
             <FileText className="size-5 text-russet" aria-hidden="true" />
             {translate("Materials")}
           </h2>
-          {lesson.materials.length === 0 && shared.length === 0 ? <p className="text-muted-foreground">No materials for this lesson.</p> : null}
+          {lesson.materials.length === 0 && shared.length === 0 ? <p className="text-muted-foreground">{translate("No materials for this lesson.")}</p> : null}
           {shared.map((r) => (
             <div key={r.id} className="card-surface flex flex-col gap-2 p-4 sm:p-5">
               <h3 className="font-sans font-semibold">{r.title}</h3>
@@ -296,7 +297,7 @@ export function LessonView({
                 <div className="min-w-0">
                   <h3 className="break-words font-sans font-semibold">{m.label}</h3>
                   <p className="text-sm text-muted-foreground">
-                    {[m.fileType, m.sizeKb ? `${m.sizeKb} KB` : null, "Download unavailable"].filter(Boolean).join(" · ")}
+                    {[m.fileType, m.sizeKb ? `${m.sizeKb} KB` : null, translate("Download unavailable")].filter(Boolean).join(" · ")}
                   </p>
                 </div>
               </div>
@@ -316,12 +317,12 @@ export function LessonView({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="font-semibold">{practice.title}</p>
                   <p className="text-sm text-muted-foreground">
-                    {pp?.completed ? "Practice complete" : `${solved} of ${questionCount} questions solved`}
+                    {pp?.completed ? translate("Practice complete") : translate("{{solved}} of {{questionCount}} questions solved", { solved, questionCount })}
                   </p>
                 </div>
               ) : null}
               {questionCount > 0 ? (
-                <progress aria-label="Practice progress" max={questionCount} value={solved}
+                <progress aria-label={translate("Practice progress")} max={questionCount} value={solved}
                   className="h-2 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary" />
               ) : null}
               {practice && lesson.date <= today && !preview ? (
@@ -334,10 +335,10 @@ export function LessonView({
               ) : null}
               {pp && !pp.completed && questionNumber > 0 && lesson.date <= today ? (
                 <p className="text-sm text-muted-foreground">
-                  Question {questionNumber} of {questionCount}
+                  {translate("Question {{questionNumber}} of {{questionCount}}", { questionNumber, questionCount })}
                 </p>
               ) : null}
-              {practice && lesson.date > today ? <p className="text-sm text-muted-foreground">Practice opens {formatYmd(lesson.date)}.</p> : null}
+              {practice && lesson.date > today ? <p className="text-sm text-muted-foreground">{translate("Practice opens {{date}}.", { date: formatYmd(lesson.date) })}</p> : null}
             </section>
           ) : null}
 
@@ -353,12 +354,12 @@ export function LessonView({
                     <ArabicAware text={assignment.title} />
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {!asgOpen ? `Opens ${formatYmd(assignmentDate)}` : !last ? "Not sent yet" : last.status === "submitted" ? "Sent · waiting for feedback" : last.feedbackSeen ? "Feedback read" : translate("Feedback ready")}
+                    {!asgOpen ? translate("Opens {{date}}", { date: formatYmd(assignmentDate) }) : !last ? translate("Not sent yet") : last.status === "submitted" ? translate("Sent · waiting for feedback") : last.feedbackSeen ? translate("Feedback read") : translate("Feedback ready")}
                   </p>
                 </div>
                 {asgOpen && !preview ? (
                   <Button variant="secondary" asChild>
-                    <Link href={`/learn/assignments/${assignment.id}`}>{last?.status === "reviewed" ? "See feedback" : translate("Open assignment")}</Link>
+                    <Link href={`/learn/assignments/${assignment.id}`}>{last?.status === "reviewed" ? translate("See feedback") : translate("Open assignment")}</Link>
                   </Button>
                 ) : null}
               </div>
@@ -369,9 +370,9 @@ export function LessonView({
         {learnerId && lesson.date <= today ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
             <Button size="child" className="self-start whitespace-normal bg-foreground py-2 text-white hover:bg-russet" onClick={toggleComplete} pending={savingComplete} pendingLabel={translate("Saving…")}>
-              {complete ? "Lesson complete · Undo" : "Mark lesson complete"}
+              {complete ? translate("Lesson complete · Undo") : translate("Mark lesson complete")}
             </Button>
-            <p className="text-sm text-muted-foreground">Marking the lesson complete doesn’t send your assignment.</p>
+            <p className="text-sm text-muted-foreground">{translate("Marking the lesson complete doesn’t send your assignment.")}</p>
             {completeErr ? <Alert tone="error" action={<Button size="sm" onClick={toggleComplete}>{translate("Retry")}</Button>}>{completeErr}</Alert> : null}
           </div>
         ) : null}

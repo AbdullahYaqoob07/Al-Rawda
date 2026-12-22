@@ -10,10 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { ConfirmDialog } from "@/components/ui/overlays";
 import { FocusHeader } from "@/components/shell/workspace-shell";
 import { ArabicAware } from "@/components/learn/lesson-view";
 import { RecordingInput, type RecordingValue } from "@/components/learn/recording-input";
+import { GradeBadge } from "@/components/grades/grade-ui";
+import { LeaveGuard } from "@/components/shared/leave-guard";
 import { markFeedbackSeen, saveAssignmentDraft, submitAttempt } from "@/lib/actions";
 import { formatDateTime, formatYmd } from "@/lib/dates";
 import { attemptsFor } from "@/lib/selectors";
@@ -36,34 +37,36 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
 
   const [text, setText] = React.useState(draft?.text ?? "");
   const [savedText, setSavedText] = React.useState(draft?.text ?? "");
-  const [recording, setRecording] = React.useState<RecordingValue | null>(null);
+  const [recording, setRecording] = React.useState<RecordingValue | null>(draft?.recording ?? null);
+  const [savedRecording, setSavedRecording] = React.useState<RecordingValue | null>(recording);
   const [saveStatus, setSaveStatus] = React.useState<SaveStatus>(draft ? "saved" : "idle");
   const [error, setError] = React.useState<string | null>(null);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [previewing, setPreviewing] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
-  const [leaveTo, setLeaveTo] = React.useState<string | null>(null);
   const clientKey = React.useRef<string>("");
   const textRef = React.useRef<HTMLTextAreaElement>(null);
   const statusHeading = React.useRef<HTMLHeadingElement>(null);
   const backHref = `/learn/lessons/${lesson.id}?from=${lesson.track}#assignment`;
-  const dirty = canEdit && (text !== savedText || !!recording);
+  const dirty = canEdit && (text !== savedText || recording !== savedRecording);
+  const mark = last ? state.marks.find((m) => m.source?.attemptId === last.id) : undefined;
 
   // Quiet autosave: draft saving never submits an attempt.
   React.useEffect(() => {
-    if (!canEdit || text === savedText) return;
+    if (!dirty) return;
     const t = setTimeout(async () => {
       setSaveStatus("saving");
       try {
-        await saveAssignmentDraft(learnerId, assignment.id, text);
+        await saveAssignmentDraft(learnerId, assignment.id, text, recording ?? undefined);
         setSavedText(text);
+        setSavedRecording(recording);
         setSaveStatus("saved");
       } catch {
         setSaveStatus("error");
       }
     }, 900);
     return () => clearTimeout(t);
-  }, [text, savedText, canEdit, learnerId, assignment.id]);
+  }, [dirty, text, recording, learnerId, assignment.id]);
 
   // Opening reviewed feedback clears the "Feedback ready" badge; the entry stays in Progress.
   React.useEffect(() => {
@@ -72,14 +75,6 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
       if (window.location.hash === "#feedback") document.getElementById("feedback-h")?.focus();
     }
   }, [last]);
-
-  React.useEffect(() => {
-    const h = (e: BeforeUnloadEvent) => {
-      if (dirty && text !== savedText) e.preventDefault();
-    };
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [dirty, text, savedText]);
 
   function validate(): string | null {
     const trimmed = text.trim();
@@ -109,23 +104,25 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
       setPreviewing(false);
       setRevising(false);
       setRecording(null);
+      setSavedRecording(null);
       setText("");
       setSavedText("");
       clientKey.current = "";
       requestAnimationFrame(() => statusHeading.current?.focus());
     } catch (e) {
-      setSubmitError(e instanceof ApiError && e.code === "conflict" ? e.message : "Your work hasn’t been sent. Try again.");
+      setSubmitError(e instanceof ApiError && e.code === "conflict" ? translate(e.message) : translate("Your work hasn’t been sent. Try again."));
     } finally {
       setSubmitting(false);
     }
   }
 
   async function saveAndExit() {
-    if (text !== savedText) {
+    if (dirty) {
       setSaveStatus("saving");
       try {
-        await saveAssignmentDraft(learnerId, assignment.id, text);
+        await saveAssignmentDraft(learnerId, assignment.id, text, recording ?? undefined);
         setSavedText(text);
+        setSavedRecording(recording);
         setSaveStatus("saved");
       } catch {
         setSaveStatus("error");
@@ -135,18 +132,11 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
     router.push(backHref);
   }
 
-  function guardedNav(e: React.MouseEvent, href: string) {
-    if (dirty) {
-      e.preventDefault();
-      setLeaveTo(href);
-    }
-  }
-
   return (
     <div className="flex min-h-dvh flex-col">
       <FocusHeader
         back={
-          <Link href={backHref} onClick={(e) => guardedNav(e, backHref)} className={cn(buttonVariants({ variant: "ghost" }), "min-h-12 -ms-2 px-3 text-[16px]")}>
+          <Link href={backHref} className={cn(buttonVariants({ variant: "ghost" }), "min-h-12 -ms-2 px-3 text-[16px]")}>
             {translate("← Back to lesson")}
           </Link>
         }
@@ -171,8 +161,8 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
             {assignment.dueDate ? (
               <p className={cn("text-[15px]", overdue ? "text-warning-fg" : "text-muted-foreground")}>
                 <Clock className="me-1 inline size-4" aria-hidden="true" />
-                Due {formatYmd(assignment.dueDate)}
-                {overdue ? (assignment.lateAllowed ? " · Late work is still welcome." : " · This task has closed.") : ""}
+                {translate("Due {{date}}", { date: formatYmd(assignment.dueDate) })}
+                {overdue ? (assignment.lateAllowed ? translate(" · Late work is still welcome.") : translate(" · This task has closed.")) : ""}
               </p>
             ) : null}
           </header>
@@ -212,11 +202,20 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
                 <h2 id="feedback-h" ref={statusHeading} tabIndex={-1} className="flex items-center gap-2 font-display text-[22px] font-semibold text-primary">
                   <MessageSquareText className="size-6" aria-hidden="true" /> {translate("Your teacher has one tip to practice")}
                 </h2>
+                {mark ? (
+                  <p className="flex flex-wrap items-center gap-3">
+                    <span className="font-semibold">{translate("Your mark")}</span>
+                    <span className="font-display text-[26px] font-semibold leading-none tabular-nums">
+                      <bdi>{mark.score}/{mark.outOf}</bdi>
+                    </span>
+                    <GradeBadge pct={(mark.score / mark.outOf) * 100} size="sm" />
+                  </p>
+                ) : null}
                 <blockquote className="rounded-[12px] bg-accent p-4 text-[18px] leading-7">
                   <ArabicAware text={last.feedback!.nextStep} />
                 </blockquote>
                 <p className="text-sm text-muted-foreground">
-                  {last.feedback!.reviewer} · reviewed {formatDateTime(last.feedback!.reviewedAt)} · attempt {last.number}
+                  {translate("{{reviewer}} · reviewed {{when}} · attempt {{number}}", { reviewer: last.feedback!.reviewer, when: formatDateTime(last.feedback!.reviewedAt), number: last.number })}
                 </p>
                 <details>
                   <summary className="min-h-11 cursor-pointer py-2 font-semibold">{translate(translate("Your answer"))}</summary>
@@ -233,7 +232,7 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
                     )
                   ) : null}
                   <Link href={backHref} className="inline-flex min-h-12 items-center rounded-[14px] border-[1.5px] border-foreground/70 px-5 font-semibold hover:bg-background">
-                    View lesson
+                    {translate("View lesson")}
                   </Link>
                 </div>
               </section>
@@ -243,7 +242,7 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
           {canEdit ? (
             closed ? (
               <Alert tone="info" title={translate("This task has closed")}>
-                The due date has passed and late work isn’t accepted for this task. Your teacher will listen in class instead.
+                {translate("The due date has passed and late work isn’t accepted for this task. Your teacher will listen in class instead.")}
               </Alert>
             ) : previewing ? (
               <section aria-labelledby="preview-h" className="fade-in flex flex-col gap-4 rounded-[16px] border border-border bg-card p-5">
@@ -262,7 +261,7 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
                     {translate("Edit")}
                   </Button>
                   <Button size="child" onClick={submit} pending={submitting} pendingLabel={translate("Sending…")}>
-                    Submit work
+                    {translate("Submit work")}
                   </Button>
                 </div>
               </section>
@@ -305,13 +304,13 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
           {attempts.length > 1 || (attempts.length === 1 && canEdit) ? (
             <section aria-labelledby="hist-h" className="flex flex-col gap-3">
               <h2 id="hist-h" className="font-display text-[20px] font-semibold">
-                Attempt history
+                {translate("Attempt history")}
               </h2>
               <ol className="flex flex-col gap-3">
                 {attempts.map((a) => (
                   <li key={a.id} className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
                     <p className="font-semibold">
-                      Attempt {a.number} · sent {formatDateTime(a.submittedAt)} · {a.status === "reviewed" ? translate("Reviewed") : translate("Waiting for feedback")}
+                      {translate("Attempt {{number}} · sent {{when}} ·", { number: a.number, when: formatDateTime(a.submittedAt) })}{" "}{a.status === "reviewed" ? translate("Reviewed") : translate("Waiting for feedback")}
                     </p>
                     <AttemptBody attempt={a} />
                     {a.feedback ? <p className="text-[15px]"><strong>{translate("Teacher’s tip:")}</strong> {a.feedback.nextStep}</p> : null}
@@ -323,27 +322,13 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
         </div>
       </main>
 
-      <ConfirmDialog
-        open={leaveTo !== null}
-        onOpenChange={(o) => !o && setLeaveTo(null)}
-        title={translate("Leave without saving?")}
-        description={translate("Some of your changes haven’t been saved yet. If you leave now, they’ll be lost.")}
-        cancelLabel={translate("Stay here")}
-        confirmLabel={translate("Leave without saving")}
-        destructive
-        onConfirm={() => {
-          const to = leaveTo!;
-          setLeaveTo(null);
-          setSavedText(text);
-          setRecording(null);
-          router.push(to);
-        }}
-      />
+      <LeaveGuard when={dirty} />
     </div>
   );
 }
 
 function AttemptBody({ attempt }: { attempt: Attempt }) {
+  const { t: translate } = useTranslation();
   return (
     <div className="flex flex-col gap-2">
       {attempt.text ? (
@@ -353,7 +338,7 @@ function AttemptBody({ attempt }: { attempt: Attempt }) {
       ) : null}
       {attempt.recording ? (
         <p className="text-[15px] text-muted-foreground">
-          {attempt.recording.source === "in_class" ? "Reading in class" : `Recording: ${attempt.recording.name}`}
+          {attempt.recording.source === "in_class" ? translate("Reading in class") : translate("Recording: {{name}}", { name: attempt.recording.name })}
         </p>
       ) : null}
     </div>

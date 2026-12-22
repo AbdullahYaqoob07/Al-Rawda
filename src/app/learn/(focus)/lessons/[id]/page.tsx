@@ -27,7 +27,7 @@ export default function LessonPage() {
   }
   return (
     <div className="flex min-h-dvh flex-col">
-      <FocusHeader wide back={back} title={lesson.title} />
+      <FocusHeader wide back={{ ...back, label: translate(back.label) }} title={lesson.title} />
       <main id="main" tabIndex={-1} className="flex-1 px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
         <LessonView state={state} lesson={lesson} progress={progress} today={today} learnerId={learner.id} />
       </main>

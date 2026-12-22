@@ -47,7 +47,7 @@ export function StoryReader({
     try {
       await markStoryRead(learnerId, story.id);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "That didn’t save. Try again.");
+      setError(e instanceof ApiError ? translate(e.message) : translate("That didn’t save. Try again."));
     } finally {
       setPending(false);
     }

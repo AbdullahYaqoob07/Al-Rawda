@@ -165,6 +165,7 @@ export interface Attempt {
 
 export interface AssignmentDraft {
   text: string;
+  recording?: Attempt["recording"];
   savedAt: string;
 }
 

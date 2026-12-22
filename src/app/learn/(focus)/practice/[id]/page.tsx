@@ -17,7 +17,7 @@ export default function PracticePage() {
   const practice = state.practices.find((p) => p.id === id);
   const lesson = practice ? state.lessons.find((l) => l.id === practice.lessonId) : undefined;
   const available = practice && lesson && lesson.cohortId === cohort.id && lesson.status === "published" && lesson.date <= today;
-  useDocumentTitle(practice ? `Practice: ${practice.title}` : "Practice unavailable");
+  useDocumentTitle(practice ? "Practice: {{title}}" : "Practice unavailable", { title: practice?.title });
 
   if (!practice || !lesson || !available) {
     return (
@@ -37,7 +37,7 @@ export default function PracticePage() {
             {translate("Save and exit")}
           </Link>
         }
-        title={`${practice.title} · Arabic practice`}
+        title={translate("{{title}} · Arabic practice", { title: practice.title })}
         right={<span className="text-sm text-muted-foreground" aria-live="polite">{translate("Saved automatically")}</span>}
       />
       <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 pb-[calc(24px+env(safe-area-inset-bottom))] sm:px-6 lg:py-10">

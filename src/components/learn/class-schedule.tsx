@@ -54,11 +54,11 @@ export function NextClassPanel({ state, cohort, learnerId, now }: { state: AppSt
             {l.title}
           </h2>
           <p className="text-[16px] text-[#e2ece4]">
-            <span className="font-semibold text-white">{trackName(l)}</span> · {formatSession(l.date, l.time)} · {l.durationMin} min
+            <span className="font-semibold text-white">{translate(trackName(l))}</span>{" "}{translate("· {{when}} · {{durationMin}} min", { when: formatSession(l.date, l.time), durationMin: l.durationMin })}
           </p>
           <p className="text-[15px] text-[#cfe0d2]">
             {translate("On Google Meet")}
-            {!live ? <> · starts {relativeUntil(info.startsAt, now)}</> : null}
+            {!live ? <> · {translate("starts {{when}}", { when: relativeUntil(info.startsAt, now) })}</> : null}
           </p>
         </div>
         <JoinClassButton lesson={l} learnerId={learnerId} now={now} size="lg" tone="inverse" className="md:items-end" />
@@ -88,7 +88,7 @@ export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state
             {translate("Week")}{" "}{w}
           </h3>
           <span className="text-[14px] text-muted-foreground">
-            {formatYmd(from, { month: "short", day: "numeric" })} to {formatYmd(addDays(from, 6), { month: "short", day: "numeric" })}
+            {translate("{{from}} to {{to}}", { from: formatYmd(from, { month: "short", day: "numeric" }), to: formatYmd(addDays(from, 6), { month: "short", day: "numeric" }) })}
           </span>
           {w === currentWeek ? <Badge tone="positive">{translate("This week")}</Badge> : null}
         </div>
@@ -107,14 +107,14 @@ export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state
       {past.length ? (
         <details className="group rounded-[16px] border border-border bg-card/60 px-4 sm:px-5">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between py-3 font-semibold">
-            Earlier weeks ({past.length})
+            {translate("Earlier weeks ({{number}})", { number: past.length })}
             <ArrowRight className="directional-icon size-4 transition-transform duration-[var(--dur-3)] group-open:rotate-90" aria-hidden="true" />
           </summary>
           <div className="flex flex-col gap-6 pb-5 pt-2">{past.map(renderWeek)}</div>
         </details>
       ) : null}
       <p className="text-sm text-muted-foreground">
-        All times are {PILOT.timezoneLabel}. If a class moves, the new time appears here and on your parent’s schedule.
+        {translate("All times are {{timezoneLabel}}. If a class moves, the new time appears here and on your parent’s schedule.", { timezoneLabel: translate(PILOT.timezoneLabel) })}
       </p>
     </div>
   );
@@ -124,7 +124,8 @@ function ClassRow({ lesson: l, learnerId, now }: { lesson: Lesson; learnerId: st
   const { t: translate } = useTranslation();
   const info = joinInfo(l, now);
   const ended = info.status === "ended";
-  const [wd, , day] = formatYmd(l.date, { weekday: "short", month: "short", day: "numeric" }).replace(",", "").split(" ");
+  const wd = formatYmd(l.date, { weekday: "short" });
+  const day = Number(l.date.slice(8));
   return (
     <li
       className={cn(
@@ -139,15 +140,15 @@ function ClassRow({ lesson: l, learnerId, now }: { lesson: Lesson; learnerId: st
           <span className={cn("font-display text-[24px] font-semibold", ended && "text-muted-foreground")}>{day}</span>
         </div>
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-russet">{trackName(l)}</p>
-          <Link href={`/learn/lessons/${l.id}`} className="block truncate font-semibold underline-offset-4 hover:underline">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-russet">{translate(trackName(l))}</p>
+          <Link href={`/learn/lessons/${l.id}`} className="flex min-h-11 items-center font-semibold leading-snug underline-offset-4 hover:underline sm:min-h-0">
             {l.title}
           </Link>
           <p className={cn("text-[14.5px] text-muted-foreground", info.status === "cancelled" && "line-through")}>
-            {formatTime(l.time)} ET · {l.durationMin} min
+            {translate("{{time}} ET · {{durationMin}} min", { time: formatTime(l.time), durationMin: l.durationMin })}
           </p>
           {l.session === "rescheduled" && l.rescheduledFrom ? (
-            <p className="text-[13.5px] text-warning-fg">Moved from {formatSession(l.rescheduledFrom.date, l.rescheduledFrom.time)}</p>
+            <p className="text-[13.5px] text-warning-fg">{translate("Moved from {{when}}", { when: formatSession(l.rescheduledFrom.date, l.rescheduledFrom.time) })}</p>
           ) : null}
         </div>
       </div>

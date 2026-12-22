@@ -82,7 +82,7 @@ function QuestionView({
       await checkPracticeAnswer(learnerId, practice.id, q, practice.title);
       requestAnimationFrame(() => feedbackRef.current?.focus());
     } catch (e) {
-      setSaveError(e instanceof ApiError ? e.message : "Your answer wasn’t saved. Try again.");
+      setSaveError(e instanceof ApiError ? translate(e.message) : translate("Your answer wasn’t saved. Try again."));
     } finally {
       setChecking(false);
     }
@@ -94,7 +94,7 @@ function QuestionView({
     try {
       await goToQuestion(learnerId, practice.id, index + 1, total);
     } catch (e) {
-      setSaveError(e instanceof ApiError ? e.message : "We couldn’t move on. Try again.");
+      setSaveError(e instanceof ApiError ? translate(e.message) : translate("We couldn’t move on. Try again."));
     } finally {
       setAdvancing(false);
     }
@@ -108,7 +108,8 @@ function QuestionView({
   }
 
   function select(id: string) {
-    if (locked) return;
+    // After a wrong answer, choosing another option starts the next try right away.
+    if (answer.status === "correct" || checking) return;
     setStarted(true);
     setPracticeSelection(learnerId, practice.id, q.id, { selected: id });
   }
@@ -159,7 +160,7 @@ function QuestionView({
 
         {audioNote ? (
           <div role="status" className="flex flex-wrap items-center gap-3 text-[15px] text-muted-foreground">
-            {audioNote}
+            {translate(audioNote)}
             <Button size="sm" variant="ghost" onClick={playWord}>
               {translate("Try again")}
             </Button>
@@ -168,7 +169,7 @@ function QuestionView({
 
         {/* Choices */}
         {!isPhrase ? (
-          <fieldset disabled={locked && answer.status === "correct"}>
+          <fieldset disabled={answer.status === "correct"}>
             <legend className="sr-only">{q.type === "listen_match" ? translate("Choose a picture") : translate("Choose a word")}</legend>
             <div className={cn("grid gap-3", q.options.length === 4 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-3")}>
               {q.options.map((o) => {
@@ -248,13 +249,13 @@ function QuestionView({
               <span className="check-reveal grid size-8 place-items-center rounded-full bg-primary text-white">
                 <Check className="size-5" aria-hidden="true" />
               </span>
-              Correct! {correctText}
-              {answer.hintUsed ? <span className="text-[15px] font-normal text-muted-foreground"> (with a hint)</span> : null}
+              {translate("Correct! {{correctText}}", { correctText })}
+              {answer.hintUsed ? <span className="text-[15px] font-normal text-muted-foreground">{" "}{translate("(with a hint)")}</span> : null}
             </p>
           ) : answer.status === "incorrect" ? (
             <p className="text-[17px]">
               <span className="font-semibold">{translate("Not quite, and that’s okay.")}</span>{" "}
-              {isPhrase ? translate("Check the order of the words.") : translate("Look again at the word and the pictures.")} You can use a hint or try again.
+              {isPhrase ? translate("Check the order of the words.") : translate("Look again at the word and the pictures.")}{" "}{translate("You can use a hint or try again.")}
             </p>
           ) : null}
         </div>
@@ -310,6 +311,7 @@ function PhraseBuilder({
   onChange: (s: string[]) => void;
   optionById: (id: string) => PracticeQuestion["options"][number];
 }) {
+  const { t: translate } = useTranslation();
   const available = q.options.filter((o) => !sequence.includes(o.id));
   const move = (i: number, d: -1 | 1) => {
     const next = [...sequence];
@@ -322,7 +324,7 @@ function PhraseBuilder({
     <div className="flex flex-col gap-4">
       <div>
         <p id="phrase-label" className="mb-2 text-[15px] font-semibold">
-          Your sentence <span className="font-normal text-muted-foreground">(reads right to left)</span>
+          {translate("Your sentence")}{" "}<span className="font-normal text-muted-foreground">{translate("(reads right to left)")}</span>
         </p>
         <ol
           aria-labelledby="phrase-label"
@@ -335,7 +337,7 @@ function PhraseBuilder({
         >
           {sequence.length === 0 ? (
             <li dir="ltr" className="w-full text-center text-[15px] text-muted-foreground">
-              Tap words below to build the sentence.
+              {translate("Tap words below to build the sentence.")}
             </li>
           ) : null}
           {sequence.map((id, i) => {
@@ -347,7 +349,7 @@ function PhraseBuilder({
                   disabled={locked}
                   onClick={() => onChange(sequence.filter((x) => x !== id))}
                   className="min-h-12 rounded-[10px] px-3 hover:bg-muted"
-                  aria-label={`Remove ${o.translit}, word ${i + 1}`}
+                  aria-label={translate("Remove {{translit}}, word {{number}}", { translit: o.translit, number: i + 1 })}
                 >
                   <span lang="ar" className="arabic-learning">
                     {o.arabic}
@@ -355,10 +357,10 @@ function PhraseBuilder({
                 </button>
                 {!locked && sequence.length > 1 ? (
                   <span dir="ltr" className="flex flex-col">
-                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="grid h-6 w-8 place-items-center rounded hover:bg-muted disabled:opacity-30" aria-label={`Move ${o.translit} earlier`}>
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="grid h-6 w-8 place-items-center rounded hover:bg-muted disabled:opacity-30" aria-label={translate("Move {{translit}} earlier", { translit: o.translit })}>
                       <ArrowUp className="size-4" aria-hidden="true" />
                     </button>
-                    <button type="button" onClick={() => move(i, 1)} disabled={i === sequence.length - 1} className="grid h-6 w-8 place-items-center rounded hover:bg-muted disabled:opacity-30" aria-label={`Move ${o.translit} later`}>
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === sequence.length - 1} className="grid h-6 w-8 place-items-center rounded hover:bg-muted disabled:opacity-30" aria-label={translate("Move {{translit}} later", { translit: o.translit })}>
                       <ArrowDown className="size-4" aria-hidden="true" />
                     </button>
                   </span>
@@ -370,7 +372,7 @@ function PhraseBuilder({
       </div>
       <div>
         <p id="bank-label" className="mb-2 text-[15px] font-semibold">
-          Word bank
+          {translate("Word bank")}
         </p>
         <ul aria-labelledby="bank-label" className="flex flex-wrap gap-2" dir="rtl">
           {available.map((o) => (
@@ -380,7 +382,7 @@ function PhraseBuilder({
                 disabled={locked}
                 onClick={() => onChange([...sequence, o.id])}
                 className="flex min-h-14 flex-col items-center rounded-[14px] border-2 border-border bg-card px-4 py-1 hover:border-foreground/40 disabled:opacity-50"
-                aria-label={`Add ${o.label}`}
+                aria-label={translate("Add {{label}}", { label: o.label })}
               >
                 <span lang="ar" className="arabic-learning">
                   {o.arabic}
@@ -428,14 +430,14 @@ function Completion({
         </h1>
         <ul className="flex flex-col gap-1 text-[17px]">
           <li>
-            <strong>{independent}</strong> remembered on your own
+            {translate("Remembered on your own: {{number}}", { number: independent })}
           </li>
           <li>
-            <strong>{withHint}</strong> with a hint
+            {translate("With a hint: {{number}}", { number: withHint })}
           </li>
           {other ? (
             <li>
-              <strong>{other}</strong> after another try
+              {translate("After another try: {{number}}", { number: other })}
             </li>
           ) : null}
         </ul>
@@ -484,7 +486,7 @@ function ReviewAnswers({ practice, progress, onDone }: { practice: Practice; pro
               </p>
               <p className="text-[15px]">
                 {a?.independent ? translate("Remembered on your own") : a?.hintUsed ? translate("Correct with a hint") : a?.status === "correct" ? translate("Correct after another try") : translate("Not answered")}
-                {a ? ` · ${a.tries} ${a.tries === 1 ? "check" : "checks"}` : ""}
+                {a ? ` · ${translate(a.tries === 1 ? "1 check" : "{{number}} checks", { number: a.tries })}` : ""}
               </p>
             </li>
           );

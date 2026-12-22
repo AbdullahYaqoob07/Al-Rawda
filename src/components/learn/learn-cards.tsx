@@ -154,7 +154,7 @@ export function UpcomingClassCard({ state, cohort, learnerId, now }: { state: Ap
       ) : (
         <p className="text-muted-foreground">{translate("No more classes are scheduled.")}</p>
       )}
-      <Link href="/learn/schedule" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
+      <Link href="/learn/schedule" className="inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
         {translate("Full schedule")}
       </Link>
     </section>
@@ -189,7 +189,7 @@ export function GradesCard({ state, learnerId }: { state: AppState; learnerId: s
       ) : (
         <p className="text-muted-foreground">{translate("Marks appear here once your work is marked.")}</p>
       )}
-      <Link href="/learn/grades" className="mt-auto self-start text-[15px] font-medium text-primary underline underline-offset-4">
+      <Link href="/learn/grades" className="mt-auto inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
         {translate("Reports and marks history")}
       </Link>
     </section>
@@ -285,7 +285,7 @@ export function TrackCard({ state, track, cohort, progress, today }: { state: Ap
         </h3>
         <p className="text-[15px] text-muted-foreground">{label}</p>
         {cur ? (
-          <p className="truncate text-[15px]">
+          <p className="line-clamp-2 text-[15px]">
             {translate(lessonLearnerState(cur, progress, today) === "upcoming" ? "Next: {{value}}" : "Now: {{value}}", { value: cur.title })}
           </p>
         ) : (

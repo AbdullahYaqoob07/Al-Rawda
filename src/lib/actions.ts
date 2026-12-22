@@ -14,6 +14,7 @@ import type {
   AppState,
   AnswerState,
   Asset,
+  Attempt,
   ChatMessage,
   ChatMessageKind,
   Resource,
@@ -196,7 +197,9 @@ export function saveEnrollmentLearner(familyId: string, input: LearnerStepInput,
       if (existingActive) {
         throw new ApiError("conflict", `${input.displayName.trim()} already has an enrollment (${existingActive.reference}).`, "learnerId");
       }
-      let enr = enrollmentId ? d.enrollments.find((e) => e.id === enrollmentId && e.familyId === familyId) : undefined;
+      let enr = d.enrollments.find((e) =>
+        enrollmentId ? e.id === enrollmentId && e.familyId === familyId : e.learnerId === learnerId && e.status === "draft",
+      );
       if (!enr) {
         const n = 1061 + d.enrollments.length;
         enr = {
@@ -264,7 +267,11 @@ export function submitEnrollment(enrollmentId: string) {
 
 export function discardEnrollmentDraft(enrollmentId: string) {
   return mutate((d) => {
-    d.enrollments = d.enrollments.filter((e) => !(e.id === enrollmentId && e.status === "draft"));
+    const draft = d.enrollments.find((e) => e.id === enrollmentId && e.status === "draft");
+    if (!draft) return;
+    d.enrollments = d.enrollments.filter((e) => e !== draft);
+    // A learner who was only ever added by this draft goes with it.
+    if (!d.enrollments.some((e) => e.learnerId === draft.learnerId)) d.learners = d.learners.filter((l) => l.id !== draft.learnerId);
   });
 }
 
@@ -322,7 +329,10 @@ export function setLessonSession(lessonId: string, session: SessionState, newSlo
     if (!l) throw new ApiError("invalid", "Lesson not found.");
     if (session === "rescheduled") {
       if (!newSlot || !isValidYmd(newSlot.date)) throw new ApiError("invalid", "Enter the new date as YYYY-MM-DD.", "date");
-      l.rescheduledFrom = { date: l.date, time: l.time };
+      const moved = l.date !== newSlot.date || l.time !== newSlot.time;
+      if (!moved && l.session !== "rescheduled") throw new ApiError("invalid", "Choose a new date or time for this class.", "date");
+      // Saving other changes to a class that already moved keeps its original "moved from" slot.
+      if (moved) l.rescheduledFrom = { date: l.date, time: l.time };
       l.date = newSlot.date;
       l.time = newSlot.time;
     }
@@ -862,9 +872,9 @@ export function setLessonComplete(learnerId: string, lessonId: string, done: boo
   });
 }
 
-export function saveAssignmentDraft(learnerId: string, assignmentId: string, text: string) {
+export function saveAssignmentDraft(learnerId: string, assignmentId: string, text: string, recording?: Attempt["recording"]) {
   return mutate((d) => {
-    d.drafts[`${learnerId}:${assignmentId}`] = { text, savedAt: nowIso() };
+    d.drafts[`${learnerId}:${assignmentId}`] = { text, recording, savedAt: nowIso() };
   }, { delay: 250 });
 }
 
