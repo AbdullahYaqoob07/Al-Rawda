@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Alert } from "@/components/ui/alert";
@@ -36,7 +37,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel = 2 }: { state: AppState; attempt: Attempt; reviewer: string; nextHref?: string; headingLevel?: 1 | 2 }) {
+export function ReviewDetail({ state, attempt, reviewer, nextHref, onSend, headingLevel = 2 }: { state: AppState; attempt: Attempt; reviewer: string; nextHref?: string; onSend?: () => void; headingLevel?: 1 | 2 }) {
   const { t: translate } = useTranslation();
   const learner = state.learners.find((l) => l.id === attempt.learnerId);
   const asg = state.assignments.find((a) => a.id === attempt.assignmentId);
@@ -55,11 +56,13 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
 
   async function onSubmit(v: Values) {
     setServerError(null);
+    onSend?.();
     try {
       await sendFeedback(attempt.id, v.nextStep, v.revisionAllowed, reviewer, { score: Number(v.score), outOf: HOMEWORK_OUT_OF });
       setSentNow(true);
+      toast.success(translate("Feedback sent"));
     } catch (e) {
-      setServerError(e instanceof ApiError ? e.message : "Feedback wasn’t sent. Your text is still here. Try again.");
+      setServerError(e instanceof ApiError ? translate(e.message) : translate("Feedback wasn’t sent. Your text is still here. Try again."));
     }
   }
 
@@ -67,7 +70,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
     <article className="flex min-w-0 flex-col gap-5">
       <header className="flex flex-col gap-1">
         <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">
-          {asg?.track === "arabic" ? translate("Arabic") : translate("Qur’an")} · Attempt {attempt.number}
+          {asg?.track === "arabic" ? translate("Arabic") : translate("Qur’an")}{" "}{translate("· Attempt {{number}}", { number: attempt.number })}
         </p>
         <H tabIndex={-1} className="font-display text-[26px] font-semibold leading-tight">
           {learner?.displayName}: <ArabicAware text={asg?.title ?? ""} />
@@ -75,34 +78,34 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
         <p className="text-[15px] text-muted-foreground">{translate("Sent")}{" "}{formatDateTime(attempt.submittedAt)}</p>
       </header>
       <details className="rounded-[14px] border border-border bg-card px-4">
-        <summary className="min-h-11 cursor-pointer py-3 font-semibold">Assignment instructions</summary>
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">{translate("Assignment instructions")}</summary>
         <p className="pb-4 text-[15px]">
           <ArabicAware text={asg?.instructions ?? ""} />
         </p>
       </details>
-      <section aria-label="Learner’s response" className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
-        <p className="text-sm font-semibold text-muted-foreground">Response</p>
+      <section aria-label={translate("Learner’s response")} className="flex flex-col gap-2 rounded-[14px] border border-border bg-card p-4">
+        <p className="text-sm font-semibold text-muted-foreground">{translate("Response")}</p>
         {attempt.text ? (
           <p dir="auto" className="whitespace-pre-wrap font-arabic text-[20px] leading-9">
             {attempt.text}
           </p>
         ) : (
-          <p className="text-muted-foreground">No written response.</p>
+          <p className="text-muted-foreground">{translate("No written response.")}</p>
         )}
         {attempt.recording ? (
           <p className="text-[15px]">
             {attempt.recording.source === "in_class"
-              ? "Will read in class."
-              : `Recording: ${attempt.recording.name}${attempt.recording.sizeKb ? ` (${attempt.recording.sizeKb} KB)` : ""}. Listen to the reading with the student in class.`}
+              ? translate("Will read in class.")
+              : `${translate("Recording: {{name}}", { name: attempt.recording.name })}. ${translate("Listen to the reading with the student in class.")}`}
           </p>
         ) : null}
       </section>
       {history.length ? (
-        <section aria-label="Earlier attempts" className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-muted-foreground">Earlier attempts</p>
+        <section aria-label={translate("Earlier attempts")} className="flex flex-col gap-2">
+          <p className="text-sm font-semibold text-muted-foreground">{translate("Earlier attempts")}</p>
           {history.map((h) => (
             <div key={h.id} className="rounded-[12px] border border-border p-3 text-[15px]">
-              Attempt {h.number}: {h.feedback ? `“${h.feedback.nextStep}”` : "not reviewed"}
+              {translate("Attempt {{number}}:", { number: h.number })}{" "}{h.feedback ? `“${h.feedback.nextStep}”` : translate("not reviewed")}
             </div>
           ))}
         </section>
@@ -111,7 +114,8 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
       {attempt.status === "reviewed" ? (
         <div ref={statusRef} tabIndex={-1} role="status" className="flex flex-col gap-2 rounded-[12px] border border-border border-s-[3px] border-s-primary bg-card px-4 py-3.5">
           <p className="font-semibold text-primary">
-            {translate("Feedback sent")}{sentNow ? "" : ` by ${attempt.feedback?.reviewer}`}. {learner?.displayName} can see it in the classroom.
+            {sentNow ? translate("Feedback sent.") : translate("Feedback sent by {{reviewer}}.", { reviewer: attempt.feedback?.reviewer })}{" "}
+            {translate("{{displayName}} can see it in the classroom.", { displayName: learner?.displayName })}
           </p>
           {markRec ? (
             <p className="flex flex-wrap items-center gap-2 text-foreground">
@@ -123,11 +127,11 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
           ) : null}
           <p className="text-foreground">“{attempt.feedback?.nextStep}”</p>
           <p className="text-sm text-foreground">
-            {attempt.feedback?.revisionAllowed ? "A new attempt is allowed." : "No new attempt requested."} · {attempt.feedback ? formatDateTime(attempt.feedback.reviewedAt) : ""}
+            {attempt.feedback?.revisionAllowed ? translate("A new attempt is allowed.") : translate("No new attempt requested.")} · {attempt.feedback ? formatDateTime(attempt.feedback.reviewedAt) : ""}
           </p>
           {nextHref ? (
             <Link href={nextHref} className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4">
-              Next submission →
+              {translate("Next submission →")}
             </Link>
           ) : null}
         </div>
@@ -136,7 +140,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
           {serverError ? <Alert tone="error">{serverError}</Alert> : null}
           <Field>
             <FieldLabel htmlFor={`mk-${attempt.id}`} required>
-              Mark (out of {HOMEWORK_OUT_OF})
+              {translate("Mark (out of {{HOMEWORK_OUT_OF}})", { HOMEWORK_OUT_OF })}
             </FieldLabel>
             <div className="flex flex-wrap items-center gap-2">
               <Input
@@ -147,7 +151,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
                 aria-describedby={`mk-${attempt.id}-desc${errors.score ? ` mk-${attempt.id}-err` : ""}`}
                 {...form.register("score")}
               />
-              <div role="group" aria-label="Quick marks" className="flex flex-wrap gap-1.5">
+              <div role="group" aria-label={translate("Quick marks")} className="flex flex-wrap gap-1.5">
                 {[10, 9, 8, 7, 6, 5].map((n) => (
                   <button
                     key={n}
@@ -167,12 +171,12 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
                 <GradeBadge pct={(Number(scoreValue) / HOMEWORK_OUT_OF) * 100} size="sm" className="pop-in" />
               ) : null}
             </div>
-            <FieldDescription id={`mk-${attempt.id}-desc`}>Counts toward the homework part of the subject grade and appears on the weekly report.</FieldDescription>
+            <FieldDescription id={`mk-${attempt.id}-desc`}>{translate("Counts toward the homework part of the subject grade and appears on the weekly report.")}</FieldDescription>
             <FieldError id={`mk-${attempt.id}-err`}>{errors.score?.message}</FieldError>
           </Field>
           <Field>
             <FieldLabel htmlFor={`fb-${attempt.id}`} required>
-              Feedback for the student
+              {translate("Feedback for the student")}
             </FieldLabel>
             <Textarea
               id={`fb-${attempt.id}`}
@@ -183,18 +187,18 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, headingLevel 
               {...form.register("nextStep")}
             />
             <FieldDescription id={`fb-${attempt.id}-desc`}>
-              One concrete next step, for example: “Listen to the example again, then try the first sound.”
+              {translate("One concrete next step, for example: “Listen to the example again, then try the first sound.”")}
             </FieldDescription>
             <FieldError id={`fb-${attempt.id}-err`}>{errors.nextStep?.message}</FieldError>
           </Field>
           <label className="flex items-start gap-3">
             <Checkbox {...form.register("revisionAllowed")} />
-            <span>Allow a new attempt after this feedback</span>
+            <span>{translate("Allow a new attempt after this feedback")}</span>
           </label>
           <Button type="submit" className="self-start" pending={isSubmitting} pendingLabel={translate("Sending…")}>
-            Send feedback
+            {translate("Send feedback")}
           </Button>
-          <Badge tone="outline" className="self-start">Not sent yet</Badge>
+          <Badge tone="outline" className="self-start">{translate("Not sent yet")}</Badge>
         </form>
       )}
     </article>

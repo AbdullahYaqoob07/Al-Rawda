@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
+import * as React from "react";
 import Link from "next/link";
 import { useTeacher } from "@/components/shell/guard";
 import { EmptyState, PageHeading, useDocumentTitle } from "@/components/shared/states";
@@ -17,15 +18,28 @@ export default function ReviewQueuePage() {
   const { t: translate } = useTranslation();
   useDocumentTitle("Reviews");
   const { state, teacher } = useTeacher();
-  const { values, set, reset, active } = useUrlFilters(["status", "track", "attempt"] as const, "alr:teach-reviews");
+  const { values, set, setMany, reset } = useUrlFilters(["status", "track", "attempt"] as const, "alr:teach-reviews");
   const status = values.status || "submitted";
-  const list = state.attempts
+  // The attempt being answered stays on screen after sending, so the confirmation is seen.
+  const [answered, setAnswered] = React.useState("");
+  const active = !!(values.status || values.track);
+  const matching = state.attempts
     .filter((a) => (status === "all" ? true : a.status === status))
     .filter((a) => !values.track || state.assignments.find((s) => s.id === a.assignmentId)?.track === values.track)
     .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
-  const selected = state.attempts.find((a) => a.id === values.attempt) ?? list[0];
+  const selected = state.attempts.find((a) => a.id === (values.attempt || answered)) ?? matching[0];
+  const list = !selected || matching.includes(selected) ? matching : [selected, ...matching];
   const waiting = state.attempts.filter((a) => a.status === "submitted");
   const nextWaiting = waiting.find((a) => a.id !== selected?.id);
+
+  function filter(patch: Parameters<typeof setMany>[0]) {
+    setAnswered("");
+    setMany({ ...patch, attempt: "" });
+  }
+  function resetFilters() {
+    setAnswered("");
+    reset();
+  }
 
   return (
     <>
@@ -35,29 +49,29 @@ export default function ReviewQueuePage() {
       <div className="grid gap-4 rounded-[16px] border border-border bg-card p-4 sm:grid-cols-3">
         <Field>
           <FieldLabel htmlFor="r-status">{translate("Status")}</FieldLabel>
-          <NativeSelect id="r-status" value={status} onChange={(e) => set("status", e.target.value === "submitted" ? "" : e.target.value)}>
-            <option value="submitted">Waiting for feedback ({waiting.length})</option>
+          <NativeSelect id="r-status" value={status} onChange={(e) => filter({ status: e.target.value === "submitted" ? "" : e.target.value })}>
+            <option value="submitted">{translate("Waiting for feedback ({{number}})", { number: waiting.length })}</option>
             <option value="reviewed">{translate("Feedback sent")}</option>
             <option value="all">{translate("All")}</option>
           </NativeSelect>
         </Field>
         <Field>
           <FieldLabel htmlFor="r-track">{translate("Track")}</FieldLabel>
-          <NativeSelect id="r-track" value={values.track || "all"} onChange={(e) => set("track", e.target.value)}>
+          <NativeSelect id="r-track" value={values.track || "all"} onChange={(e) => filter({ track: e.target.value })}>
             <option value="all">{translate("Both tracks")}</option>
             <option value="arabic">{translate("Arabic")}</option>
             <option value="quran">{translate("Qur’an")}</option>
           </NativeSelect>
         </Field>
         {active ? (
-          <Button variant="ghost" className="self-end" onClick={reset}>
+          <Button variant="ghost" className="self-end" onClick={resetFilters}>
             {translate("Reset filters")}
           </Button>
         ) : null}
       </div>
 
       {list.length === 0 ? (
-        <EmptyState title={status === "submitted" ? translate("Nothing waiting for feedback") : translate("No attempts match")} action={active ? <Button variant="secondary" onClick={reset}>{translate("Reset filters")}</Button> : undefined}>
+        <EmptyState title={status === "submitted" ? translate("Nothing waiting for feedback") : translate("No attempts match")} action={active ? <Button variant="secondary" onClick={resetFilters}>{translate("Reset filters")}</Button> : undefined}>
           {status === "submitted" ? translate("New submissions appear here as learners send them.") : translate("Try another filter.")}
         </EmptyState>
       ) : (
@@ -92,6 +106,7 @@ export default function ReviewQueuePage() {
                 state={state}
                 attempt={selected}
                 reviewer={teacher.name}
+                onSend={() => setAnswered(selected.id)}
                 nextHref={nextWaiting ? `/teach/reviews?attempt=${nextWaiting.id}` : undefined}
               />
             ) : null}
@@ -110,7 +125,7 @@ function ItemBody({ name, title, when, reviewed, n }: { name?: string; title?: s
         <span className="font-semibold">{name}</span>
         <Badge tone={reviewed ? "positive" : "warning"}>{reviewed ? translate("Sent") : translate("Waiting")}</Badge>
       </span>
-      <span className="text-[15px]">{title} · attempt {n}</span>
+      <span className="text-[15px]">{translate("{{title}} · attempt {{value}}", { title, value: n })}</span>
       <span className="text-sm text-muted-foreground">{formatDateTime(when)}</span>
     </>
   );
