@@ -14,7 +14,7 @@ import { Checkbox, Textarea } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/overlays";
 import { PILOT } from "@/content/pilot";
 import { confirmEnrollment, markThreadRead, sendMessage } from "@/lib/actions";
-import { cohortToday, formatYmd, toCohortDate } from "@/lib/dates";
+import { cohortToday, formatClock, formatYmd, toCohortDate } from "@/lib/dates";
 import { acceptAttr, CHAT_FILES, checkFiles } from "@/lib/files";
 import { previewOf, threadMessages, type Conversation } from "@/lib/messages";
 import { ApiError } from "@/lib/store";
@@ -22,8 +22,6 @@ import type { AppState, ChatMessage, Enrollment } from "@/lib/types";
 import { cn, formatMoney } from "@/lib/utils";
 
 type Viewer = "family" | "teacher";
-
-const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: PILOT.timezone });
 
 function dayLabel(iso: string) {
   const ymd = toCohortDate(new Date(iso));
@@ -35,9 +33,10 @@ function dayLabel(iso: string) {
   return formatYmd(ymd);
 }
 
-function shortWhen(iso: string) {
+function shortWhen(iso: string, translate: (key: string) => string) {
   const label = dayLabel(iso);
-  return label === "Today" ? timeFmt.format(new Date(iso)) : label === "Yesterday" ? "Yesterday" : formatYmd(toCohortDate(new Date(iso)), { month: "short", day: "numeric" });
+  if (label === "Today") return formatClock(iso);
+  return label === "Yesterday" ? translate(label) : formatYmd(toCohortDate(new Date(iso)), { month: "short", day: "numeric" });
 }
 
 /* ---------------- Inbox ---------------- */
@@ -53,11 +52,12 @@ export function ConversationList({
   onSelect: (enrollmentId: string) => void;
   viewer: Viewer;
 }) {
+  const { t: translate } = useTranslation();
   return (
     <ul className="flex flex-col">
       {items.map((c) => {
         const selected = c.enrollment.id === selectedId;
-        const title = viewer === "teacher" ? c.familyName : `${c.learnerName}’s enrollment`;
+        const title = viewer === "teacher" ? c.familyName : translate("{{name}}’s enrollment", { name: c.learnerName });
         return (
           <li key={c.enrollment.id} className="border-b border-border last:border-b-0">
             <button
@@ -70,8 +70,8 @@ export function ConversationList({
               )}
             >
               <span className="flex items-baseline justify-between gap-3">
-                <span className={cn("truncate", c.unread ? "font-bold" : "font-semibold")}>{title}</span>
-                {c.last ? <span className="shrink-0 text-[12.5px] text-muted-foreground">{shortWhen(c.last.sentAt)}</span> : null}
+                <span className={cn("line-clamp-2 min-w-0 wrap-anywhere", c.unread ? "font-bold" : "font-semibold")}>{title}</span>
+                {c.last ? <span className="shrink-0 text-[12.5px] text-muted-foreground">{shortWhen(c.last.sentAt, translate)}</span> : null}
               </span>
               <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-muted-foreground">
                 {viewer === "teacher" ? <span>{c.learnerName}</span> : null}
@@ -79,10 +79,11 @@ export function ConversationList({
                 <EnrollmentStatusBadge status={c.enrollment.status} />
               </span>
               <span className="flex items-baseline justify-between gap-3">
-                <span className={cn("line-clamp-1 text-[14px]", c.unread ? "text-foreground" : "text-muted-foreground")}>{previewOf(c.last)}</span>
+                <span className={cn("line-clamp-1 text-[14px]", c.unread ? "text-foreground" : "text-muted-foreground")}>{previewOf(c.last, translate)}</span>
                 {c.unread ? (
                   <span className="shrink-0 text-[13px] font-bold tabular-nums text-russet">
-                    {c.unread} new<span className="sr-only"> message{c.unread === 1 ? "" : "s"}</span>
+                    <span aria-hidden="true">{translate("{{number}} new", { number: c.unread })}</span>
+                    <span className="sr-only">{translate(c.unread === 1 ? "1 new message" : "{{number}} new messages", { number: c.unread })}</span>
                   </span>
                 ) : null}
               </span>
@@ -97,6 +98,7 @@ export function ConversationList({
 /* ---------------- Bank details (resolved when read, never stored in the message) ---------------- */
 
 export function BankDetailsCard({ enrollment }: { enrollment: Enrollment }) {
+  const { t: translate } = useTranslation();
   const [copied, setCopied] = React.useState(false);
   const rows: [string, React.ReactNode][] = [
     ["Account name", PILOT.bank.accountName],
@@ -109,7 +111,7 @@ export function BankDetailsCard({ enrollment }: { enrollment: Enrollment }) {
         <span className="font-mono font-semibold">{enrollment.reference}</span>
         <button
           type="button"
-          className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
+          className="-my-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(enrollment.reference);
@@ -119,7 +121,7 @@ export function BankDetailsCard({ enrollment }: { enrollment: Enrollment }) {
             }
           }}
         >
-          <Copy className="size-3.5" aria-hidden="true" /> {copied ? "Copied" : "Copy"}
+          <Copy className="size-3.5" aria-hidden="true" /> {copied ? translate("Copied") : translate("Copy")}
         </button>
       </span>,
     ],
@@ -127,18 +129,18 @@ export function BankDetailsCard({ enrollment }: { enrollment: Enrollment }) {
   return (
     <div className="w-full min-w-0 max-w-[400px] rounded-[16px] border border-border border-s-[3px] border-s-primary bg-card p-4">
       <p className="flex items-center gap-2 font-semibold">
-        <Landmark className="size-4 text-primary" aria-hidden="true" /> Bank transfer details
+        <Landmark className="size-4 text-primary" aria-hidden="true" />{" "}{translate("Bank transfer details")}
       </p>
       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[14.5px]">
         {rows.map(([k, v]) => (
           <React.Fragment key={k}>
-            <dt className="text-muted-foreground">{k}</dt>
+            <dt className="text-muted-foreground">{translate(k)}</dt>
             <dd className="min-w-0 break-words">{v}</dd>
           </React.Fragment>
         ))}
       </dl>
       <p className="mt-3 text-[13px] text-muted-foreground">
-        {enrollment.status === "confirmed" ? "Payment confirmed. No transfer is needed." : "Include the reference so the payment can be matched."}
+        {enrollment.status === "confirmed" ? translate("Payment confirmed. No transfer is needed.") : translate("Include the reference so the payment can be matched.")}
       </p>
     </div>
   );
@@ -152,12 +154,13 @@ const KIND_NOTE: Partial<Record<ChatMessage["kind"], string>> = {
 };
 
 function MessageItem({ m, mine, enrollment }: { m: ChatMessage; mine: boolean; enrollment: Enrollment }) {
+  const { t: translate } = useTranslation();
   const note = KIND_NOTE[m.kind];
   return (
     <li className={cn("pop-in flex max-w-[88%] flex-col gap-1.5 sm:max-w-[75%]", mine ? "items-end self-end" : "items-start self-start")}>
       <p className="text-[12.5px] text-muted-foreground">
-        <span className="font-semibold text-foreground">{mine ? "You" : m.authorName}</span> · {timeFmt.format(new Date(m.sentAt))}
-        {note ? <span className="font-semibold text-russet"> · {note}</span> : null}
+        <span className="font-semibold text-foreground">{mine ? translate("You") : m.authorName}</span> · {formatClock(m.sentAt)}
+        {note ? <span className="font-semibold text-russet"> · {translate(note)}</span> : null}
       </p>
       {m.body ? (
         <div
@@ -183,11 +186,19 @@ function MessageItem({ m, mine, enrollment }: { m: ChatMessage; mine: boolean; e
 
 /* ---------------- Conversation ---------------- */
 
+export interface MessageDraft {
+  body: string;
+  files: File[];
+}
+const EMPTY_DRAFT: MessageDraft = { body: "", files: [] };
+
 export function ConversationView({
   state,
   conv,
   viewer,
   authorName,
+  draft = EMPTY_DRAFT,
+  onDraftChange,
   onBack,
   className,
 }: {
@@ -195,6 +206,8 @@ export function ConversationView({
   conv: Conversation;
   viewer: Viewer;
   authorName: string;
+  draft?: MessageDraft;
+  onDraftChange: (change: (current?: MessageDraft) => MessageDraft) => void;
   onBack?: () => void;
   className?: string;
 }) {
@@ -206,8 +219,9 @@ export function ConversationView({
   const logRef = React.useRef<HTMLDivElement>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const textRef = React.useRef<HTMLTextAreaElement>(null);
-  const [body, setBody] = React.useState("");
-  const [files, setFiles] = React.useState<File[]>([]);
+  const { body, files } = draft;
+  const setBody = (value: string) => onDraftChange((d = EMPTY_DRAFT) => ({ ...d, body: value }));
+  const setFiles = (change: (files: File[]) => File[]) => onDraftChange((d = EMPTY_DRAFT) => ({ ...d, files: change(d.files) }));
   const [asProof, setAsProof] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState<null | "send" | "bank">(null);
@@ -245,7 +259,7 @@ export function ConversationView({
   function addFiles(list: FileList | File[] | null) {
     const picked = Array.from(list ?? []);
     if (!picked.length) return;
-    const problem = checkFiles(picked, files.length, CHAT_FILES);
+    const problem = checkFiles(picked, files.length, CHAT_FILES, translate);
     setError(problem);
     if (!problem) setFiles((f) => [...f, ...picked]);
   }
@@ -264,12 +278,11 @@ export function ConversationView({
         body,
         files,
       });
-      setBody("");
-      setFiles([]);
+      onDraftChange(() => EMPTY_DRAFT);
       setAsProof(true);
       textRef.current?.focus();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "That didn’t send. Your message is still here. Try again.");
+      setError(err instanceof ApiError ? translate(err.message) : translate("That didn’t send. Your message is still here. Try again."));
     } finally {
       setPending(null);
     }
@@ -292,7 +305,7 @@ export function ConversationView({
         });
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "That didn’t send. Try again.");
+      setError(err instanceof ApiError ? translate(err.message) : translate("That didn’t send. Try again."));
     } finally {
       setPending(null);
     }
@@ -309,14 +322,14 @@ export function ConversationView({
     <section aria-labelledby={`${ids}-h`} className={cn("flex min-w-0 flex-col", className)}>
       <header className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:px-6">
         {onBack ? (
-          <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 self-start text-[14px] font-semibold text-primary lg:hidden">
-            <ArrowLeft className="directional-icon size-4" aria-hidden="true" /> All conversations
+          <button type="button" onClick={onBack} className="-my-2 inline-flex min-h-11 items-center gap-1.5 self-start text-[14px] font-semibold text-primary lg:hidden">
+            <ArrowLeft className="directional-icon size-4" aria-hidden="true" />{" "}{translate("All conversations")}
           </button>
         ) : null}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h2 id={`${ids}-h`} className="font-display text-[22px] font-semibold leading-tight">
-              {viewer === "teacher" ? conv.familyName : "Your teacher"}
+              {viewer === "teacher" ? conv.familyName : translate("Your teacher")}
             </h2>
             <p className="flex flex-wrap items-baseline gap-x-2 text-[14px] text-muted-foreground">
               <span>{conv.learnerName}</span>
@@ -331,7 +344,7 @@ export function ConversationView({
           <div className="flex flex-wrap gap-2">
             {paying ? (
               <Button size="sm" variant="secondary" onClick={bankMessage} pending={pending === "bank"} pendingLabel={translate("Sending…")} disabled={!!pending}>
-                <Landmark aria-hidden="true" /> {viewer === "family" ? "Ask for bank details" : "Share bank details"}
+                <Landmark aria-hidden="true" /> {viewer === "family" ? translate("Ask for bank details") : translate("Share bank details")}
               </Button>
             ) : null}
             {viewer === "teacher" && paying ? (
@@ -341,7 +354,7 @@ export function ConversationView({
             ) : null}
             {viewer === "teacher" ? (
               <Link href={`/teach/enrollments/${e.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                Open enrollment
+                {translate("Open enrollment")}
               </Link>
             ) : null}
           </div>
@@ -351,21 +364,21 @@ export function ConversationView({
       <div
         ref={logRef}
         role="log"
-        aria-label={`Messages about ${conv.learnerName}’s enrollment`}
+        aria-label={translate("Messages about {{learnerName}}’s enrollment", { learnerName: conv.learnerName })}
         tabIndex={0}
         className="flex h-[min(56dvh,520px)] min-h-[260px] flex-col gap-5 overflow-y-auto overscroll-contain bg-background/45 px-4 py-5 focus-visible:outline-offset-[-3px] sm:px-6"
       >
         {days.length === 0 ? (
           <p className="m-auto max-w-[340px] text-center text-muted-foreground">
             {viewer === "family"
-              ? "Ask about payment, send a screenshot of your transfer, or ask anything about the course. Only you and the teacher can see this conversation."
-              : `No messages yet. Start the conversation with ${conv.familyName}.`}
+              ? translate("Ask about payment, send a screenshot of your transfer, or ask anything about the course. Only you and the teacher can see this conversation.")
+              : translate("No messages yet. Start the conversation with {{familyName}}.", { familyName: conv.familyName })}
           </p>
         ) : (
           days.map((d) => (
             <div key={d.label} className="flex flex-col gap-4">
               <p className="flex items-center gap-3 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-                {d.label}
+                {translate(d.label)}
               </p>
               <ul className="flex flex-col gap-4">
                 {d.items.map((m) => (
@@ -388,23 +401,23 @@ export function ConversationView({
       >
         {viewer === "family" && paying ? (
           <p className="text-[13.5px] text-muted-foreground">
-            Crop screenshots to the transfer itself. Never send passwords, card numbers or one-time codes.
+            {translate("Crop screenshots to the transfer itself. Never send passwords, card numbers or one-time codes.")}
           </p>
         ) : null}
         {files.length ? (
-          <ul className="flex flex-wrap gap-2" aria-label="Files to send">
+          <ul className="flex flex-wrap gap-2" aria-label={translate("Files to send")}>
             {files.map((f, i) => (
               <li key={`${f.name}-${i}`} className="pop-in flex max-w-full items-center gap-2 rounded-[12px] border border-border bg-card py-1.5 ps-3 pe-1">
                 <FileKindIcon file={{ name: f.name, mediaType: f.type }} className="size-4" />
                 <span className="min-w-0">
-                  <span className="block max-w-[200px] truncate text-[14px] font-medium">{f.name}</span>
-                  <span className="block text-[12px] text-muted-foreground">{fileMeta({ name: f.name, mediaType: f.type, byteCount: f.size })}</span>
+                  <span className="line-clamp-2 max-w-[200px] text-[14px] font-medium wrap-anywhere">{f.name}</span>
+                  <span className="block text-[12px] text-muted-foreground">{fileMeta({ name: f.name, mediaType: f.type, byteCount: f.size }, translate)}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}
                   className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-8")}
-                  aria-label={`Remove ${f.name}`}
+                  aria-label={translate("Remove {{name}}", { name: f.name })}
                 >
                   <X aria-hidden="true" />
                 </button>
@@ -413,7 +426,7 @@ export function ConversationView({
           </ul>
         ) : null}
         <label htmlFor={`${ids}-body`} className="sr-only">
-          Message
+          {translate("Message")}
         </label>
         <Textarea
           ref={textRef}
@@ -429,12 +442,14 @@ export function ConversationView({
             }
           }}
           onKeyDown={(ev) => {
-            if (ev.key === "Enter" && !ev.shiftKey && !ev.nativeEvent.isComposing) {
+            // On-screen keyboards have no Shift + Enter, so there Enter adds a line and Send sends.
+            const touch = window.matchMedia("(pointer: coarse)").matches;
+            if (ev.key === "Enter" && !ev.shiftKey && !touch && !ev.nativeEvent.isComposing) {
               ev.preventDefault();
               void send();
             }
           }}
-          placeholder={viewer === "family" ? "Write to the teacher" : `Write to ${conv.familyName}`}
+          placeholder={viewer === "family" ? translate("Write to the teacher") : translate("Write to {{familyName}}", { familyName: conv.familyName })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${ids}-err` : undefined}
           className="min-h-[56px] resize-none"
@@ -458,28 +473,29 @@ export function ConversationView({
               }}
             />
             <Button type="button" variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
-              <Paperclip aria-hidden="true" /> Attach files
+              <Paperclip aria-hidden="true" />{" "}{translate("Attach files")}
             </Button>
             {viewer === "family" && paying && files.length ? (
               <label className="flex items-center gap-2 text-[14px]">
                 <Checkbox checked={asProof} onChange={(ev) => setAsProof(ev.target.checked)} />
-                This is proof of my payment
+                {translate("This is proof of my payment")}
               </label>
             ) : null}
           </div>
           <Button type="submit" pending={pending === "send"} pendingLabel={translate("Sending…")} disabled={!!pending}>
-            <SendHorizontal aria-hidden="true" /> Send
+            <SendHorizontal aria-hidden="true" />{" "}{translate("Send")}
           </Button>
         </div>
-        <p className="text-[12.5px] text-muted-foreground">Images, PDF or Office files up to 10 MB. Press Enter to send, Shift + Enter for a new line.</p>
+        <p className="text-[12.5px] text-muted-foreground">{translate("Images, PDF or Office files up to 10 MB.")}{" "}
+          <span className="pointer-coarse:hidden">{translate("Press Enter to send, Shift + Enter for a new line.")}</span></p>
       </form>
 
       {viewer === "teacher" ? (
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title={`Confirm payment for ${conv.learnerName}?`}
-          description={`Only confirm once the transfer of ${formatMoney(e.amountCents, e.currency)} with reference ${e.reference} shows in the account. A screenshot alone isn’t proof.`}
+          title={translate("Confirm payment for {{learnerName}}?", { learnerName: conv.learnerName })}
+          description={translate("Only confirm once the transfer of {{amount}} with reference {{reference}} shows in the account. A screenshot alone isn’t proof.", { amount: formatMoney(e.amountCents, e.currency), reference: e.reference })}
           confirmLabel={translate("Confirm payment")}
           pending={confirming}
           pendingLabel={translate("Confirming…")}
@@ -488,9 +504,9 @@ export function ConversationView({
             try {
               await confirmEnrollment(e.id);
               setConfirmOpen(false);
-              toast.success(`Payment confirmed. ${conv.learnerName}’s classroom is open.`);
+              toast.success(translate("Payment confirmed. {{learnerName}}’s classroom is open.", { learnerName: conv.learnerName }));
             } catch (err) {
-              toast.error(err instanceof ApiError ? err.message : "That didn’t go through. Try again.");
+              toast.error(err instanceof ApiError ? translate(err.message) : translate("That didn’t go through. Try again."));
             } finally {
               setConfirming(false);
             }
