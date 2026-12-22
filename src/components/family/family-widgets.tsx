@@ -13,9 +13,10 @@ import { ProgressBar } from "@/components/ui/misc";
 import { focusNextHeading } from "@/components/shared/states";
 import { CODE_TTL_MIN, enterClassroomAsFamily, formatCode, issueClassroomCode } from "@/lib/actions";
 import { PILOT } from "@/content/pilot";
+import { knownAuthMode } from "@/lib/auth-client";
 import { formatDateTime } from "@/lib/dates";
 import { feedbackReady, progressOf, quranReviews, vocabCounts } from "@/lib/selectors";
-import { ApiError, simulateRead } from "@/lib/store";
+import { ApiError, readState } from "@/lib/store";
 import type { AppState, Learner } from "@/lib/types";
 
 export async function copyText(text: string, what: string, translate: (key: string, values?: Record<string, unknown>) => string) {
@@ -62,7 +63,7 @@ export function ClassroomCodePanel({ state, learner }: { state: AppState; learne
             {formatCode(current.code)}
           </p>
           <p className="text-sm text-muted-foreground">
-            {translate("Expires at {{when}}. Works once, on any device. Making a new code cancels this one.", { when: formatDateTime(current.expiresAt) })}
+            {translate("Works once, until {{when}}. A new code cancels it.", { when: formatDateTime(current.expiresAt) })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -83,7 +84,7 @@ export function ClassroomCodePanel({ state, learner }: { state: AppState; learne
       ) : (
         <>
           <p className="text-[15px] text-muted-foreground">
-            {translate("Your child types this code on the Student sign-in screen. It lasts {{minutes}} minutes and works once.", { minutes: CODE_TTL_MIN })}
+            {translate("Your child enters this on Student sign-in. It works once, for {{minutes}} minutes.", { minutes: CODE_TTL_MIN })}
           </p>
           <Button onClick={make} pending={pending} pendingLabel={translate("Creating code…")} className="self-start">
             {translate("Create classroom code")}
@@ -110,7 +111,7 @@ export function EnterClassroomButton({ learner, variant = "primary" }: { learner
         open={open}
         onOpenChange={setOpen}
         title={translate("Open the classroom for {{name}} on this device?", { name: learner.displayName })}
-        description={translate("Student mode replaces your family access in this browser. To come back to payments and settings, sign in again with your email.")}
+        description={translate("Student mode replaces your family access on this device. Sign in again to come back.")}
         confirmLabel={translate("Enter as {{name}}", { name: learner.displayName })}
         cancelLabel={translate("Stay here")}
         onConfirm={() => {
@@ -136,7 +137,7 @@ export function WeeklySummary({ state, learner }: { state: AppState; learner: Le
   const [details, setDetails] = React.useState(false);
   const [loadedAt, setLoadedAt] = React.useState<string>("");
   const fetchSummary = React.useCallback(() => {
-    simulateRead(400)
+    readState(400)
       .then(() => {
         setStatus("ready");
         setLoadedAt(new Date().toISOString());
@@ -224,7 +225,7 @@ export function WeeklySummary({ state, learner }: { state: AppState; learner: Le
               </p>
               <p className="text-muted-foreground">
                 {v.hintAssisted > 0
-                  ? translate(v.hintAssisted === 1 ? "1 word was answered with a hint and will come up again for independent recall." : "{{number}} words were answered with a hint and will come up again for independent recall.", { number: v.hintAssisted })
+                  ? translate(v.hintAssisted === 1 ? "1 word used a hint and will come up again." : "{{number}} words used a hint and will come up again.", { number: v.hintAssisted })
                   : translate("No hint-assisted words waiting for review.")}
               </p>
             </div>
@@ -238,6 +239,7 @@ export function WeeklySummary({ state, learner }: { state: AppState; learner: Le
 export function PaymentInstructions({ enrollmentId, reference, amount, deadline }: { enrollmentId: string; reference: string; amount: string; deadline?: string }) {
   const { t: translate } = useTranslation();
   const [copied, setCopied] = React.useState(false);
+  const live = knownAuthMode() === "server";
   return (
     <div className="flex flex-col gap-3 rounded-[14px] border border-border bg-background/60 p-3 sm:p-4">
       <h3 className="font-sans text-[16px] font-semibold">{translate("Payment instructions")}</h3>
@@ -246,12 +248,16 @@ export function PaymentInstructions({ enrollmentId, reference, amount, deadline 
         <dd className="font-semibold">{amount}</dd>
         <dt className="text-muted-foreground">{translate("Method")}</dt>
         <dd>{translate("Bank transfer")}</dd>
+        {live ? null : (
+          <>
         <dt className="text-muted-foreground">{translate("Account name")}</dt>
         <dd>{PILOT.bank.accountName}</dd>
         <dt className="text-muted-foreground">{translate("Account no.")}</dt>
         <dd className="font-mono">{PILOT.bank.accountNumber}</dd>
         <dt className="text-muted-foreground">{translate("Routing no.")}</dt>
         <dd className="font-mono">{PILOT.bank.routingNumber}</dd>
+          </>
+        )}
         {deadline ? (
           <>
             <dt className="text-muted-foreground">{translate("Pay by")}</dt>
@@ -270,7 +276,7 @@ export function PaymentInstructions({ enrollmentId, reference, amount, deadline 
         {copied ? translate("Reference copied.") : ""}
       </p>
       <p className="text-sm text-muted-foreground">
-        {translate("Include the reference so the instructor can match your transfer. Confirmation usually takes up to three days. Questions, or a screenshot of your transfer?")}{" "}
+        {live ? translate("Ask for the bank details in Messages, then include the reference with your transfer.") : translate("Include the reference with your transfer.")}{" "}
         <Link href={`/family/messages?enrollment=${enrollmentId}`} className="font-medium underline">
           {translate("Message the teacher")}
         </Link>

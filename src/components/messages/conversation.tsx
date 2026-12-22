@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/ui/overlays";
 import { PILOT } from "@/content/pilot";
 import { confirmEnrollment, markThreadRead, sendMessage } from "@/lib/actions";
 import { cohortToday, formatClock, formatYmd, toCohortDate } from "@/lib/dates";
+import { knownAuthMode } from "@/lib/auth-client";
 import { acceptAttr, CHAT_FILES, checkFiles } from "@/lib/files";
 import { previewOf, threadMessages, type Conversation } from "@/lib/messages";
 import { ApiError } from "@/lib/store";
@@ -97,13 +98,17 @@ export function ConversationList({
 
 /* ---------------- Bank details (resolved when read, never stored in the message) ---------------- */
 
+const SAMPLE_BANK: [string, React.ReactNode][] = [
+  ["Account name", PILOT.bank.accountName],
+  ["Account no.", <span key="a" className="font-mono">{PILOT.bank.accountNumber}</span>],
+  ["Routing no.", <span key="r" className="font-mono">{PILOT.bank.routingNumber}</span>],
+];
+
 export function BankDetailsCard({ enrollment }: { enrollment: Enrollment }) {
   const { t: translate } = useTranslation();
   const [copied, setCopied] = React.useState(false);
   const rows: [string, React.ReactNode][] = [
-    ["Account name", PILOT.bank.accountName],
-    ["Account no.", <span key="a" className="font-mono">{PILOT.bank.accountNumber}</span>],
-    ["Routing no.", <span key="r" className="font-mono">{PILOT.bank.routingNumber}</span>],
+    ...(knownAuthMode() === "server" ? [] : SAMPLE_BANK),
     ["Amount", formatMoney(enrollment.amountCents, enrollment.currency)],
     [
       "Reference",
@@ -289,6 +294,12 @@ export function ConversationView({
   }
 
   async function bankMessage() {
+    // No real account is stored in the app, so on the live site the teacher types it into the message.
+    if (viewer === "teacher" && knownAuthMode() === "server") {
+      setBody(`${translate("Account name")}: \n${translate("Account no.")}: \n${translate("Routing no.")}: \n${translate("Reference")}: ${e.reference}`);
+      requestAnimationFrame(() => textRef.current?.focus());
+      return;
+    }
     setPending("bank");
     setError(null);
     try {
@@ -371,7 +382,7 @@ export function ConversationView({
         {days.length === 0 ? (
           <p className="m-auto max-w-[340px] text-center text-muted-foreground">
             {viewer === "family"
-              ? translate("Ask about payment, send a screenshot of your transfer, or ask anything about the course. Only you and the teacher can see this conversation.")
+              ? translate("Ask about payment or the course. Only you and the teacher can see this.")
               : translate("No messages yet. Start the conversation with {{familyName}}.", { familyName: conv.familyName })}
           </p>
         ) : (
@@ -401,7 +412,7 @@ export function ConversationView({
       >
         {viewer === "family" && paying ? (
           <p className="text-[13.5px] text-muted-foreground">
-            {translate("Crop screenshots to the transfer itself. Never send passwords, card numbers or one-time codes.")}
+            {translate("Never send passwords or card numbers.")}
           </p>
         ) : null}
         {files.length ? (
@@ -495,7 +506,7 @@ export function ConversationView({
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
           title={translate("Confirm payment for {{learnerName}}?", { learnerName: conv.learnerName })}
-          description={translate("Only confirm once the transfer of {{amount}} with reference {{reference}} shows in the account. A screenshot alone isn’t proof.", { amount: formatMoney(e.amountCents, e.currency), reference: e.reference })}
+          description={translate("Confirm only after {{amount}} with reference {{reference}} reaches the account.", { amount: formatMoney(e.amountCents, e.currency), reference: e.reference })}
           confirmLabel={translate("Confirm payment")}
           pending={confirming}
           pendingLabel={translate("Confirming…")}

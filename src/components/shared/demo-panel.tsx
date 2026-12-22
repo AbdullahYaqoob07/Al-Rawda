@@ -32,13 +32,13 @@ export function DemoPanel() {
           <dl className="grid gap-4 sm:grid-cols-[180px_1fr]">
             <dt className="font-semibold">{translate("Parent / guardian")}</dt>
             <dd>
-              {translate("Family sign-in → {{email}}. Amina is confirmed, Idris is pending payment. Any other email starts a new, empty family.", { email: DEMO.familyEmail })}
+              {DEMO.familyEmail}
             </dd>
             <dt className="font-semibold">{translate("Teacher")}</dt>
-            <dd>{translate("Teacher sign-in → {{email}}. The first time, choose “Forgot password?” to set a test password.", { email: DEMO.teacherEmail })}</dd>
+            <dd>{translate("{{email}}. Choose “Forgot password?” to set a password.", { email: DEMO.teacherEmail })}</dd>
             <dt className="font-semibold">{translate("Student")}</dt>
             <dd>
-              {translate("Codes come from the family area (Create classroom code) or the demo button on the Student sign-in panel. Codes work once and expire after 30 minutes.")}
+              {translate("Create a code in the family area, or use the demo button on Student sign-in.")}
             </dd>
           </dl>
         </CardContent>
@@ -50,15 +50,11 @@ export function DemoPanel() {
         </CardHeader>
         <CardContent>
           <ol className="list-decimal space-y-2 ps-5">
-            <li>{translate("Teacher confirms Idris’s pending enrollment → parent creates a code → Idris enters the classroom with both tracks.")}</li>
-            <li>{translate("Press “Start the next class now” below → Amina’s Home and Schedule show Join class, which opens Google Meet in a new tab.")}</li>
-            <li>{translate("Teacher edits a class in Cohorts → Timetable to change its Google Meet link for one class or every upcoming class.")}</li>
-            <li>{translate("Amina resumes Arabic practice at question 2, uses a hint, refreshes, and finishes. The quiz is marked automatically.")}</li>
-            <li>{translate("Amina submits her Arabic assignment → teacher gives a mark and feedback in Reviews → the mark appears in Amina’s Grades.")}</li>
-            <li>{translate("Teacher opens Amina in the Gradebook, adds a recitation mark and publishes the week’s report → the parent sees it under Grades.")}</li>
-            <li>{translate("Teacher schedules the draft story on an occupied date to see conflict recovery, then picks a free date.")}</li>
-            <li>{translate("Teacher moves today’s story to another day to see the learner’s “no new story today” state.")}</li>
-            <li>{translate("The Yunus story has a narration file that is intentionally missing, to show “Audio couldn’t load”.")}</li>
+            <li>{translate("Confirm Idris’s enrollment as the teacher, then create a code as the parent.")}</li>
+            <li>{translate("Press “Start the next class now” below, then join it as the student.")}</li>
+            <li>{translate("Finish an Arabic practice as the student.")}</li>
+            <li>{translate("Send an assignment as the student, then mark it as the teacher.")}</li>
+            <li>{translate("As the teacher, add a mark in the Gradebook and publish the week’s report.")}</li>
           </ol>
         </CardContent>
       </Card>
@@ -109,9 +105,6 @@ export function DemoPanel() {
               {translate("Reset demo data")}
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {translate("Offline handling can be tried with your browser’s offline mode. Saves are refused while offline and your work is kept.")}
-          </p>
           <Link href="/" className="font-medium underline underline-offset-4">
             {translate("Back to home")}
           </Link>
@@ -122,7 +115,7 @@ export function DemoPanel() {
         open={confirmReset}
         onOpenChange={setConfirmReset}
         title={translate("Reset all demo data?")}
-        description={translate("This restores the sample enrollments, lessons, stories, marks, reports and feedback, and signs you out. Changes you made in this browser will be lost.")}
+        description={translate("Your changes in this browser will be lost, and you’ll be signed out.")}
         confirmLabel={translate("Reset demo data")}
         destructive
         onConfirm={() => {

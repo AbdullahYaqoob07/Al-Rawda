@@ -1,3 +1,4 @@
+import { resolveAuth } from "@/server/auth";
 import { getTranslations } from "@/lib/i18n/server";
 import Link from "next/link";
 import { EnrollLink } from "@/components/public/enroll-link";
@@ -36,6 +37,8 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
 
 export async function SiteFooter() {
   const translate = await getTranslations();
+  const demo = resolveAuth().mode === "demo";
+  const columns = COLUMNS.map((c) => ({ ...c, links: c.links.filter(([, href]) => demo || href !== "/demo") }));
   return (
     <footer className="mt-6 overflow-hidden bg-foreground text-[#f2e4d2]">
       <div className="container-marketing grid gap-6 py-6 lg:grid-cols-[1.3fr_2.7fr]">
@@ -47,20 +50,15 @@ export async function SiteFooter() {
             <span className="font-display text-[22px] font-semibold text-white">{translate("Al Rawda")}</span>
           </Link>
           <p className="max-w-[34ch] text-[15px] leading-6 text-[#e2c7a2]">
-            {translate("An online school teaching Arabic and Qur’an to children aged {{ages}}, in small live classes on Google Meet.", { ages: PILOT.ages })}
+            {translate("Live Arabic and Qur’an classes for children aged {{ages}}.", { ages: PILOT.ages })}
           </p>
           <ul className="flex flex-col gap-1.5 text-[15px] text-[#e2c7a2]">
             <li>{translate("Classes Tuesday and Thursday, {{timezone}}", { timezone: translate(PILOT.timezoneLabel) })}</li>
-            <li>
-              <a href="mailto:hello@alrawda.example" className="transition-colors duration-[var(--dur-2)] hover:text-[#fff9ef]">
-                hello@alrawda.example
-              </a>
-            </li>
           </ul>
         </div>
 
         <div className="grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-3">
-          {COLUMNS.map((col) => (
+          {columns.map((col) => (
             <nav key={col.title} aria-label={translate(col.title)} className="flex flex-col gap-3">
               <h2 className="font-sans text-[13px] font-medium text-[#cfae8c]">{translate(col.title)}</h2>
               <ul className="flex flex-col gap-2.5 text-[15px]">
