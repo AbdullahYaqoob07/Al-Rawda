@@ -17,9 +17,10 @@ interface __BaseEnv_CloudflareEnv {
 	SMTP_USER: string;
 	SMTP_PASSWORD: string;
 	SMTP_FROM: string;
-	MUX_SOURCE_SECRET: string;
 	MUX_TOKEN_ID: string;
 	MUX_TOKEN_SECRET: string;
+	MUX_UPLOAD_TOKEN_ID?: string;
+	MUX_UPLOAD_TOKEN_SECRET?: string;
 	MUX_SIGNING_KEY_ID: string;
 	MUX_SIGNING_PRIVATE_KEY: string;
 	WORKER_SELF_REFERENCE: Service<typeof import("./.open-next/worker").default>;
@@ -35,7 +36,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "BETTER_AUTH_URL" | "BETTER_AUTH_ALLOWED_HOSTS" | "BETTER_AUTH_TRUSTED_ORIGINS" | "AUTH_EMAIL_DELIVERY" | "BETTER_AUTH_SECRET" | "TEACHER_EMAIL" | "SMTP_HOST" | "SMTP_PORT" | "SMTP_USER" | "SMTP_PASSWORD" | "SMTP_FROM" | "MUX_SOURCE_SECRET" | "MUX_TOKEN_ID" | "MUX_TOKEN_SECRET" | "MUX_SIGNING_KEY_ID" | "MUX_SIGNING_PRIVATE_KEY">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "BETTER_AUTH_URL" | "BETTER_AUTH_ALLOWED_HOSTS" | "BETTER_AUTH_TRUSTED_ORIGINS" | "AUTH_EMAIL_DELIVERY" | "BETTER_AUTH_SECRET" | "TEACHER_EMAIL" | "SMTP_HOST" | "SMTP_PORT" | "SMTP_USER" | "SMTP_PASSWORD" | "SMTP_FROM" | "MUX_TOKEN_ID" | "MUX_TOKEN_SECRET" | "MUX_UPLOAD_TOKEN_ID" | "MUX_UPLOAD_TOKEN_SECRET" | "MUX_SIGNING_KEY_ID" | "MUX_SIGNING_PRIVATE_KEY">> {}
 }
 declare module "*.txt" {
 	const value: string;

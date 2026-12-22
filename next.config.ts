@@ -10,8 +10,6 @@ const nextConfig: NextConfig = {
       { source: "/learn/:path*", headers: privateHeaders },
       { source: "/teach/:path*", headers: privateHeaders },
       { source: "/family/:path*", headers: privateHeaders },
-      // The sign-in landing page: server links carry the one-time token in the URL fragment (never sent to
-      // the server); demo fixture links still use ?token=. Either way, keep the page out of caches and referrers.
       { source: "/sign-in/verify", headers: [...privateHeaders, { key: "Referrer-Policy", value: "no-referrer" }] },
     ];
   },

@@ -1,5 +1,5 @@
-import { otp } from "@/server/otp";
+import { adultAuth } from "@/server/otp";
 
 export function POST(request: Request) {
-  return otp(request, true);
+  return adultAuth(request, "verify");
 }

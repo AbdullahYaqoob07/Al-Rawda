@@ -47,8 +47,8 @@ export function smtp(env: MailSettings) {
     await transport.sendMail({
       from: { name: "Al Rawda", address: from },
       to,
-      subject: "Your Al Rawda sign-in code",
-      text: `Your Al Rawda sign-in code is ${code}. It expires in 10 minutes. Never share this code. If you didn't request it, ignore this email.`,
+      subject: "Your Al Rawda password verification code",
+      text: `Your Al Rawda password verification code is ${code}. It expires in 10 minutes. Never share this code. If you didn't request it, ignore this email.`,
     });
   };
 }

@@ -20,6 +20,6 @@ export async function access(request: Request) {
 }
 export type Stored = { id: string; descriptor: string; mux_id: string | null };
 export async function discard(env: CloudflareEnv, file: Stored) {
-  await env.FILES.delete("materials/" + file.id);
+  if (!file.mux_id?.startsWith("upload:")) await env.FILES.delete("materials/" + file.id);
   if (file.mux_id) await mux(env)?.remove(file.mux_id);
 }

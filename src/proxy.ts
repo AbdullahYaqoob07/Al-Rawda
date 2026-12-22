@@ -29,10 +29,7 @@ export function proxy(req: NextRequest) {
   const next = encodeURIComponent(pathname + search);
   const url = req.nextUrl.clone();
   url.search = "";
-  if (pathname.startsWith("/teach")) {
-    url.pathname = "/sign-in";
-    url.search = `?role=teacher&next=${next}`;
-  } else if (pathname.startsWith("/learn")) {
+  if (pathname.startsWith("/learn")) {
     url.pathname = "/sign-in";
     url.search = `?role=student&next=${next}`;
   } else {

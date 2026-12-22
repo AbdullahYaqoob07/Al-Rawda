@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync, randomUUID } from "node:crypto";
+import { generateKeyPairSync } from "node:crypto";
 import { jwtVerify } from "jose";
-import { mux, sourceId, sourceUrl } from "../src/server/mux.ts";
+import { mux } from "../src/server/mux.ts";
 import { smtp } from "../src/server/email.ts";
 import mailer from "nodemailer";
 
@@ -25,14 +25,11 @@ test("SMTP enforces TLS and preserves leading zeroes", async (t) => {
   assert.match(text, /001234/);
 });
 
-test("Mux receives an expiring R2 URL and returns signed playback only after processing", async (t) => {
-  const secret = randomUUID();
-  const url = await sourceUrl("https://example.org", secret, "file-id");
-  const token = new URL(url).searchParams.get("token")!;
-  assert.equal(await sourceId(token, secret), "file-id");
-  await assert.rejects(sourceId(token, randomUUID()));
+test("Mux direct uploads use the allowed origin and signed playback", async (t) => {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const client = mux({
+    MUX_UPLOAD_TOKEN_ID: "video",
+    MUX_UPLOAD_TOKEN_SECRET: "upload",
     MUX_TOKEN_ID: "id",
     MUX_TOKEN_SECRET: "secret",
     MUX_SIGNING_KEY_ID: "kid",
@@ -40,21 +37,32 @@ test("Mux receives an expiring R2 URL and returns signed playback only after pro
   })!;
   let status = "preparing";
   t.mock.method(globalThis, "fetch", async (endpoint: string, init: RequestInit) => {
-    assert.equal(endpoint, "https://api.mux.com/video/v1/assets" + (init.method === "POST" ? "" : "/asset"));
+    const base = "https://api.mux.com/video/v1/";
+    const pair = endpoint.startsWith(base + "uploads") ? "video:upload" : "id:secret";
+    assert.equal(new Headers(init.headers).get("Authorization"), "Basic " + btoa(pair));
+    if (endpoint === base + "uploads/direct") return Response.json({ data: { asset_id: "asset" } });
     if (init.method === "POST") {
       const body = JSON.parse(String(init.body));
-      assert.deepEqual(body.inputs, [{ url }]);
-      assert.deepEqual(body.playback_policies, ["signed"]);
+      assert.equal(endpoint, base + "uploads");
+      assert.equal(body.cors_origin, "https://example.org");
+      assert.deepEqual(body.new_asset_settings.playback_policies, ["signed"]);
+      return Response.json({ data: { id: "direct", url: "https://upload.example.org" } });
     }
+    assert.equal(endpoint, base + "assets/asset");
     return Response.json({ data: { id: "asset", status, playback_ids: [{ policy: "signed", id: "play" }] } });
   });
-  const asset = await client.create(url);
+  const { ref: asset, url } = await client.createUpload("https://example.org");
+  assert.equal(url, "https://upload.example.org");
+  assert.equal(asset, "upload:direct");
+  assert.deepEqual(await client.playback("asset"), { status: "preparing" });
   assert.deepEqual(await client.playback(asset), { status: "preparing" });
   status = "ready";
-  const playback = new URL((await client.playback(asset)).url!);
-  assert.equal(playback.origin + playback.pathname, "https://stream.mux.com/play.m3u8");
-  const { payload } = await jwtVerify(playback.searchParams.get("token")!, publicKey, { audience: "v", subject: "play" });
+  const playback = await client.playback(asset);
+  assert.equal(playback.playbackId, "play");
+  const { payload } = await jwtVerify(playback.tokens!.playback, publicKey, { audience: "v", subject: "play" });
   assert.ok(payload.exp);
+  await jwtVerify(playback.tokens!.thumbnail, publicKey, { audience: "t", subject: "play" });
+  await jwtVerify(playback.tokens!.storyboard, publicKey, { audience: "s", subject: "play" });
   status = "errored";
   assert.deepEqual(await client.playback(asset), { status: "failed" });
   await client.remove(asset);
