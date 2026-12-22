@@ -11,7 +11,7 @@ const LOG = process.env.CF_PREVIEW_LOG;
 const TEACHER = process.env.CF_TEST_TEACHER ?? "teacher@alrawda.example";
 const run = Date.now().toString(36);
 const email = (who: string) => `${who}-${run}@example.com`;
-const HANDOFF_FAILED = "We couldn’t sign the adult account out of this device first.";
+const HANDOFF_FAILED = "The classroom didn’t open.";
 
 /** Makes the browser's DELETE /api/v1/session fail, as if the server or network couldn't revoke the session. */
 async function failSessionRevocation(page: Page, how: "503" | "offline") {
@@ -31,7 +31,7 @@ const restoreSessionRevocation = (page: Page) => page.unroute("**/api/v1/session
 function localD1(sql: string) {
   const host = new URL(process.env.BASE_URL ?? "http://localhost:8787").hostname;
   if (host !== "localhost" && host !== "127.0.0.1") throw new Error("Refusing to change D1 outside a local preview.");
-  execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", "--command", sql], { stdio: "ignore" });
+  execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", ...(process.env.CF_PERSIST ? ["--persist-to", process.env.CF_PERSIST] : []), "--command", sql], { stdio: "ignore" });
 }
 const resetLocalRateLimits = () => localD1('DELETE FROM "rateLimit"');
 
@@ -94,6 +94,11 @@ async function enterOtp(page: Page, code: string) {
 }
 async function apiSignIn(baseURL: string, address: string, role: "family" | "teacher" = "family") {
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL } });
+  if (role === "teacher") {
+    // Set the password by code once; later tests sign in with it, which keeps other teacher sessions.
+    const login = await ctx.post("/api/v1/auth/password", { data: { email: address, role, password: credentials.password } });
+    if (login.status() === 200) return ctx;
+  }
   const from = logSize();
   const purpose = role === "teacher" ? "recovery" : "setup";
   const res = await ctx.post("/api/v1/auth/request", { data: { email: address, role, purpose } });
@@ -221,7 +226,7 @@ test("only an invited teacher gets a teacher code; teacher addresses never open 
   await page.getByLabel("Confirm password").fill(credentials.confirmPassword);
   await page.getByRole("button", { name: "Reset password" }).click();
   await page.waitForURL("**/teach");
-  await expect(page.getByText(/Signed in as /).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   expect((await sessionUser(page.request)).user).toMatchObject({ role: "teacher", email: TEACHER });
 
   const outsider = email("not-a-teacher");
@@ -248,10 +253,49 @@ test("a server session can't be forged with the browser fixture cookie", async (
 });
 
 /** Signs the sample household in through the UI (parent@example.com: Amina is confirmed in the fixture). */
+type State = Record<string, { id: string; [key: string]: unknown }[]>;
+/** Runs a command as the browser does and returns the status, result and new state. */
+async function command(ctx: APIRequestContext, name: string, args: unknown[]) {
+  const res = await ctx.post("/api/v1/state", { data: { name, args } });
+  const { data } = (await res.json()) as { data?: { result: { id: string } & Record<string, unknown>; state: State } };
+  return { status: res.status(), result: data?.result, state: data?.state };
+}
+const stateOf = async (ctx: APIRequestContext) => ((await (await ctx.get("/api/v1/state")).json()) as { data: State }).data;
+
+async function newCohort(teacher: APIRequestContext, capacity = 8) {
+  const res = await teacher.post("/api/v1/cohorts", {
+    data: { name: `Group ${crypto.randomUUID().slice(0, 6)}`, schedule: "Saturdays 9 AM", startDate: "2026-01-03", endDate: "2027-06-30", capacity, feeCents: 9600 },
+  });
+  expect(res.status()).toBe(201);
+  return ((await res.json()) as { data: { id: string } }).data.id;
+}
+
+/** A family with one student whose enrollment is sent and, by default, confirmed by the teacher. */
+async function enrolled(baseURL: string, teacher: APIRequestContext, address: string, cohort: string, confirm = true) {
+  const family = await apiSignIn(baseURL, address);
+  expect((await command(family, "updateAdultName", ["me", "Maryam Hassan"])).status).toBe(200);
+  const draft = await command(family, "saveEnrollmentLearner", ["me", { displayName: "Amina", ageBand: "8-9" }]);
+  expect(draft.status).toBe(200);
+  const { id: enrollment, learnerId } = draft.state!.enrollments[0] as { id: string; learnerId: string };
+  expect((await command(family, "saveEnrollmentCohort", [enrollment, cohort])).status).toBe(200);
+  const sent = await command(family, "submitEnrollment", [enrollment]);
+  if (confirm) {
+    expect(sent.status).toBe(200);
+    expect((await command(teacher, "confirmEnrollment", [enrollment])).status).toBe(200);
+  }
+  return { family, enrollment, learner: learnerId, sent: sent.status };
+}
+
+const newLesson = (cohortId: string, id: string, date: string) => ({
+  id, track: "arabic", cohortId, week: 1, title: "Greetings", objective: "Say hello", date, time: "16:30", durationMin: 45, meetingUrl: "",
+  status: "draft", session: "scheduled", recap: "", materials: [], activity: "", replay: "none", updatedAt: "",
+});
+
 async function signInSampleParent(page: Page, baseURL: string) {
-  const parent = "parent@example.com";
-  // Creates the account the first time; later tests in the run sign in to it.
-  await (await apiSignIn(baseURL, parent)).dispose();
+  const parent = `parent-${crypto.randomUUID().slice(0, 8)}@example.com`;
+  const teacher = await apiSignIn(baseURL, TEACHER, "teacher");
+  const { family } = await enrolled(baseURL, teacher, parent, await newCohort(teacher));
+  await Promise.all([teacher.dispose(), family.dispose()]);
   await page.goto("/family/sign-in");
   await page.getByLabel("Your email").fill(parent);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
@@ -260,6 +304,97 @@ async function signInSampleParent(page: Page, baseURL: string) {
   expect((await sessionUser(page.request)).user).toMatchObject({ role: "family", email: parent });
   return parent;
 }
+
+test("records are kept in D1 and each account sees only its own", async ({ baseURL }) => {
+  resetLocalRateLimits();
+  const teacher = await apiSignIn(baseURL!, TEACHER, "teacher");
+  const cohort = await newCohort(teacher);
+  const a = await enrolled(baseURL!, teacher, email("iso-a"), cohort);
+  const b = await enrolled(baseURL!, teacher, email("iso-b"), cohort, false);
+  expect(b.sent).toBe(200);
+
+  // Families see one enrollment, the teacher sees both, and references differ.
+  expect((await stateOf(a.family)).enrollments.map((e) => e.id)).toEqual([a.enrollment]);
+  const all = (await stateOf(teacher)).enrollments.filter((e) => [a.enrollment, b.enrollment].includes(e.id));
+  expect(new Set(all.map((e) => e.reference)).size).toBe(2);
+
+  // Nobody can act on another family's rows or use another role's commands.
+  const sibling = await command(a.family, "saveEnrollmentLearner", ["me", { displayName: "Bilal", ageBand: "8-9" }]);
+  const draft = sibling.state!.enrollments.find((e) => e.status === "draft")!.id;
+  await command(b.family, "discardEnrollmentDraft", [draft]); // finds nothing to remove
+  expect((await stateOf(a.family)).enrollments.map((e) => e.id)).toEqual([a.enrollment, draft]);
+  expect((await command(a.family, "discardEnrollmentDraft", [draft])).state!.enrollments).toHaveLength(1);
+  expect((await command(b.family, "updateLearnerProfile", [a.learner, "Changed", "8-9"])).status).not.toBe(200);
+  expect((await command(b.family, "confirmEnrollment", [b.enrollment])).status).toBe(403);
+  expect((await command(a.family, "postMessage", [{ enrollmentId: b.enrollment, body: "Hello" }, []])).status).not.toBe(200);
+  expect((await stateOf(a.family)).learners[0].displayName).toBe("Amina");
+
+  // A lesson is hidden until it is published.
+  const lesson = newLesson(cohort, `ls-${run}`, "2026-02-03");
+  expect((await command(teacher, "saveLesson", [lesson, {}])).status).toBe(200);
+  expect((await stateOf(a.family)).lessons).toHaveLength(0);
+  expect((await command(teacher, "setLessonPublished", [lesson.id, true])).status).toBe(200);
+  expect((await stateOf(a.family)).lessons.map((l) => l.id)).toEqual([lesson.id]);
+  const anonymous = await playwrightRequest.newContext({ baseURL });
+  expect((await anonymous.get("/api/v1/state")).status()).toBe(401);
+  await Promise.all([teacher.dispose(), a.family.dispose(), b.family.dispose(), anonymous.dispose()]);
+});
+
+test("two families racing for the last place can't both get it", async ({ baseURL }) => {
+  resetLocalRateLimits();
+  const teacher = await apiSignIn(baseURL!, TEACHER, "teacher");
+  const cohort = await newCohort(teacher, 1);
+  const both = await Promise.all(["race-a", "race-b"].map((who) => enrolled(baseURL!, teacher, email(who), cohort, false).catch(() => null)));
+  expect(both.filter((x) => x?.sent === 200)).toHaveLength(1);
+  await Promise.all([teacher.dispose(), ...both.map((x) => x?.family.dispose())]);
+});
+
+test("a student's recording and a parent's file reach the teacher and nobody else", async ({ baseURL }) => {
+  resetLocalRateLimits();
+  const teacher = await apiSignIn(baseURL!, TEACHER, "teacher");
+  const cohort = await newCohort(teacher);
+  const a = await enrolled(baseURL!, teacher, email("files-a"), cohort);
+  const other = await apiSignIn(baseURL!, email("files-b"));
+  const send = async (ctx: APIRequestContext, name: string, buffer: Buffer) => {
+    const res = await ctx.post("/api/v1/files", { multipart: { file: { name, mimeType: "application/octet-stream", buffer } } });
+    return { status: res.status(), id: ((await res.json()) as { data?: { id: string } }).data?.id ?? "" };
+  };
+
+  const receipt = await send(a.family, "receipt.txt", Buffer.from("Paid in full"));
+  expect(receipt.status).toBe(201);
+  expect((await teacher.get(`/api/v1/files/${receipt.id}`)).status()).toBe(404); // not sent yet
+  expect((await command(other, "postMessage", [{ enrollmentId: a.enrollment, body: "" }, [{ id: receipt.id }]])).status).not.toBe(200);
+  expect((await command(a.family, "postMessage", [{ enrollmentId: a.enrollment, kind: "payment_proof", body: "Sent" }, [{ id: receipt.id }]])).status).toBe(200);
+  expect(await (await teacher.get(`/api/v1/files/${receipt.id}`)).text()).toBe("Paid in full");
+  expect((await other.get(`/api/v1/files/${receipt.id}`)).status()).toBe(404);
+  expect((await a.family.delete(`/api/v1/files/${receipt.id}`)).status()).toBe(409);
+  const reply = await send(teacher, "reply.txt", Buffer.from("Thank you"));
+  expect((await command(teacher, "postMessage", [{ enrollmentId: a.enrollment, body: "" }, [{ id: reply.id }]])).status).toBe(200);
+  expect(await (await a.family.get(`/api/v1/files/${reply.id}`)).text()).toBe("Thank you");
+
+  // The teacher sets a reading task; the student records it.
+  const lesson = newLesson(cohort, `ls-rec-${run}`, "2026-02-03");
+  await command(teacher, "saveLesson", [lesson, {}]);
+  await command(teacher, "setLessonPublished", [lesson.id, true]);
+  const task = await command(teacher, "saveAssignment", [lesson.id, { title: "Read a line", instructions: "Read the first line.", responseType: "recording" }]);
+  expect(task.status).toBe(200);
+  expect((await a.family.delete("/api/v1/session", { headers: { "x-classroom-learner": a.learner } })).status()).toBe(204);
+  const student = a.family;
+  expect((await stateOf(student)).messages).toHaveLength(0);
+  expect((await student.get(`/api/v1/files/${receipt.id}`)).status()).toBe(404);
+  expect((await send(student, "note.txt", Buffer.from("text"))).status).not.toBe(201);
+  const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.from([36, 0, 0, 0]), Buffer.from("WAVEfmt "), Buffer.alloc(40)]);
+  const audio = await send(student, "reading.wav", wav);
+  expect(audio.status).toBe(201);
+  const recording = { name: "reading.wav", source: "uploaded", file: { id: audio.id } };
+  expect((await command(student, "submitAttempt", ["me", task.result!.id, { text: "", recording }, `att-${run}`])).status).toBe(200);
+  const heard = await teacher.get(`/api/v1/files/${audio.id}`, { headers: { Range: "bytes=0-3" } });
+  expect(heard.status()).toBe(206);
+  expect(await heard.text()).toBe("RIFF");
+  expect(heard.headers()["content-type"]).toMatch(/^audio\//);
+  expect((await other.get(`/api/v1/files/${audio.id}`)).status()).toBe(404);
+  await Promise.all([teacher.dispose(), student.dispose(), other.dispose()]);
+});
 
 test("handing the device to a child waits for the server: a failed revoke keeps the family signed in", async ({ page, baseURL }) => {
   const parent = await signInSampleParent(page, baseURL!);
@@ -319,7 +454,7 @@ test("sign-out reports a failed revoke and stays signed in until it succeeds", a
 
   await failSessionRevocation(page, "503");
   await page.getByRole("button", { name: "Sign out" }).filter({ visible: true }).first().click();
-  await expect(page.getByText("You’re still signed in. We couldn’t end your session on the server.")).toBeVisible();
+  await expect(page.getByText("You’re still signed in.")).toBeVisible();
   await expect(page).toHaveURL(/\/family$/);
   expect((await sessionUser(page.request)).user).toMatchObject({ role: "family", email: parent });
 
@@ -346,9 +481,12 @@ test("failed guesses lock the code and cross-origin requests are rejected", asyn
 });
 
 test("only the teacher and granted classroom can read a material", async ({ baseURL }) => {
+  resetLocalRateLimits();
   const teacher = await apiSignIn(baseURL!, TEACHER, "teacher");
   const address = email("granted");
-  const parent = await apiSignIn(baseURL!, address);
+  const cohort = await newCohort(teacher);
+  const { family: parent, learner } = await enrolled(baseURL!, teacher, address, cohort);
+  const stranger = await apiSignIn(baseURL!, email("stranger"));
   const path = "/api/v1/materials";
   const multipart = { file: { name: "note.txt", mimeType: "text/plain", buffer: Buffer.from("worksheet") } };
   expect((await parent.post(path + "/files", { multipart })).status()).toBe(403);
@@ -356,13 +494,14 @@ test("only the teacher and granted classroom can read a material", async ({ base
   expect(upload.status()).toBe(201);
   const file = (await upload.json()).data.id;
   const save = await teacher.post(path, {
-    data: { title: "Test", files: [file], cohortIds: ["c"], lessonIds: [], recipients: [[address, "learner"]] },
+    data: { title: "Test", files: [file], cohortIds: [cohort], lessonIds: [] },
   });
   expect(save.status()).toBe(200);
   const id = (await save.json()).data.id;
   const url = path + "/files?id=" + file;
-  expect((await parent.get(url)).status()).toBe(404);
-  expect((await parent.delete("/api/v1/session", { headers: { "x-classroom-learner": "learner" } })).status()).toBe(204);
+  expect((await stranger.get(url)).status()).toBe(404);
+  await stranger.dispose();
+  expect((await parent.delete("/api/v1/session", { headers: { "x-classroom-learner": learner } })).status()).toBe(204);
   expect((await sessionUser(parent)).user).toBeNull();
   expect(await (await parent.get(url)).text()).toBe("worksheet");
   expect((await teacher.delete(path + "?id=" + id)).status()).toBe(204);
@@ -370,6 +509,7 @@ test("only the teacher and granted classroom can read a material", async ({ base
   await teacher.dispose();
   await parent.dispose();
 });
+
 test("each address gets at most five codes per 15 minutes; extra requests get the same answer", async ({ baseURL }) => {
   resetLocalRateLimits();
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL! } });

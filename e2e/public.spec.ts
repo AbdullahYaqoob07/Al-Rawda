@@ -5,7 +5,7 @@ import { noHorizontalOverflow, settleAnimations } from "./helpers";
 test("homepage hero, courses and navigation", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Live Arabic and Qur’an classes for children/);
-  await expect(page.getByText(/Small groups with one teacher on Google Meet/)).toBeVisible();
+  await expect(page.getByText(/Small live groups/)).toBeVisible();
   await expect(page.getByRole("img", { name: /takes notes during an online lesson/ })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Courses" })).toBeVisible();
@@ -37,7 +37,7 @@ test("sign-in offers parent and student cards, with a teacher link below and a f
   // invalid code -> neutral recovery copy, value kept
   await page.getByLabel("Classroom code").fill("ZZZ-999");
   await page.getByRole("button", { name: "Enter classroom" }).click();
-  await expect(page.getByText("This classroom code is invalid or expired. Ask your parent or guardian for a new code.")).toBeVisible();
+  await expect(page.getByText("This code is invalid or expired. Ask your parent for a new one.")).toBeVisible();
   await expect(page.getByLabel("Classroom code")).toHaveValue("ZZZ-999");
 });
 

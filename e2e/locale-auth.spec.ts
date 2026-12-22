@@ -34,6 +34,11 @@ test("student sign-in and sign-out block the blurred page while the session requ
     request.release?.();
     request.release = undefined;
   }
+  // The live site reads its data from the server, so answer with the sample data.
+  await page.goto("/demo");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("alrawda:state"))).not.toBeNull();
+  const data = JSON.parse((await page.evaluate(() => localStorage.getItem("alrawda:state")))!);
+  await page.route("**/api/v1/state", (route) => route.fulfill({ json: { data } }));
   await page.route("**/api/v1/session", async (route) => {
     // Demo mode never calls the server to end a session, so answer as a server would.
     if (route.request().method() === "POST") return route.fulfill({ json: { data: "ABC234" } });
@@ -43,8 +48,7 @@ test("student sign-in and sign-out block the blurred page while the session requ
   });
 
   await page.goto("/sign-in?role=student", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Issue a code for Amina" }).click();
-  await expect(page.getByLabel("Classroom code")).toHaveValue(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
+  await page.getByLabel("Classroom code").fill("ABC-234");
 
   async function checkOverlay(label: string) {
     const dialog = page.getByRole("dialog", { name: label });

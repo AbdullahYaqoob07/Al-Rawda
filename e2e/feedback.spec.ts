@@ -20,7 +20,7 @@ test("assignment lifecycle: draft → submit → teacher feedback → student se
   await dlg.getByRole("button", { name: "Stay here" }).click();
 
   await page.getByRole("button", { name: "Review and send" }).click();
-  await expect(page.getByRole("heading", { name: "Check your work before sending" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Check your work" })).toBeVisible();
   await page.getByRole("button", { name: "Submit work" }).click();
   await expect(page.getByRole("heading", { name: "Sent to your teacher" })).toBeVisible();
   await expect(page.getByText(/Attempt 1 sent .* Your teacher will review this\./)).toBeVisible();
@@ -34,7 +34,7 @@ test("assignment lifecycle: draft → submit → teacher feedback → student se
   await page.getByRole("button", { name: /Amina/ }).click();
   await expect(page.getByRole("heading", { name: /Amina:/ })).toBeVisible();
   await page.getByRole("button", { name: "Send feedback" }).click();
-  await expect(page.getByText(/Write one concrete next step/)).toBeVisible();
+  await expect(page.getByText(/Write one next step/)).toBeVisible();
   await expect(page.getByText("Enter a mark out of 10.")).toBeVisible();
   await page.getByRole("group", { name: "Quick marks" }).getByRole("button", { name: "8", exact: true }).click();
   await expect(page.getByLabel(/Mark \(out of 10\)/)).toHaveValue("8");

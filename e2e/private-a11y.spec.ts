@@ -80,7 +80,7 @@ test("lesson sections, vocabulary review and saved practice", async ({ page }) =
   await expect(meaning).toBeFocused();
   await expect(meaning).toHaveText(/book/);
   await page.getByRole("button", { name: "Listen to kitābun" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Arabic audio is unavailable" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "No Arabic audio" })).toBeVisible();
   await page.getByRole("button", { name: "Show all meanings" }).click();
   await expect(page.getByText("book", { exact: true })).toBeVisible();
 

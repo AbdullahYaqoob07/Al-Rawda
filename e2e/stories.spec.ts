@@ -66,7 +66,7 @@ test("teacher: duplicate story date recovery, then moving today's story leaves l
   await page.getByLabel("Date").fill(today);
   await page.getByLabel("Status").selectOption("scheduled");
   await page.getByRole("button", { name: "Save and schedule" }).click();
-  await expect(page.getByText("A story is already scheduled for this date. Choose a different day or edit that story.")).toBeVisible();
+  await expect(page.getByText("This date already has a story. Choose another day.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Edit “Luqman’s advice to his son”/ })).toBeVisible();
   await page.getByRole("button", { name: "Use next free date" }).click();
   await page.getByRole("button", { name: "Save and schedule" }).click();
