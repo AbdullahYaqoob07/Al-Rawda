@@ -3,7 +3,7 @@
 Arabic and Qur’an for young learners (ages 8–12): public site, family area, classroom and teacher workspace.
 Next.js 16 (App Router) · Tailwind v4 · shadcn/ui-style components on Radix · React Hook Form + Zod.
 
-Cloudflare Workers runs the server app with D1 sessions, six-digit email codes, private R2 materials and signed Mux playback.
+Cloudflare Workers runs the server app with D1 sessions, password sign-in, email verification, private R2 documents and direct Mux video uploads with signed playback.
 Enrollment, lessons and the classroom roster still use browser fixtures. Use sample data until those records are server-backed.
 See [Cloudflare setup](docs/cloudflare.md) for credentials, local testing and deployment.
 
@@ -40,15 +40,18 @@ Deployment (`npm run deploy`) is described in [docs/cloudflare.md](docs/cloudfla
 ## Demo access
 
 Open **/demo** (“Demo access” in the site footer) for credentials, guided flows, sign out,
-“make the next save fail”, an expired-link example, and **Reset demo data**.
+“make the next save fail” and **Reset demo data**.
 
 | Role | How to enter |
 | --- | --- |
-| Teacher | Sign in → Teacher → `teacher@alrawda.example` → **Open sign-in link (demo)** |
-| Family | Sign in → Student → “Manage family enrollment”, or `/family/sign-in` → `parent@example.com` → **Open sign-in link (demo)**. Any other email creates a new family. |
+| Teacher | Sign in → Parent → `teacher@alrawda.example` → **Set password** |
+| Family | Sign in → Student → “Manage family enrollment”, or `/family/sign-in` → `parent@example.com` → **Set password**. Any other email creates a new family. |
 | Student | A parent creates a classroom code in the family area (or use **Issue a code for …** on the Student sign-in), then enter it. Codes are single use and expire in 30 minutes. |
 
-On the Worker, enter the six-digit code from the local terminal or your email. Only the address configured in TEACHER_EMAIL can sign in as a teacher.
+Choose **Set password** on first use and enter the password twice (at least 8 characters with an uppercase letter and a special character).
+Demo passwords stay in this browser. Use a test password only. The demo shows a recovery code on screen.
+On the Worker, verify the mailbox after entering the two passwords. Only the address configured in TEACHER_EMAIL can sign in as a teacher.
+Returning adults sign in with email and password. For recovery, choose **Forgot password?**, verify the code, then enter and confirm the new password.
 The demo shortcuts cannot open server accounts.
 
 Seeded situations: Amina is confirmed (practice in progress, an assignment to submit); Idris is pending
@@ -69,6 +72,14 @@ What each role sees:
   **Materials** (upload once, share with whole cohorts and/or single classes).
 - **Family**: Schedule, Grades and Attendance for each child, and Messages with the teacher about payment, with
   screenshots and files.
+
+Teachers can open **Cohorts → New cohort** to set the group name, schedule, dates, capacity and fee.
+The Worker stores groups in D1 for signed-in families to choose during enrollment. Enrollment records
+and seat counts still live in the browser. Create individual lessons separately in **Lessons**.
+
+Video materials play inline with Mux Player in the teacher library, student materials and lessons.
+The Worker authorizes playback and signs video, thumbnail and storyboard requests.
+
 State persists across refresh, per learner, and syncs between tabs. Role switching keeps the data.
 
 ## Checks
@@ -97,13 +108,13 @@ confirmation, sharing a material with one class, stories
 - teacher eligibility and origin checks
 - R2 file access control, upload validation, quotas and rate limits
 
-`npm run test:providers` tests SMTP configuration, signed import URLs and Mux playback offline.
+`npm run test:providers` tests SMTP configuration, direct uploads and Mux playback offline.
 
 See [docs/cloudflare.md](docs/cloudflare.md#checks).
 
 ## Notes
 
-- The hero photo (`public/images/hero-classroom.png`) is AI-generated for this project and shows no real person.
+- The hero photo (`public/images/hero-lesson.webp`) is AI-generated for this project and shows no real person.
 - Grades: each subject is a weighted average of its categories (see `CATEGORY_WEIGHTS` in `src/lib/grades.ts`),
   shown on an A–E scale. Attendance logic lives in `src/lib/attendance.ts`.
 - Narration uses the device’s speech voice only when the learner presses Play; every story keeps its full text.

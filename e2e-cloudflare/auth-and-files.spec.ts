@@ -6,6 +6,7 @@ import { expect, request as playwrightRequest, test, type APIRequestContext, typ
  * Runs against `npm run preview` (local workerd with simulated D1 and R2, AUTH_EMAIL_DELIVERY=log).
  * See playwright.cloudflare.config.ts. Every run uses fresh email addresses, so it can be repeated.
  */
+const credentials = { password: "LocalTest!", confirmPassword: "LocalTest!" };
 const LOG = process.env.CF_PREVIEW_LOG;
 const TEACHER = process.env.CF_TEST_TEACHER ?? "teacher@alrawda.example";
 const run = Date.now().toString(36);
@@ -73,16 +74,14 @@ async function sessionUser(req: APIRequestContext) {
   return ((await res.json()) as { data: { mode: string; user: { role: string; email: string } | null } }).data;
 }
 
-async function requestCodeInUi(page: Page, panel: "family" | "teacher", address: string) {
-  if (panel === "family") {
-    await page.goto("/family/sign-in?next=%2Ffamily");
-    await page.getByLabel("Your email").fill(address);
-    await page.getByRole("button", { name: "Send sign-in code" }).click();
-  } else {
-    await page.goto("/sign-in?role=teacher");
-    await page.getByLabel("Work email").fill(address);
-    await page.getByRole("button", { name: "Send sign-in code" }).click();
-  }
+async function requestCodeInUi(page: Page, address: string) {
+  await page.goto("/family/sign-in?next=%2Ffamily");
+  await page.getByRole("button", { name: "Set password" }).click();
+  await page.getByLabel("Your email").fill(address);
+  await expect(page.getByLabel("Six-digit code")).toHaveCount(0);
+  await page.getByLabel("Password", { exact: true }).fill(credentials.password);
+  await page.getByLabel("Confirm password").fill(credentials.confirmPassword);
+  await page.getByRole("button", { name: "Set password" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open sign-in link (demo)" })).toHaveCount(0);
 }
@@ -90,7 +89,8 @@ async function requestCodeInUi(page: Page, panel: "family" | "teacher", address:
 async function enterOtp(page: Page, code: string) {
   expect(code).toMatch(/^\d{6}$/);
   await page.getByLabel("Six-digit code").fill(code);
-  await page.getByRole("button", { name: "Verify and sign in" }).click();
+  await expect(page.getByLabel("Confirm password")).toHaveCount(0);
+  await page.getByRole("button", { name: "Verify email" }).click();
 }
 async function apiSignIn(baseURL: string, address: string, role: "family" | "teacher" = "family") {
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL } });
@@ -99,10 +99,54 @@ async function apiSignIn(baseURL: string, address: string, role: "family" | "tea
   expect(res.status()).toBe(200);
 
   const code = await codeFor(address, role, from);
-  const verified = await ctx.post("/api/v1/auth/verify", { data: { email: address, role, code } });
-  expect(verified.status()).toBe(200);
+  const verified = await ctx.post("/api/v1/auth/verify", { data: { email: address, role, code, ...credentials } });
+  if (verified.status() === 409) {
+    const login = await ctx.post("/api/v1/auth/password", { data: { email: address, role, password: credentials.password } });
+    expect(login.status()).toBe(200);
+  } else expect(verified.status()).toBe(200);
   return ctx;
 }
+
+test("password recovery rejects mismatches and replaces the old password and session", async ({ page, baseURL }) => {
+  const address = email("recovery");
+  const original = await apiSignIn(baseURL!, address);
+  const login = (password: string) => page.request.post("/api/v1/auth/password", {
+    headers: { Origin: baseURL! }, data: { email: address, role: "family", password },
+  });
+  expect((await login(credentials.password)).status()).toBe(200);
+  await page.context().clearCookies();
+  await page.goto("/family/sign-in");
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await page.getByLabel("Your email").fill(address);
+  const from = logSize();
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Six-digit code").fill(await codeFor(address, "family", from));
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  const verified = page.waitForResponse((res) => res.url().endsWith("/api/v1/auth/verify"));
+  await page.getByRole("button", { name: "Verify code" }).click();
+  const { data: { proof } } = await (await verified).json();
+  expect(proof).toBeTruthy();
+  expect((await sessionUser(page.request)).user).toBeNull();
+  const replacement = "Changed!";
+  const tryReset = (password: string, token: string) => original.post("/api/v1/auth/reset", {
+    data: { email: address, role: "family", purpose: "recovery", password, confirmPassword: password, proof: token },
+  });
+  expect((await tryReset(replacement, crypto.randomUUID())).status()).toBe(422);
+  for (const weak of ["Short!", "nocapital!", "NoSpecial"]) expect((await tryReset(weak, proof)).status()).toBe(422);
+  await page.getByLabel("New password").fill(replacement);
+  await page.getByLabel("Confirm password").fill(credentials.password);
+  const reset = page.getByRole("button", { name: "Reset password" });
+  await reset.click();
+  await expect(page.getByText("Passwords do not match.")).toBeVisible();
+  await page.getByLabel("Confirm password").fill(replacement);
+  await reset.click();
+  await page.waitForURL("**/family");
+  expect((await sessionUser(original)).user).toBeNull();
+  expect((await tryReset(credentials.password, proof)).status()).toBe(422);
+  expect((await login(credentials.password)).status()).toBe(401);
+  expect((await login(replacement)).status()).toBe(200);
+  await original.dispose();
+});
 
 test("a family signs in with an emailed code; the D1 session survives reloads and sign-out revokes it", async ({
   page,
@@ -111,7 +155,7 @@ test("a family signs in with an emailed code; the D1 session survives reloads an
 }) => {
   const parent = email("family");
   const from = logSize();
-  await requestCodeInUi(page, "family", parent);
+  await requestCodeInUi(page, parent);
   await expect(page.getByText("The code is printed in the terminal running the app.")).toBeVisible();
 
   const code = await codeFor(parent, "family", from);
@@ -135,7 +179,7 @@ test("a family signs in with an emailed code; the D1 session survives reloads an
 
   const reuse = await page.request.post("/api/v1/auth/verify", {
     headers: { Origin: baseURL! },
-    data: { email: parent, role: "family", code },
+    data: { email: parent, role: "family", code, ...credentials },
   });
   expect(reuse.status()).toBe(422);
   // Sign out from the workspace: the server session is revoked, not just the cookie removed.
@@ -149,9 +193,9 @@ test("a family signs in with an emailed code; the D1 session survives reloads an
   await page.waitForURL("**/family/sign-in**");
 });
 
-test("only an invited teacher gets a teacher code; teacher addresses never open the family area", async ({ page }) => {
+test("only an invited teacher gets a teacher code; teacher addresses never open the family area", async ({ page, baseURL }) => {
   let from = logSize();
-  await requestCodeInUi(page, "teacher", TEACHER);
+  await requestCodeInUi(page, TEACHER);
   await enterOtp(page, await codeFor(TEACHER, "teacher", from));
   await page.waitForURL("**/teach");
   await expect(page.getByText(/Signed in as /).first()).toBeVisible();
@@ -159,11 +203,11 @@ test("only an invited teacher gets a teacher code; teacher addresses never open 
 
   const outsider = email("not-a-teacher");
   from = logSize();
-  await requestCodeInUi(page, "teacher", outsider);
+  await page.request.post("/api/v1/auth/request", { headers: { Origin: baseURL! }, data: { email: outsider, role: "teacher" } });
   await expectNoCode(outsider, from);
 
   from = logSize();
-  await requestCodeInUi(page, "family", TEACHER);
+  await page.request.post("/api/v1/auth/request", { headers: { Origin: baseURL! }, data: { email: TEACHER, role: "family" } });
   await expectNoCode(TEACHER, from);
 });
 
@@ -176,7 +220,7 @@ test("a server session can't be forged with the browser fixture cookie", async (
     },
   ]);
   await page.goto("/teach");
-  await page.waitForURL("**/sign-in?role=teacher**");
+  await page.waitForURL("**/family/sign-in**");
   expect((await sessionUser(page.request)).user).toBeNull();
 });
 
@@ -184,7 +228,7 @@ test("a server session can't be forged with the browser fixture cookie", async (
 async function signInSampleParent(page: Page) {
   const parent = "parent@example.com";
   const from = logSize();
-  await requestCodeInUi(page, "family", parent);
+  await requestCodeInUi(page, parent);
   await enterOtp(page, await codeFor(parent, "family", from));
   await page.waitForURL("**/family");
   expect((await sessionUser(page.request)).user).toMatchObject({ role: "family", email: parent });
@@ -243,7 +287,7 @@ test("a classroom code isn't used up when the adult session can't be revoked fir
 test("sign-out reports a failed revoke and stays signed in until it succeeds", async ({ page }) => {
   const parent = email("signout");
   const from = logSize();
-  await requestCodeInUi(page, "family", parent);
+  await requestCodeInUi(page, parent);
   await enterOtp(page, await codeFor(parent, "family", from));
   await page.waitForURL("**/family");
 
@@ -268,10 +312,10 @@ test("failed guesses lock the code and cross-origin requests are rejected", asyn
   const code = await codeFor(data.email, "family", from);
   for (let i = 0; i < 5; i++) {
     expect(
-      (await ctx.post("/api/v1/auth/verify", { data: { ...data, code: code === "000000" ? "000001" : "000000" } })).status(),
+      (await ctx.post("/api/v1/auth/verify", { data: { ...data, ...credentials, code: code === "000000" ? "000001" : "000000" } })).status(),
     ).toBe(422);
   }
-  expect((await ctx.post("/api/v1/auth/verify", { data: { ...data, code } })).status()).toBe(422);
+  expect((await ctx.post("/api/v1/auth/verify", { data: { ...data, ...credentials, code } })).status()).toBe(422);
   await ctx.dispose();
 });
 
@@ -459,4 +503,89 @@ test("sign-in code requests are rate limited per client", async ({ baseURL }) =>
   expect(status).toBe(429);
   expect(attempt).toBe(31);
   await ctx.dispose();
+});
+
+test("teacher video bytes go directly to the upload URL before publishing", async ({ page, baseURL }) => {
+  const teacher = await apiSignIn(baseURL!, TEACHER, "teacher");
+  await page.context().addCookies((await teacher.storageState()).cookies);
+  await teacher.dispose();
+  const buffer = Buffer.from("mock video bytes");
+  const url = "https://upload.example.org/direct";
+  const asset = {
+    id: crypto.randomUUID(), name: "lesson.mp4", mediaType: "video/mp4", byteCount: buffer.length,
+    uploadedAt: new Date().toISOString(), uploadedBy: "Teacher", remote: true,
+  };
+  const calls: string[] = [];
+  await page.route("**/api/v1/materials/files", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ name: asset.name, byteCount: buffer.length });
+    calls.push("metadata");
+    await route.fulfill({ status: 201, json: { data: { asset, url } } });
+  });
+  await page.route(url, async (route) => {
+    expect(route.request().method()).toBe("PUT");
+    expect(route.request().postDataBuffer()).toEqual(buffer);
+    calls.push("upload");
+    await route.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": baseURL! } });
+  });
+  await page.route("**/api/v1/materials", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const data = route.request().postDataJSON();
+    expect(data.files).toEqual([asset.id]);
+    calls.push("publish");
+    await route.fulfill({ json: { data: { ...data, id: crypto.randomUUID(), files: [asset], uploadedAt: asset.uploadedAt, updatedAt: asset.uploadedAt, uploadedBy: "Teacher" } } });
+  });
+  await page.goto("/teach/materials");
+  await page.getByRole("button", { name: "Share a material" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill("Reading lesson");
+  await dialog.locator('input[type="file"]').setInputFiles({ name: asset.name, mimeType: asset.mediaType, buffer });
+  await dialog.getByRole("checkbox", { name: /whole cohort/ }).first().check();
+  await dialog.getByRole("button", { name: "Share material", exact: true }).click();
+  await expect.poll(() => calls).toEqual(["metadata", "upload", "publish"]);
+  const playbackId = "sampleVideo";
+  const claims = (aud: string) => Buffer.from(JSON.stringify({ sub: playbackId, aud, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
+  const token = (aud: string) => `e30.${claims(aud)}.mock`;
+  const tokens = { playback: token("v"), thumbnail: token("t"), storyboard: token("s") };
+  await page.route("**/api/v1/materials/files?id=*", (route) =>
+    route.fulfill({ json: { data: { status: "ready", playbackId, tokens } } }));
+  await page.route("https://**.mux.com/**", (route) => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "*" },
+    contentType: "application/vnd.apple.mpegurl",
+    body: "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\nvideo.ts\n#EXT-X-ENDLIST",
+  }));
+  const manifest = page.waitForRequest((r) => r.url().includes("sampleVideo.m3u8"));
+  await page.getByRole("button", { name: "Play video" }).click();
+  const player = page.locator("mux-player");
+  await expect(player).toBeVisible();
+  await expect(player.locator("media-play-button").first()).toBeAttached();
+  await expect(player.locator("media-time-range").first()).toBeAttached();
+  expect(new URL((await manifest).url()).searchParams.get("token")).toBe(tokens.playback);
+});
+
+test("teacher creates a cohort visible to families, who cannot create cohorts", async ({ page, baseURL }) => {
+  const teacher = await apiSignIn(baseURL!, TEACHER, "teacher");
+  await page.context().addCookies((await teacher.storageState()).cookies);
+  await teacher.dispose();
+  await page.goto("/teach/cohorts");
+  await page.getByRole("button", { name: "New cohort" }).click();
+  const dialog = page.getByRole("dialog");
+  const name = "Weekends " + run;
+  await dialog.getByLabel("Cohort name").fill(name);
+  await dialog.getByLabel("Schedule (ET)").fill("Saturdays 9 AM");
+  await dialog.getByLabel("Start date").fill("2030-01-12");
+  await dialog.getByLabel("End date").fill("2030-01-05");
+  await dialog.getByRole("button", { name: "Create cohort" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByLabel("End date").fill("2030-02-02");
+  await dialog.getByRole("button", { name: "Create cohort" }).click();
+  const link = page.getByRole("link", { name: new RegExp(name) });
+  await expect(link).toContainText("0 of 8");
+  await page.evaluate(() => localStorage.removeItem("alrawda:state"));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(link).toBeVisible();
+  const family = await apiSignIn(baseURL!, email("group"));
+  const response = await family.get("/api/v1/cohorts");
+  expect((await response.json()).data).toContainEqual(expect.objectContaining({ name, feeCents: 9600 }));
+  expect((await family.post("/api/v1/cohorts", { data: {} })).status()).toBe(403);
+  await family.dispose();
 });

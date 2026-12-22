@@ -23,11 +23,12 @@ test("homepage hero, courses and navigation", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "How Al Rawda works" })).toBeVisible();
 });
 
-test("sign-in offers exactly Teacher and Student, with family link in Student", async ({ page }) => {
+test("sign-in offers only parent and student access, with family link in Student", async ({ page }) => {
   await page.goto("/sign-in");
   const cards = page.locator("main ul li a");
   await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0)).toContainText("Teacher");
+  await expect(cards.nth(0)).toContainText("Parent");
+  await expect(page.locator('a[href*="role=teacher"]')).toHaveCount(0);
   await expect(cards.nth(1)).toContainText("Student");
   await cards.nth(1).click();
   await expect(page.getByLabel("Classroom code")).toBeVisible();

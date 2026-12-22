@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { enterClassroomWithCode, signInFamily, signInTeacher, signOutViaDemo } from "./helpers";
+import { enterPassword, enterClassroomWithCode, signInFamily, signInTeacher, signOutViaDemo } from "./helpers";
 
 test("pending enrollment → teacher confirms → classroom code unlocks both tracks", async ({ page }) => {
   // Parent sees per-enrollment status
@@ -66,22 +66,20 @@ test("role and entry gates on direct links", async ({ page }) => {
   // teacher deep link returns to original permitted page after sign-in
   await signOutViaDemo(page);
   await page.goto("/teach/stories?view=calendar");
-  await expect(page).toHaveURL(/role=teacher/);
-  await page.getByLabel("Work email").fill("teacher@alrawda.example");
-  await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await page.getByRole("button", { name: "Open sign-in link (demo)" }).click();
+  await expect(page).toHaveURL(/family\/sign-in/);
+  await page.getByLabel("Your email").fill("teacher@alrawda.example");
+  await enterPassword(page, "teacher", "teacher@alrawda.example");
   await page.waitForURL("**/teach/stories?view=calendar");
   await expect(page.getByRole("tab", { name: "Calendar" })).toHaveAttribute("aria-selected", "true");
 
-  // non-invited teacher email: neutral send, link fails
+  // An uninvited email cannot claim the teacher account.
   await signOutViaDemo(page);
   await page.goto("/sign-in?role=teacher");
-  await page.getByLabel("Work email").fill("someone@example.org");
-  await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(page.getByText(/If someone@example.org can sign in here/)).toBeVisible();
-  await page.getByRole("button", { name: "Open sign-in link (demo)" }).click();
-  await expect(page.getByRole("heading", { name: "This sign-in link didn’t work" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Send a new link" })).toBeVisible();
+  await expect(page.getByText("Teacher", { exact: true })).toHaveCount(0);
+  await page.goto("/teach");
+  await page.getByLabel("Your email").fill("someone@example.org");
+  await enterPassword(page, "family", "someone@example.org");
+  await expect(page).toHaveURL(/\/family$/);
 });
 
 test("new family completes the 3-step enrollment; pending survives refresh", async ({ page }) => {

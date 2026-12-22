@@ -14,8 +14,9 @@ npm run db:seed:local
 npm run dev:cf
 ```
 
-Open http://localhost:3000/family/sign-in for parents or http://localhost:3000/sign-in?role=teacher for teachers.
+Open http://localhost:3000/family/sign-in for email sign-in. The server selects the workspace from the verified address.
 With AUTH_EMAIL_DELIVERY=log the terminal prints the code on localhost. Use parent@example.com and teacher@alrawda.example for the seeded accounts.
+Choose **Set password** on first use. Enter and confirm a password with at least 8 characters, one uppercase letter and one special character, then verify the email address with the emailed code. Returning adults sign in with email and password. **Forgot password?** verifies a fresh OTP before showing the new password fields. The server exchanges the code for a single-use reset token valid for 10 minutes. Resetting revokes old sessions and classroom codes.
 The server creates a family on first verification. Only the address in TEACHER_EMAIL can receive a teacher code.
 Codes are keyed by address and role, expire after ten minutes and allow five incorrect guesses. Sending another code replaces the previous one.
 A session lasts 12 hours. Handoff replaces it with a learner-scoped cookie.
@@ -23,7 +24,7 @@ A session lasts 12 hours. Handoff replaces it with a learner-scoped cookie.
 ## Deployment
 
 1. Verify the DB and FILES bindings in wrangler.jsonc. Keep al-rawda-files private. Set BETTER_AUTH_URL to the public HTTPS origin and list any other app hosts in BETTER_AUTH_ALLOWED_HOSTS.
-2. Apply migrations with `npm run db:migrate:remote` before deploying. Migration 0002 adds sessions, OTPs, classroom codes, materials and file records. Old sessions require a new sign-in.
+2. Apply migrations with `npm run db:migrate:remote` before deploying. Migration 0002 adds sessions, OTPs, classroom codes, materials and file records. Migration 0003 stores teacher-created cohorts for all signed-in users. Enrollment and seat counts remain browser-local. Old sessions require a new sign-in.
 3. Set each secret using `npx wrangler secret put NAME`. Keep all credentials out of .env files because OpenNext packages them. Run `node scripts/check-env-files.mjs` before building.
 4. Set AUTH_EMAIL_DELIVERY=smtp in wrangler.jsonc and configure the credentials below. Deploy using `npm run deploy`. Set TEACHER_EMAIL as a Worker secret before deployment. Never seed the production database with sample accounts.
 
@@ -32,8 +33,8 @@ A session lasts 12 hours. Handoff replaces it with a learner-scoped cookie.
 | BETTER_AUTH_SECRET | Random server secret of at least 32 characters |
 | SMTP_HOST, SMTP_PORT | SMTP submission over TLS on 465 (default) or required STARTTLS on 587 |
 | SMTP_USER, SMTP_PASSWORD, SMTP_FROM | SMTP login, password and verified sender |
-| MUX_SOURCE_SECRET | Independent random 32-byte secret for temporary R2 import URLs |
-| MUX_TOKEN_ID, MUX_TOKEN_SECRET | Mux API token with Video read and write access |
+| MUX_TOKEN_ID, MUX_TOKEN_SECRET | Video read/write token for asset lookup and deletion |
+| MUX_UPLOAD_TOKEN_ID, MUX_UPLOAD_TOKEN_SECRET | Video read/write token for direct uploads, status and cancellation. Use the same environment as the asset token and signing key. If both are omitted, uploads use the asset token. |
 | MUX_SIGNING_KEY_ID, MUX_SIGNING_PRIVATE_KEY | Mux signing key ID and base64-encoded PEM from the same environment |
 
 If the token cannot create signing keys, use the Mux dashboard to create one. [Mux signed playback](https://www.mux.com/docs/guides/secure-video-playback) describes the key format.
@@ -47,9 +48,9 @@ The SMTP sender and teacher login are configured independently. For local tests 
 
 ## Teacher materials
 
-Each teacher can publish up to ten files per material, 25 MiB each. The files endpoint validates the type and stores originals under materials/ in R2.
-Video ingest requires a public HTTPS Worker. Mux reads the R2 object via a one-hour signed Worker URL supporting HEAD and byte ranges. Keep query strings out of request logs.
-The on-site player checks processing status on demand and receives a two-hour signed HLS link when ready. Withdrawal stops new links and requests deletion from R2 and Mux.
+Each teacher can publish up to ten files per material, 25 MiB each. The files endpoint validates non-video files and stores them under materials/ in R2.
+For MP4, MOV and WebM, the authenticated teacher requests an origin-restricted Mux upload URL and the browser sends the file directly to Mux. The app checks the declared size and extension. Mux processes the video. Keep upload URLs private.
+The on-site player checks processing status on demand and receives signed playback, thumbnail and storyboard tokens valid for two hours when ready. Withdrawal stops new links and requests deletion from R2 and Mux.
 If processing fails, replace the video. If a save is interrupted, check for unattached files in material_files and reconcile them against R2 and Mux.
 
 The teacher publishes a snapshot of confirmed recipients from the browser roster. Grants match both parent email and learner ID. Re-save a material after roster or lesson visibility changes.

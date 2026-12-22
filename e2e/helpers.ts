@@ -3,20 +3,26 @@ import { expect, type Page } from "@playwright/test";
 export const TEACHER = "teacher@alrawda.example";
 export const PARENT = "parent@example.com";
 
+export const TEST_PASSWORD = "DemoOnly!";
+export async function enterPassword(page: Page, role: "teacher" | "family", email: string) {
+  const exists = await page.evaluate((key) => !!JSON.parse(localStorage.getItem("alrawda:state") || "{}").demo?.passwords?.[key], role + ":" + email);
+  if (!exists) await page.getByRole("button", { name: "Set password" }).click();
+  await page.getByLabel("Password", { exact: true }).fill(TEST_PASSWORD);
+  if (!exists) await page.getByLabel("Confirm password").fill(TEST_PASSWORD);
+  await page.getByRole("button", { name: exists ? "Sign in" : "Set password", exact: true }).click();
+}
+
 export async function signInTeacher(page: Page, next?: string) {
-  await page.goto(`/sign-in?role=teacher${next ? `&next=${encodeURIComponent(next)}` : ""}`);
-  await page.getByLabel("Work email").fill(TEACHER);
-  await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  await page.getByRole("button", { name: "Open sign-in link (demo)" }).click();
+  await page.goto(`/family/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  await page.getByLabel("Your email").fill(TEACHER);
+  await enterPassword(page, "teacher", TEACHER);
   await page.waitForURL(next ? `**${next.split("?")[0]}**` : "**/teach");
 }
 
 export async function signInFamily(page: Page, email = PARENT, next?: string) {
   await page.goto(`/family/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   await page.getByLabel("Your email").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await page.getByRole("button", { name: "Open sign-in link (demo)" }).click();
+  await enterPassword(page, "family", email);
   await page.waitForURL(next ? `**${next}**` : "**/family");
 }
 

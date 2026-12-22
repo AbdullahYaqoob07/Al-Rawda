@@ -80,13 +80,14 @@ test("student sign-in and sign-out block the blurred page while the session requ
   }
 });
 
-test("email-link sign-in announces progress and opens the workspace", async ({ page }) => {
-  await page.goto("/sign-in?role=teacher", { waitUntil: "domcontentloaded" });
-  await page.getByLabel("Work email").fill("teacher@alrawda.example");
-  await page.getByRole("button", { name: "Send sign-in link" }).click();
-  await expect(page.getByRole("dialog", { name: "Sending sign-in link…" })).toBeVisible();
-  const openLink = page.getByRole("button", { name: "Open sign-in link (demo)" });
-  await expect(openLink).toBeVisible();
+test("password setup announces progress and opens the workspace", async ({ page }) => {
+  await page.goto("/family/sign-in", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await page.getByLabel("Your email").fill("teacher@alrawda.example");
+  const setup = page.getByRole("button", { name: "Set password" });
+  await setup.click();
+  await page.getByLabel("Password", { exact: true }).fill("DemoOnly!");
+  await page.getByLabel("Confirm password").fill("DemoOnly!");
   let releaseNavigation = () => {};
   const navigation = new Promise<void>((resolve) => { releaseNavigation = resolve; });
   await page.route(/\/teach(?:\?|$)/, async (route) => {
@@ -94,11 +95,64 @@ test("email-link sign-in announces progress and opens the workspace", async ({ p
     await route.continue();
   });
   try {
-    await openLink.click();
+    await setup.click();
     await expect(page.getByRole("dialog", { name: "Signing in…" })).toBeVisible();
   } finally {
     releaseNavigation();
   }
   await expect(page).toHaveURL(/\/teach$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("local family setup, OTP recovery and password login", async ({ page }) => {
+  const address = "family@example.org";
+  const oldPassword = "Example!";
+  const replacement = "Changed!";
+  await page.goto("/family/sign-in");
+  const setup = page.getByRole("button", { name: "Set password" });
+  await setup.click();
+  await page.getByLabel("Your email").fill(address);
+  await expect(page.getByLabel("Six-digit code")).toHaveCount(0);
+  await page.getByLabel("Password", { exact: true }).fill(oldPassword);
+  await page.getByLabel("Confirm password").fill(replacement);
+  await setup.click();
+  await expect(page.getByText("Passwords do not match.")).toBeVisible();
+  await page.getByLabel("Confirm password").fill(oldPassword);
+  await setup.click();
+  await page.waitForURL("**/family");
+  await page.context().clearCookies();
+  await page.goto("/family/sign-in");
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await page.getByLabel("Your email").fill(address);
+  await page.getByRole("button", { name: "Send code" }).click();
+  const code = await page.locator("aside strong[dir=ltr]").innerText();
+  await page.getByLabel("Six-digit code").fill(code === "000000" ? "000001" : "000000");
+  const verify = page.getByRole("button", { name: "Verify code" });
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  await verify.click();
+  await expect(page.getByText("Invalid or expired code. Request a new code and try again.")).toBeVisible();
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  await page.getByLabel("Six-digit code").fill(code);
+  await verify.click();
+  const reset = page.getByRole("button", { name: "Reset password" });
+  for (const weak of ["Short!", "nocapital!", "NoSpecial"]) {
+    await page.getByLabel("New password").fill(weak);
+    await page.getByLabel("Confirm password").fill(weak);
+    await reset.click();
+    await expect(page.getByRole("alert").filter({ hasText: "Use at least 8 characters" })).toBeVisible();
+  }
+  await page.getByLabel("New password").fill(replacement);
+  await page.getByLabel("Confirm password").fill(replacement);
+  await reset.click();
+  await page.waitForURL("**/family");
+  await page.context().clearCookies();
+  await page.goto("/family/sign-in");
+  await page.getByLabel("Your email").fill(address);
+  const login = page.getByRole("button", { name: "Sign in", exact: true });
+  await page.getByLabel("Password", { exact: true }).fill(oldPassword);
+  await login.click();
+  await expect(page.getByText("Incorrect email or password.")).toBeVisible();
+  await page.getByLabel("Password", { exact: true }).fill(replacement);
+  await login.click();
+  await page.waitForURL("**/family");
 });
