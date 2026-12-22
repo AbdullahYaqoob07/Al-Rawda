@@ -1,5 +1,5 @@
 import { PILOT } from "@/content/pilot";
-import { formatYmd, formatTime, toCohortDate } from "./dates";
+import { dateLocale, formatYmd, formatTime, toCohortDate } from "./dates";
 import type { Lesson } from "./types";
 
 /** Learners can join this many minutes before the start time. */
@@ -68,14 +68,18 @@ export function canJoin(info: JoinInfo) {
 /** "in 2 days", "in 3 hours", "in 12 minutes", "now". */
 export function relativeUntil(target: Date, now: Date = new Date()) {
   const ms = target.getTime() - now.getTime();
-  if (ms <= 30_000) return "now";
+  const arabic = dateLocale() === "ar" ? new Intl.RelativeTimeFormat("ar-u-nu-latn", { numeric: "auto" }) : null;
+  if (ms <= 30_000) return arabic ? "الآن" : "now";
   const min = Math.round(ms / 60_000);
+  if (arabic && min < 60) return arabic.format(min, "minute");
   if (min < 60) return `in ${min} minute${min === 1 ? "" : "s"}`;
   const hours = Math.round(min / 60);
+  if (arabic && hours < 24) return arabic.format(hours, "hour");
   if (hours < 24) return `in ${hours} hour${hours === 1 ? "" : "s"}`;
   const today = toCohortDate(now);
   const day = toCohortDate(target);
   const days = Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
+  if (arabic) return arabic.format(days, "day");
   if (days === 1) return "tomorrow";
   return `in ${days} days`;
 }
@@ -86,5 +90,8 @@ export function opensLabel(info: JoinInfo, now: Date = new Date()) {
   const time = formatTime(
     new Intl.DateTimeFormat("en-GB", { timeZone: PILOT.timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(info.opensAt),
   );
+  if (dateLocale() === "ar") {
+    return sameDay ? `يُفتح الساعة ${time}` : `يُفتح ${formatYmd(toCohortDate(info.opensAt), { weekday: "short", month: "short", day: "numeric" })}، ${time}`;
+  }
   return sameDay ? `Opens at ${time} ET` : `Opens ${formatYmd(toCohortDate(info.opensAt), { weekday: "short", month: "short", day: "numeric" })}, ${time} ET`;
 }

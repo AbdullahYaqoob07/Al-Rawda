@@ -68,13 +68,13 @@ export function acceptAttr(p: FilePolicy) {
 }
 
 /** Returns an error message for the first file that breaks the policy, or null. */
-export function checkFiles(files: File[], existing: number, p: FilePolicy): string | null {
-  if (existing + files.length > p.maxFiles) return `You can attach up to ${p.maxFiles} files at once.`;
+export function checkFiles(files: File[], existing: number, p: FilePolicy, translate: (key: string, values?: Record<string, unknown>) => string): string | null {
+  if (existing + files.length > p.maxFiles) return translate("You can attach up to {{number}} files at once.", { number: p.maxFiles });
   for (const f of files) {
-    if (f.size === 0) return `“${f.name}” is empty.`;
-    if (f.size > p.maxBytes) return `“${f.name}” is ${formatBytes(f.size)}. Files can be up to ${formatBytes(p.maxBytes)}.`;
+    if (f.size === 0) return translate("“{{name}}” is empty.", { name: f.name });
+    if (f.size > p.maxBytes) return translate("“{{name}}” is {{size}}. Files can be up to {{limit}}.", { name: f.name, size: formatBytes(f.size), limit: formatBytes(p.maxBytes) });
     if (!p.types.some((t) => t.mime.test(f.type) || t.ext.test(f.name))) {
-      return `“${f.name}” isn’t a supported file. Use ${p.types.map((t) => t.label).join(", ")}.`;
+      return translate("“{{name}}” isn’t a supported file. Use {{types}}.", { name: f.name, types: p.types.map((t) => translate(t.label)).join(translate(", ")) });
     }
   }
   return null;

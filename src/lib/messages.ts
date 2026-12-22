@@ -69,11 +69,12 @@ export function teacherUnread(s: AppState) {
 }
 
 /** One-line preview for an inbox row. */
-export function previewOf(m: ChatMessage | undefined) {
-  if (!m) return "No messages yet";
-  if (m.kind === "bank_request") return "Asked for bank details";
-  if (m.kind === "bank_details") return "Shared the bank transfer details";
+export function previewOf(m: ChatMessage | undefined, translate: (key: string, values?: Record<string, unknown>) => string) {
+  if (!m) return translate("No messages yet");
+  if (m.kind === "bank_request") return translate("Asked for bank details");
+  if (m.kind === "bank_details") return translate("Shared the bank transfer details");
   if (m.body) return m.body;
   const n = m.attachments.length;
-  return m.kind === "payment_proof" ? `Sent payment proof (${n} file${n === 1 ? "" : "s"})` : `Sent ${n} file${n === 1 ? "" : "s"}`;
+  if (m.kind === "payment_proof") return translate(n === 1 ? "Sent payment proof (1 file)" : "Sent payment proof ({{number}} files)", { number: n });
+  return translate(n === 1 ? "Sent 1 file" : "Sent {{number}} files", { number: n });
 }

@@ -7,8 +7,10 @@ export function classIsLive(l: Lesson) {
   return l.status === "published" && l.session !== "cancelled";
 }
 
-export function lessonLabel(l: Lesson) {
-  return `Week ${l.week} ${TRACK_LABEL[l.track]} · ${l.title}`;
+type Translate = (key: string, values?: Record<string, unknown>) => string;
+
+export function lessonLabel(l: Lesson, translate: Translate) {
+  return translate("Week {{week}} {{track}} · {{title}}", { week: l.week, track: translate(TRACK_LABEL[l.track]), title: l.title });
 }
 
 export function cohortShortName(s: AppState, cohortId: string) {
@@ -42,13 +44,13 @@ export function resourcesForLesson(s: AppState, lesson: Lesson) {
 }
 
 /** Audience lines for the teacher’s list, e.g. “Pilot group A, whole cohort”. */
-export function audienceLines(s: AppState, r: Resource) {
-  const lines = r.cohortIds.map((c) => `${cohortShortName(s, c)}, whole cohort`);
+export function audienceLines(s: AppState, r: Resource, translate: Translate) {
+  const lines = r.cohortIds.map((c) => translate("{{group}}, whole cohort", { group: cohortShortName(s, c) }));
   for (const id of r.lessonIds) {
     const l = s.lessons.find((x) => x.id === id);
     if (!l) continue;
-    const note = l.session === "cancelled" ? " (class cancelled)" : l.status !== "published" ? " (visible when published)" : "";
-    lines.push(`${cohortShortName(s, l.cohortId)}: ${lessonLabel(l)}${note}`);
+    const note = l.session === "cancelled" ? ` ${translate("(class cancelled)")}` : l.status !== "published" ? ` ${translate("(visible when published)")}` : "";
+    lines.push(`${cohortShortName(s, l.cohortId)}: ${lessonLabel(l, translate)}${note}`);
   }
   return lines;
 }

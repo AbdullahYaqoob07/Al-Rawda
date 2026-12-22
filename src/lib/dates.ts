@@ -2,6 +2,19 @@ import { PILOT } from "@/content/pilot";
 
 const TZ = PILOT.timezone;
 
+/**
+ * Language for the dates and times people read. LocaleProvider sets it in the browser only:
+ * on the server this module is shared by every request, so there it always stays English.
+ */
+let locale: "en" | "ar" = "en";
+export function setDateLocale(next: "en" | "ar") {
+  if (typeof window !== "undefined") locale = next;
+}
+export const dateLocale = () => locale;
+/** Arabic month and day names with Western digits, like the rest of the Arabic interface. */
+const tag = () => (locale === "ar" ? "ar-u-nu-latn" : "en-US");
+const eastern = () => (locale === "ar" ? "بالتوقيت الشرقي" : "ET");
+
 /** YYYY-MM-DD for "now" in the cohort timezone (midnight rollover follows the cohort, spec 12). */
 export function cohortToday(now: Date = new Date()): string {
   return toCohortDate(now);
@@ -26,31 +39,34 @@ export function dayOfWeek(ymd: string): number {
 
 export function formatYmd(ymd: string, opts: Intl.DateTimeFormatOptions = { weekday: "long", month: "long", day: "numeric" }) {
   const [y, m, d] = ymd.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d, 12)));
+  return new Intl.DateTimeFormat(tag(), { ...opts, timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d, 12)));
 }
 
 /** A class time expressed as cohort-local date + "HH:MM". */
 export function formatSession(ymd: string, time: string) {
-  const [hh, mm] = time.split(":").map(Number);
-  const h12 = ((hh + 11) % 12) + 1;
-  const ampm = hh >= 12 ? "PM" : "AM";
-  return `${formatYmd(ymd, { weekday: "short", month: "short", day: "numeric" })} · ${h12}:${String(mm).padStart(2, "0")} ${ampm} ET`;
+  return `${formatYmd(ymd, { weekday: "short", month: "short", day: "numeric" })} · ${formatTime(time)} ${eastern()}`;
 }
 
 export function formatTime(time: string) {
   const [hh, mm] = time.split(":").map(Number);
   const h12 = ((hh + 11) % 12) + 1;
-  return `${h12}:${String(mm).padStart(2, "0")} ${hh >= 12 ? "PM" : "AM"}`;
+  const half = locale === "ar" ? (hh >= 12 ? "م" : "ص") : hh >= 12 ? "PM" : "AM";
+  return `${h12}:${String(mm).padStart(2, "0")} ${half}`;
 }
 
 export function formatDateTime(iso: string) {
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(tag(), {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
     timeZone: TZ,
-  }).format(new Date(iso)) + " ET";
+  }).format(new Date(iso)) + ` ${eastern()}`;
+}
+
+/** Just the clock time of an instant, in the cohort timezone. */
+export function formatClock(iso: string) {
+  return new Intl.DateTimeFormat(tag(), { hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
 }
 
 export function isValidYmd(s: string) {
