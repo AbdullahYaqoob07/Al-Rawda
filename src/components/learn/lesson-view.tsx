@@ -34,7 +34,7 @@ function LessonTextMaterial({ material }: { material: Material }) {
   );
 
   function playWord(arabic: string) {
-    setAudioNote(speak(arabic, "ar") ? "" : "Arabic audio is unavailable on this device. You can use the pronunciation shown under each word.");
+    setAudioNote(speak(arabic, "ar") ? "" : "No Arabic audio on this device. Use the pronunciation under each word.");
   }
 
   return (
@@ -238,7 +238,7 @@ export function LessonView({
                     <strong>{translate("Moved.")}</strong>{" "}{translate("The new time is shown above. It was {{when}}.", { when: formatSession(lesson.rescheduledFrom.date, lesson.rescheduledFrom.time) })}
                   </p>
                 ) : info.status !== "ended" ? (
-                  <p className="text-[14.5px] text-muted-foreground">{translate("Join class unlocks 10 minutes before the start. Times are Eastern Time (ET).")}</p>
+                  <p className="text-[14.5px] text-muted-foreground">{translate("Times are Eastern Time (ET).")}</p>
                 ) : null}
               </div>
               {info.status === "ended" && lesson.recap ? (
@@ -250,7 +250,7 @@ export function LessonView({
             </div>
             {canJoin(info) && !preview ? (
               <p className="text-[14px] text-muted-foreground">
-                {translate("If Google Meet doesn’t open, allow pop-ups for this site and press Join class again. Still stuck? Ask your parent or guardian to contact your teacher.")}
+                {translate("If Google Meet doesn’t open, allow pop-ups and press Join class again.")}
               </p>
             ) : null}
           </section>

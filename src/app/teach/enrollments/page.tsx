@@ -33,7 +33,7 @@ export default function EnrollmentQueuePage() {
 
   return (
     <>
-      <PageHeading eyebrow={translate("Teacher")} description={translate("Check each transfer against the reference, then confirm payment or ask the family for a correction.")}>
+      <PageHeading eyebrow={translate("Teacher")}>
         {translate("Enrollments")}
       </PageHeading>
       <form role="search" aria-label={translate("Filter enrollments")} className="grid gap-4 rounded-[16px] border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()}>

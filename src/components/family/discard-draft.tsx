@@ -21,7 +21,7 @@ export function DiscardDraftButton({ enrollmentId, name, size = "sm" }: { enroll
         open={open}
         onOpenChange={setOpen}
         title={translate("Discard the draft for {{name}}?", { name })}
-        description={translate("The answers saved in this draft will be deleted. Enrollments you’ve already submitted don’t change.")}
+        description={translate("This draft will be deleted.")}
         confirmLabel={translate("Discard draft")}
         cancelLabel={translate("Keep draft")}
         destructive

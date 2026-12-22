@@ -55,7 +55,7 @@ export function StoryReader({
 
   return (
     <article className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
-      <OfflineBanner>{translate("You’re offline. You can keep reading this story. Marking it as read will work when you reconnect.")}</OfflineBanner>
+      <OfflineBanner>{translate("You’re offline. You can keep reading.")}</OfflineBanner>
       <header className="flex flex-col gap-2">
         <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">{eyebrow}</p>
         <H tabIndex={-1} className="font-display text-[32px] font-semibold leading-[38px] lg:text-[44px] lg:leading-[52px]">

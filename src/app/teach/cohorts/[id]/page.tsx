@@ -112,7 +112,7 @@ export default function CohortDetailPage() {
           )}
         </TabsContent>
         <TabsContent value="gradebook" className="flex flex-col gap-3">
-          <p className="text-[15px] text-muted-foreground">{translate("Running grades for every confirmed student. Open a student to add marks or publish their weekly report.")}</p>
+          <p className="text-[15px] text-muted-foreground">{translate("Open a student to add marks or publish a report.")}</p>
           <div className="relative overflow-x-auto rounded-[16px] border border-border bg-card">
             <table role="table" className="stack-table w-full text-[15px]">
               <caption className="sr-only">{translate("Gradebook for {{name}}", { name: cohort.name })}</caption>
@@ -159,7 +159,7 @@ export default function CohortDetailPage() {
         </TabsContent>
         <TabsContent value="timetable" className="flex flex-col gap-3">
           <p className="text-[15px] text-muted-foreground">
-            {translate("Set the Google Meet link for each class. Students never see the link: they press Join class, which unlocks 10 minutes before the start or as soon as you start the class.")}
+            {translate("Set the Google Meet link for each class. Students only see Join class.")}
           </p>
           <ul className="stagger flex flex-col gap-3">
             {lessons.map((l) => {

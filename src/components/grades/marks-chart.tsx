@@ -236,9 +236,6 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
           ) : null}
         </div>
       )}
-      <figcaption className="text-[13px] text-muted-foreground">
-        {translate("Each point is the subject grade including every mark up to the end of that week.")}
-      </figcaption>
     </figure>
   );
 }

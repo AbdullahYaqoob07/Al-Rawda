@@ -16,30 +16,30 @@ const steps = [
   {
     n: "1",
     t: "Enroll",
-    d: "Sign in with your email, add your child’s first name and age band, and choose a class group. It takes about three minutes, and you can save and finish later.",
+    d: "Sign in, add your child and choose a class group.",
     link: { href: "/courses", label: "See both courses" },
   },
   {
     n: "2",
     t: "Pay and get confirmed",
-    d: "The fee is {{fee}} for both subjects. Pay by bank transfer using the reference shown. The teacher confirms payment {{window}} and the classroom opens.",
+    d: "Pay {{fee}} by bank transfer with your reference. The teacher confirms it {{window}}.",
     link: { href: "/courses#fee-h", label: "What the fee covers" },
   },
   {
     n: "3",
     t: "Open the classroom",
-    d: "Create a classroom code in your family area. Your child enters it on the Student sign-in page and sees both subjects, the class schedule and their grades.",
+    d: "Create a code in your family area. Your child enters it to sign in.",
   },
   {
     n: "4",
     t: "Attend live classes",
-    d: "Two 45-minute classes a week on Google Meet. Your child presses Join class on the schedule. It unlocks 10 minutes before the class starts.",
+    d: "Two 45-minute classes a week. Join class unlocks 10 minutes before each one.",
     link: { href: "/courses/arabic", label: "Example Arabic lesson" },
   },
   {
     n: "5",
     t: "Marks and reports",
-    d: "Homework, quizzes and recitation are marked with a written comment. Each week ends with a report showing the grade in each subject, attendance and the teacher’s comments.",
+    d: "Work is marked with a comment. Each week ends with a report.",
     link: { href: "#grading", label: "How grades are calculated" },
   },
 ];
@@ -55,7 +55,7 @@ export default async function HowItWorksPage() {
           <SplitWords text={translate("How Al Rawda works")} />
         </h1>
         <p className="intro-focus text-[18px] text-muted-foreground" style={introDelay(420)}>
-          {translate("From enrollment to the first weekly report. Parents manage enrollment, payment and classroom access; students have their own classroom for lessons, classes and grades.")}
+          {translate("From enrollment to the first weekly report.")}
         </p>
       </div>
       <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -96,7 +96,7 @@ export default async function HowItWorksPage() {
               <SplitWords text={translate("How grades are calculated")} />
             </h2>
             <p data-reveal="focus" className="text-muted-foreground">
-              {translate("Every piece of marked work counts toward the subject it belongs to. Each subject grade is a weighted average of its categories, and the overall grade is the average of the two subjects. Daily stories are for reading and discussion and are not graded.")}
+              {translate("Each subject grade is a weighted average. The overall grade is the average of both subjects.")}
             </p>
           </div>
           <div className="flex flex-col gap-4">

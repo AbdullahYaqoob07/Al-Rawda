@@ -40,7 +40,7 @@ export function LeaveGuard({ when }: { when: boolean }) {
       open={link !== null}
       onOpenChange={(open) => !open && setLink(null)}
       title={translate("Leave without saving?")}
-      description={translate("Some of your changes haven’t been saved yet. If you leave now, they’ll be lost.")}
+      description={translate("You have unsaved changes. If you leave now, they’ll be lost.")}
       confirmLabel={translate("Leave without saving")}
       cancelLabel={translate("Stay here")}
       destructive

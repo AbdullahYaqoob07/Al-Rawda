@@ -53,7 +53,6 @@ export default function LearnerProgressPage() {
       </Link>
       <PageHeading
         eyebrow={translate("Student record")}
-        description={translate("Grades, reports and work for this student. The student and their family see the same grades and published reports.")}
         actions={
           <>
             <Button
@@ -93,7 +92,7 @@ export default function LearnerProgressPage() {
           <h2 id="marks-h" className="font-display text-[24px] font-semibold">
             {translate("Marks")}
           </h2>
-          <p className="text-[14px] text-muted-foreground">{translate("Homework marks come from Reviews. Practice quizzes are marked automatically.")}</p>
+          <p className="text-[14px] text-muted-foreground">{translate("Homework and quiz marks are added automatically.")}</p>
         </div>
         <TeacherMarksTable
           state={state}

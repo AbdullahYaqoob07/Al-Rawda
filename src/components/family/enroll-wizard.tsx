@@ -230,7 +230,7 @@ function LearnerStep({ state, family, enrollment, preselect }: { state: AppState
           aria-describedby={`displayName-desc${errors.displayName ? " displayName-err" : ""}`}
           {...form.register("displayName")}
         />
-        <FieldDescription id="displayName-desc">{translate("Shown in the classroom and to the teacher. 2–30 characters. No surname needed.")}</FieldDescription>
+        <FieldDescription id="displayName-desc">{translate("2–30 characters. No surname needed.")}</FieldDescription>
         <FieldError id="displayName-err">{errors.displayName?.message}</FieldError>
       </Field>
       <Field>
@@ -316,6 +316,7 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
       </p>
       <fieldset className="flex flex-col gap-3" aria-describedby={errors.cohortId ? "cohort-err" : undefined}>
         <legend className="mb-2 text-[15px] font-semibold">{translate("Choose a group")}</legend>
+        {state.cohorts.length ? null : <p>{translate("No groups are open yet. Your details are saved.")}</p>}
         {state.cohorts.map((c) => {
           const full = c.status !== "open" || c.seatsTaken >= c.capacity;
           const seats = c.capacity - c.seatsTaken;
@@ -425,7 +426,7 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
             {...form.register("terms")}
           />
           <span>
-            {translate("I’ve read the pilot terms: payment by bank transfer, manual confirmation, and classroom access for the dates above.")}{" "}
+            {translate("I understand payment is by bank transfer, and the classroom opens once it’s confirmed.")}{" "}
             <Link href="/how-it-works" target="_blank" className="font-medium text-primary underline underline-offset-4">
               {translate("Read the terms (opens in a new tab)")}
             </Link>

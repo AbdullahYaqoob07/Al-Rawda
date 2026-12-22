@@ -25,7 +25,7 @@ export function CreateCohort() {
       feeCents: Math.round(Number(fields.get("fee")) * 100),
     });
     if (!result.success) {
-      setError(t("Check the name and schedule. The end date must be on or after the start date."));
+      setError(t("The end date must be on or after the start date."));
       return;
     }
     setPending(true);

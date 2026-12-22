@@ -14,7 +14,7 @@ export default function LearnerSchedulePage() {
   const now = useNow(30_000);
   return (
     <>
-      <PageHeading description={translate("Classes take place on Google Meet. Join class unlocks 10 minutes before the start.")}>
+      <PageHeading description={translate("Join class unlocks 10 minutes before the start.")}>
         {translate("Schedule")}
       </PageHeading>
       <NextClassPanel state={state} cohort={cohort} learnerId={learner.id} now={now} />

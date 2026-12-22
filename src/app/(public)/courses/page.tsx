@@ -38,7 +38,7 @@ export default async function CoursesPage() {
           <SplitWords text={translate("Two subjects, one enrollment")} />
         </h1>
         <p className="intro-focus text-[18px] text-muted-foreground" style={introDelay(480)}>
-          {translate("Arabic and Qur’an are taught together for children aged {{ages}}, by the same teacher and in the same group. The {{fee}} fee covers both subjects for {{weeks}} weeks.", { ages: PILOT.ages, fee: PILOT.feeLabel, weeks: PILOT.weeks })}
+          {translate("Arabic and Qur’an for ages {{ages}}, taught together. {{fee}} covers both for {{weeks}} weeks.", { ages: PILOT.ages, fee: PILOT.feeLabel, weeks: PILOT.weeks })}
         </p>
       </div>
 
@@ -52,8 +52,8 @@ export default async function CoursesPage() {
               headingLevel={2}
               description={
                 t === "arabic"
-                  ? translate("Vocabulary, pronunciation and first sentences, with a weekly live class and short exercises between classes.")
-                  : translate("Reading assessed by the teacher every week, plus a short Qur’an story with its reference for each day.")
+                  ? translate("Vocabulary, pronunciation and first sentences, in a weekly live class.")
+                  : translate("Weekly reading and a short daily story.")
               }
             >
               <div className="mt-auto border-t border-border pt-3">

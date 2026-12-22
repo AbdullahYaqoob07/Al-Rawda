@@ -13,7 +13,7 @@ export default function TeacherMessagesPage() {
   const items = teacherConversations(state);
   return (
     <>
-      <PageHeading description={translate("One private conversation per enrollment. Share bank details, check payment proof against the account, then confirm payment here.")}>
+      <PageHeading description={translate("One private conversation per enrollment.")}>
         {translate("Messages")}
       </PageHeading>
       {items.length ? (

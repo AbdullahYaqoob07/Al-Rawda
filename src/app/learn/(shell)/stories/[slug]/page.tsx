@@ -38,7 +38,7 @@ export default function StoryDetailPage() {
           </>
         }
       >
-        <p>{translate("It may not be released yet, or the link may be out of date. Stories you can read are in the archive.")}</p>
+        <p>{translate("It may not be released yet.")}</p>
       </AccessScreen>
     );
   }

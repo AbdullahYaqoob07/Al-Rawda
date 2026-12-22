@@ -35,7 +35,7 @@ export default function TeacherMaterialsPage() {
   return (
     <>
       <PageHeading
-        description={translate("Upload a worksheet, slides or a recording once and choose the cohorts and classes that see it. Save again after roster changes.")}
+        description={translate("Upload a file once and choose who sees it.")}
         actions={
           <Button onClick={() => openForm()}>
             <Upload aria-hidden="true" />{" "}{translate("Share a material")}
@@ -47,7 +47,7 @@ export default function TeacherMaterialsPage() {
 
       {items.length === 0 ? (
         <EmptyState title={translate("Nothing shared yet")} action={<Button onClick={() => openForm()}>{translate("Share a material")}</Button>}>
-          {translate("Files you share appear in each student’s Materials page and in the lessons you choose.")}
+          {translate("Shared files appear in Materials and in the lessons you choose.")}
         </EmptyState>
       ) : (
         <ul className="stagger grid gap-4 xl:grid-cols-2">
@@ -104,7 +104,7 @@ export default function TeacherMaterialsPage() {
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(undefined)}
         title={translate("Remove “{{title}}”?", { title: removing?.title ?? "" })}
-        description={translate("It disappears from every cohort and class it was shared with. Students can no longer open the files.")}
+        description={translate("Students will no longer be able to open it.")}
         confirmLabel={translate("Remove material")}
         destructive
         pending={pending}

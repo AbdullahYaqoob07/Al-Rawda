@@ -20,7 +20,7 @@ export default function AssignmentPage() {
     return (
       <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4">
         <AccessScreen tone="missing" title={translate("This assignment isn’t available yet")} actions={<><LinkButton href="/learn">{translate("Back to classroom")}</LinkButton><LinkButton href="/learn/progress" variant="secondary">{translate("Progress")}</LinkButton></>}>
-          <p>{translate("It opens on the day of its lesson. If you followed an old link, it may have moved.")}</p>
+          <p>{translate("It opens on the day of its lesson.")}</p>
         </AccessScreen>
       </main>
     );

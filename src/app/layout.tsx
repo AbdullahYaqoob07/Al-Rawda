@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     icons: { icon: "/images/al-rawda.svg" },
     title: { default: t("Al Rawda — Arabic and Qur’an for young learners"), template: `%s · ${t("Al Rawda")}` },
-    description: t("Online Arabic and Qur’an lessons with playful practice for children aged 8 to 12. A four-week pilot with one enrollment for both tracks."),
+    description: t("Online Arabic and Qur’an lessons for children aged 8 to 12."),
   };
 }
 

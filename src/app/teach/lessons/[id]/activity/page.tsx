@@ -26,7 +26,7 @@ export default function ActivityEditorPage() {
       <Link href={`/teach/lessons/${lesson.id}`} className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4">
         {translate("← Back to lesson editor")}
       </Link>
-      <PageHeading eyebrow={translate("Activity editor")} description={translate("Questions, options and expected answers. Each option needs a unique ID and an accessible name.")}>
+      <PageHeading eyebrow={translate("Activity editor")}>
         {lesson.title}
       </PageHeading>
       <ActivityEditor practice={practice} lessonId={lesson.id} lessonTitle={lesson.title} />

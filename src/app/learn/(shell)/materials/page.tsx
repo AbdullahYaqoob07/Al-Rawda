@@ -28,7 +28,7 @@ export default function LearnerMaterialsPage() {
 
   return (
     <>
-      <PageHeading description={translate("Worksheets, cards and recordings from your teacher. Open them on screen or print them at home.")}>{translate("Materials")}</PageHeading>
+      <PageHeading>{translate("Materials")}</PageHeading>
       {all.length === 0 ? (
         <EmptyState title={translate("No materials yet")}>{translate("When your teacher shares a file with your group, it appears here.")}</EmptyState>
       ) : (

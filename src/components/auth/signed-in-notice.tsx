@@ -52,7 +52,7 @@ export function SignedInNotice({ next }: { next?: string }) {
         </>
       }
     >
-      {translate("Signing in with another role replaces this session in this browser. Your demo data stays as it is.")}
+      {translate("Signing in with another role replaces this session.")}
     </Alert>
   );
 }

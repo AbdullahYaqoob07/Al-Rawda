@@ -54,7 +54,6 @@ export default function StoryArchivePage() {
     <>
       <PageHeading
         eyebrow={translate("Qur’an stories")}
-        description={translate("Every story you can read so far, newest first. Upcoming stories appear on their day.")}
         actions={
           <Link href="/learn/stories/today" className="inline-flex min-h-12 items-center rounded-[14px] bg-primary px-5 font-semibold text-white hover:bg-primary-hover">
             {todays ? translate("Today’s story") : translate("Today")}

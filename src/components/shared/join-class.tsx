@@ -39,7 +39,7 @@ export function JoinClassButton({
   function join() {
     const win = window.open(lesson.meetingUrl, "_blank");
     if (!win) {
-      toast.error(translate("Your browser blocked the class from opening. Allow pop-ups for this site, then press Join class again."));
+      toast.error(translate("Allow pop-ups for this site, then press Join class again."));
       return;
     }
     win.opener = null;

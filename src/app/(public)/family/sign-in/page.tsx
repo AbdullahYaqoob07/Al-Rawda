@@ -33,13 +33,11 @@ export default async function FamilySignInPage({ searchParams }: { searchParams:
             <h1 className="font-display text-[32px] font-semibold leading-tight sm:text-[40px]">
               {enrolling ? translate("Sign in to enroll") : teacher ? translate("Teacher sign-in") : translate("Sign in")}
             </h1>
-            <p className="text-muted-foreground">
-              {teacher
-                ? translate("Sign in with the email the school invited. First time here? Choose “Forgot password?” to set your password.")
-                : enrolling
-                ? translate("Use your email to start the enrollment. You can save it and come back later.")
-                : translate("See enrollment status, payment instructions and the class schedule, or create a classroom code for your child.")}
-            </p>
+            {teacher || enrolling ? (
+              <p className="text-muted-foreground">
+                {teacher ? translate("First time here? Choose “Forgot password?” to set your password.") : translate("Use your email to start. You can finish later.")}
+              </p>
+            ) : null}
           </div>
           <AdultAuthForm
             label={translate("Your email")}
@@ -48,7 +46,7 @@ export default async function FamilySignInPage({ searchParams }: { searchParams:
             newHint={teacher ? undefined : "New to Al Rawda? You’ll need an account to enroll."}
             demoEmail={demoEmail}
             demoHint={teacher ? translate("The sample teacher account is {{email}}.", { email: demoEmail }) :
-              translate("The sample family ({{email}}) has one confirmed and one pending learner. Any other email starts an empty family so you can enroll from scratch.", { email: DEMO.familyEmail })
+              translate("Sample family: {{email}}. Any other email starts an empty family.", { email: DEMO.familyEmail })
             }
           />
         </div>

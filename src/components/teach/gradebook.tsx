@@ -238,7 +238,7 @@ export function PublishReportDialog({
       return;
     }
     if (st.markCount === 0) {
-      setErr(translate("There are no marks up to week {{week}} yet. Add marks first so the report has grades.", { week }));
+      setErr(translate("No marks up to week {{week}} yet. Add marks first.", { week }));
       return;
     }
     setPending(true);
@@ -256,7 +256,7 @@ export function PublishReportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={ex ? translate("Update weekly report") : translate("Publish weekly report")} description={translate("{{displayName}} · grades are calculated from marks up to the end of the week", { displayName: learner.displayName })} className="max-w-2xl">
+      <DialogContent title={ex ? translate("Update weekly report") : translate("Publish weekly report")} description={learner.displayName} className="max-w-2xl">
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           {err ? <Alert tone="error">{err}</Alert> : null}
           <div className="grid gap-4 sm:grid-cols-[160px_1fr] sm:items-end">
@@ -390,7 +390,7 @@ export function TeacherMarksTable({ state, learner, onEdit }: { state: AppState;
           }
         }}
       >
-        <p className="text-[15px]">{translate("The student’s grades and any unpublished report update straight away. Published reports recalculate too.")}</p>
+        <p className="text-[15px]">{translate("Grades and reports update straight away.")}</p>
       </ConfirmDialog>
     </>
   );

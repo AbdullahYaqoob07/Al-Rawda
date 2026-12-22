@@ -114,7 +114,7 @@ export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state
         </details>
       ) : null}
       <p className="text-sm text-muted-foreground">
-        {translate("All times are {{timezoneLabel}}. If a class moves, the new time appears here and on your parent’s schedule.", { timezoneLabel: translate(PILOT.timezoneLabel) })}
+        {translate("All times are {{timezoneLabel}}.", { timezoneLabel: translate(PILOT.timezoneLabel) })}
       </p>
     </div>
   );

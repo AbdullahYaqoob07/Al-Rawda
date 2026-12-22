@@ -91,7 +91,7 @@ export function StudentCodeForm({ next, demo }: { next: string | null; demo:bool
             {...form.register("code")}
           />
           <FieldDescription id="code-desc">
-            {translate("Your parent or guardian makes this code in their family area. It works once and lasts 30 minutes. You can paste it.")}
+            {translate("Your parent makes this code in their family area.")}
           </FieldDescription>
           <FieldError id="code-err">{errors.code?.message && translate(errors.code.message)}</FieldError>
         </Field>
@@ -107,7 +107,7 @@ export function StudentCodeForm({ next, demo }: { next: string | null; demo:bool
       </p>
       {demo && <DemoNote>
         <p>
-          {translate("In the demo you can act as the parent and issue a code for an enrolled learner. A newer code replaces the old one.")}
+          {translate("Create a code for a sample student.")}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {demoLearners.map((l) => (

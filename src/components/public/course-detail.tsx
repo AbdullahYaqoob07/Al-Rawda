@@ -59,7 +59,7 @@ export async function CourseDetail({
               <SplitWords text={translate("Assessment")} />
             </h2>
             <p data-reveal="focus" className="max-w-[680px] text-muted-foreground">
-              {translate("The {{title}} grade is a weighted average of the categories below, on a scale from A (Excellent) to E (Needs support). It appears on the weekly report with the teacher’s comments.", { title })}{" "}
+              {translate("A weighted average of the categories below.", { title })}{" "}
               <Link href="/how-it-works#grading" className="font-medium text-foreground underline underline-offset-4">
                 {translate("Grade scale")}
               </Link>

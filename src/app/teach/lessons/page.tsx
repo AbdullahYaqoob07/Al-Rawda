@@ -25,7 +25,6 @@ export default function LessonsPage() {
     <>
       <PageHeading
         eyebrow={translate("Teacher")}
-        description={translate("Create drafts, preview the learner view, and publish when a lesson is ready.")}
         actions={
           <LinkButton href="/teach/lessons/new">
             <Plus aria-hidden="true" />{" "}{translate("New lesson")}

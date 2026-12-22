@@ -56,7 +56,7 @@ export function ReportCardView({
             </span>
             <span className="font-display text-[22px] font-semibold leading-tight text-foreground">{translate("Week {{week}} report", { week })}</span>
             <span className="text-[14px] font-normal text-muted-foreground">
-              {report ? translate("Published {{when}} by {{teacher}}", { when: formatDateTime(report.publishedAt), teacher: report.teacher }) : translate("Updates as new marks arrive. Your teacher publishes it at the end of the week.")}
+              {report ? translate("Published {{when}} by {{teacher}}", { when: formatDateTime(report.publishedAt), teacher: report.teacher }) : translate("Updates as new marks arrive.")}
             </span>
           </span>
           <span className="flex items-center gap-3">

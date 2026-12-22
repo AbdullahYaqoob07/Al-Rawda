@@ -19,7 +19,7 @@ import { useNow } from "@/lib/use-now";
 export default function TeacherOverviewPage() {
   const { t: translate } = useTranslation();
   useDocumentTitle("Teacher overview");
-  const { state, teacher } = useTeacher();
+  const { state } = useTeacher();
   const today = cohortToday();
   const now = useNow(30_000);
   const several = state.cohorts.length > 1;
@@ -102,10 +102,9 @@ export default function TeacherOverviewPage() {
 
   return (
     <>
-      <PageHeading eyebrow={formatYmd(today)} description={translate("Today’s classes, marking, weekly reports, payments and the story schedule.")}>
+      <PageHeading eyebrow={formatYmd(today)}>
         {translate("Overview")}
       </PageHeading>
-      <p className="-mt-4 text-muted-foreground">{translate("Signed in as {{name}}", { name: teacher.name })}</p>
       <div className="stagger grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {cards.map((c, i) => (
           <section key={c.title} aria-labelledby={`card-${c.title}`} className="lift flex flex-col gap-3 card-surface p-5">

@@ -77,7 +77,6 @@ export function MaterialForm({
   return (
     <DialogContent
       title={editing ? translate("Edit material") : translate("Share a material")}
-      description={translate("Upload a file once and choose who sees it. Every student in the cohorts and classes you pick gets it.")}
       className="max-w-2xl"
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
@@ -137,7 +136,7 @@ export function MaterialForm({
             onKeptChange={setKept}
             error={errors.files}
             onError={(m) => setErrors((e) => ({ ...e, files: m ?? undefined }))}
-            hint={translate("PDF, images, Word, PowerPoint, Excel, audio or video. Up to 10 files, 25 MB each.")}
+            hint={translate("Documents, images, audio or video. Up to 10 files, 25 MB each.")}
           />
         </Field>
 
@@ -146,7 +145,7 @@ export function MaterialForm({
             {translate("Who sees it")}{" "}<span className="font-normal text-muted-foreground">{translate("(required)")}</span>
           </legend>
           <FieldDescription id={`${ids}-aud-hint`}>
-            {translate("A whole cohort includes every class in it, now and later. Pick single classes to share with one lesson only.")}
+            {translate("A whole cohort includes every class in it.")}
           </FieldDescription>
           <FieldError id={`${ids}-aud-err`}>{errors.audience}</FieldError>
           {state.cohorts.map((c) => {

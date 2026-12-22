@@ -17,22 +17,22 @@ const WEEK = [
   {
     Icon: LiveClassIcon,
     t: "Live classes",
-    d: "Children meet for 45 minutes on Google Meet, with Arabic on Tuesdays and Qur’an on Thursdays.",
+    d: "45 minutes on Google Meet: Arabic on Tuesdays, Qur’an on Thursdays.",
   },
   {
     Icon: PracticeIcon,
     t: "Practice",
-    d: "Between classes, children spend 10–15 minutes a day on vocabulary, reading and a Qur’an story.",
+    d: "10–15 minutes of practice on days without a class.",
   },
   {
     Icon: MarkedWorkIcon,
     t: "Marked work",
-    d: "The teacher grades each assignment, quiz and recitation and leaves a written comment.",
+    d: "Every assignment, quiz and recitation gets a mark and a comment.",
   },
   {
     Icon: ReportIcon,
     t: "Weekly report",
-    d: "Parents receive grades for both subjects, attendance and teacher feedback at the end of each week.",
+    d: "Grades, attendance and feedback for both subjects, every week.",
   },
 ];
 
@@ -52,7 +52,7 @@ export default async function HomePage() {
               <SplitWords text={translate("Live Arabic and Qur’an classes for children")} />
             </h1>
             <p className="intro-focus max-w-[40ch] text-[18px] leading-[1.6] text-muted-foreground sm:text-[19px]" style={introDelay(760)}>
-              {translate("Small groups with one teacher on Google Meet, practice between classes, and a written report every week.")}
+              {translate("Small live groups, short practice and a weekly report.")}
             </p>
             <div className="intro-rise flex flex-wrap items-center gap-x-5 gap-y-2" style={introDelay(920)}>
               <EnrollCta label={translate("Enroll your child")} className="h-12 px-6 text-base" />
@@ -92,7 +92,7 @@ export default async function HomePage() {
               <h2 id="courses-title" data-reveal="words" className="font-display text-[34px] font-semibold leading-tight tracking-[-0.01em] sm:text-[42px]">
                 <SplitWords text={translate("Two subjects, one enrollment")} />
               </h2>
-              <p data-reveal="focus" className="text-muted-foreground">{translate("Every student takes Arabic and Qur’an together, with the same teacher and the same group.")}</p>
+              <p data-reveal="focus" className="text-muted-foreground">{translate("Both subjects, one teacher, one group.")}</p>
             </div>
             <Link data-reveal="right" href="/courses" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline">
               {translate("Compare the courses")}{" "}<ArrowRight className="directional-icon size-4" aria-hidden="true" />
@@ -104,7 +104,7 @@ export default async function HomePage() {
                 track="arabic"
                 title={translate("Arabic")}
                 href="/courses/arabic"
-                description={translate("Vocabulary, pronunciation and sentence building from first words, with listening and picture exercises between classes.")}
+                description={translate("Vocabulary, pronunciation and first sentences.")}
               />
             </div>
             <div data-reveal="up" className="grid">
@@ -112,7 +112,7 @@ export default async function HomePage() {
                 track="quran"
                 title={translate("Qur’an")}
                 href="/courses/quran"
-                description={translate("Reading with correct vowels and joining, assessed by the teacher every week, plus a short Qur’an story for each day.")}
+                description={translate("Reading assessed every week, plus a short daily story.")}
               />
             </div>
           </div>
@@ -154,13 +154,13 @@ export default async function HomePage() {
               <SplitWords text={translate("See how your child is progressing")} />
             </h2>
             <p data-reveal="focus" className="text-muted-foreground">
-              {translate("Each weekly report shows how homework, quizzes, recitation and class participation contribute to your child’s A–E grades.")}
+              {translate("Every week you see your child’s A–E grades and how they were reached.")}
             </p>
             <ul data-reveal="rows" className="flex flex-col gap-2.5">
               {[
                 { Icon: MessageSquareText, t: "Read the teacher’s comments for each subject." },
                 { Icon: CalendarDays, t: "Compare individual marks week by week." },
-                { Icon: ShieldCheck, t: "Only your family and the teacher can see the report. Students are never ranked." },
+                { Icon: ShieldCheck, t: "Only your family and the teacher can see this." },
               ].map(({ Icon, t }) => (
                 <li key={t} className="flex items-center gap-3">
                   <Icon className="size-8 shrink-0 rounded-lg bg-[#dce7d8] p-1.5 text-primary" aria-hidden="true" />
@@ -184,7 +184,7 @@ export default async function HomePage() {
               <SplitWords text={translate("Inside the classroom")} />
             </h2>
             <p data-reveal="focus" className="text-muted-foreground">
-              {translate("Each word is shown with full vowel marks and its meaning. Students press Play to hear it, choose an answer and see straight away whether it is right. Exercises are marked automatically and count toward the Arabic grade.")}
+              {translate("Listen to a word, choose an answer and see the result straight away.")}
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
@@ -198,7 +198,7 @@ export default async function HomePage() {
                   {translate("“The ant called out to the others: hurry into your homes, so the great army does not step on you without knowing.”")}
                 </p>
                 <p className="text-muted-foreground">
-                  {translate("Sulayman heard the ant, smiled, and thanked Allah for the gift of understanding. Each story takes about three minutes to read and ends with one question to discuss at home.")}
+                  {translate("Each story takes about three minutes and ends with one question.")}
                 </p>
               </blockquote>
               <figcaption className="mt-auto flex flex-col gap-2 text-sm text-muted-foreground">

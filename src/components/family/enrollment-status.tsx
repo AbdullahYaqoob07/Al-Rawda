@@ -9,7 +9,7 @@ import { EnrollmentStatusBadge, LinkButton, PageHeading } from "@/components/sha
 import { EnterClassroomButton, PaymentInstructions } from "@/components/family/family-widgets";
 import { cohortToday, formatDateTime, formatSession, formatYmd } from "@/lib/dates";
 import { nextClass } from "@/lib/selectors";
-import { ApiError, simulateRead } from "@/lib/store";
+import { ApiError, readState } from "@/lib/store";
 import type { AppState, Enrollment } from "@/lib/types";
 import { formatMoney } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
     setRefreshing(true);
     setRefreshMsg(null);
     try {
-      const s = await simulateRead(450);
+      const s = await readState(450);
       const e = s.enrollments.find((x) => x.id === enrollment.id);
       setRefreshMsg(
         `${translate("Checked {{date}}.", { date: formatDateTime(new Date().toISOString()) })} ${
@@ -57,7 +57,7 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
         {enrollment.status === "pending" ? (
           <>
             <Alert tone="warning" title={translate("Payment confirmation pending")}>
-              {translate("Thank you. Your enrollment is saved. Send the transfer below, and the instructor will confirm it by hand. The classroom opens for both tracks as soon as that happens.")}
+              {translate("Send the transfer below. The classroom opens once the teacher confirms it.")}
             </Alert>
             <PaymentInstructions enrollmentId={enrollment.id} reference={enrollment.reference} amount={amount} deadline={enrollment.paymentDeadline ? formatYmd(enrollment.paymentDeadline) : undefined} />
           </>
@@ -69,7 +69,7 @@ export function EnrollmentStatusView({ state, enrollment }: { state: AppState; e
               {enrollment.issue}
             </Alert>
             <p className="text-[15px]">
-              {translate("To resolve it, check the transfer details below, then message the teacher with the transfer date and reference. You can attach a screenshot of the transfer. The status updates here when it’s sorted.")}
+              {translate("Check the transfer details below, then message the teacher.")}
             </p>
             <PaymentInstructions enrollmentId={enrollment.id} reference={enrollment.reference} amount={amount} />
           </>

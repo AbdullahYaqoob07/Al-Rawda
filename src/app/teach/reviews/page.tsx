@@ -43,7 +43,7 @@ export default function ReviewQueuePage() {
 
   return (
     <>
-      <PageHeading eyebrow={translate("Teacher")} description={translate("Open an attempt, read the response, and write one next step. Feedback appears in the learner’s classroom.")}>
+      <PageHeading eyebrow={translate("Teacher")}>
         {translate("Reviews")}
       </PageHeading>
       <div className="grid gap-4 rounded-[16px] border border-border bg-card p-4 sm:grid-cols-3">

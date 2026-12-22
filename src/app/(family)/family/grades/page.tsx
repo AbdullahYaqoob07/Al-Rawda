@@ -31,7 +31,7 @@ export default function FamilyGradesPage() {
       <>
         <PageHeading>{translate("Grades")}</PageHeading>
         <EmptyState title={translate("No grades yet")} action={<LinkButton href="/family">{translate("Back to overview")}</LinkButton>}>
-          {translate("Grades and weekly reports appear here once an enrollment is confirmed and the first work is marked.")}
+          {translate("Grades appear here once work is marked.")}
         </EmptyState>
       </>
     );

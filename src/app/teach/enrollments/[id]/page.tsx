@@ -56,7 +56,7 @@ export default function EnrollmentDetailPage() {
     try {
       await confirmEnrollment(e!.id);
       setConfirmOpen(false);
-      setSuccess(translate("Payment confirmed. {{displayName}}’s classroom is open for both tracks, and the family can now create a classroom code.", { displayName: l?.displayName }));
+      setSuccess(translate("Payment confirmed. {{displayName}}’s classroom is open.", { displayName: l?.displayName }));
       toast.success(translate("{{displayName}} confirmed", { displayName: l?.displayName }));
     } catch (err) {
       setError(err instanceof ApiError ? translate(err.message) : translate("Couldn’t confirm. Nothing changed. Try again."));
@@ -164,7 +164,7 @@ export default function EnrollmentDetailPage() {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={translate("Confirm payment for {{displayName}}?", { displayName: l?.displayName })}
-        description={translate("{{amount}} for {{name}}, reference {{reference}}. This opens Arabic and Qur’an for {{displayName}} and lets the family create a classroom code.", { amount, name: c?.name, reference: e.reference, displayName: l?.displayName })}
+        description={translate("{{amount}} for {{name}}, reference {{reference}}. This opens the classroom for {{displayName}}.", { amount, name: c?.name, reference: e.reference, displayName: l?.displayName })}
         confirmLabel={translate("Confirm payment")}
         cancelLabel={translate("Go back")}
         pending={pending}

@@ -137,8 +137,8 @@ function ReportsList({ state, learner, cohort, today, audience }: { state: AppSt
     <>
       <p className="max-w-[70ch] text-muted-foreground">
         {audience === "family"
-          ? translate("Your child’s teacher publishes a report at the end of each week. It shows the grade for each subject, how it was calculated, attendance and written comments.")
-          : translate("Your teacher publishes a report at the end of each week with your grades and a comment for each subject.")}
+          ? translate("A weekly report with grades, attendance and comments.")
+          : translate("Your teacher publishes a report each week.")}
       </p>
       <div className="stagger flex flex-col gap-4">
         {showDraft ? <ReportCardView state={state} learner={learner} cohort={cohort} week={currentWeek} today={today} /> : null}
@@ -301,7 +301,7 @@ function SkillsPanel({ state, learner, audience }: { state: AppState; learner: L
               {q.latestNextStep}
             </p>
           ) : null}
-          <p className="text-sm text-muted-foreground">{translate("Daily stories read: {{storiesRead}}. Stories are for reading and discussion and are not graded.", { storiesRead })}</p>
+          <p className="text-sm text-muted-foreground">{translate("Daily stories read: {{storiesRead}}", { storiesRead })}</p>
         </section>
       </div>
       {audience === "learner" ? (

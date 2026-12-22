@@ -24,7 +24,7 @@ export default function QuranTrackPage() {
 
   return (
     <>
-      <PageHeading eyebrow={translate("Track")} description={translate("Reading with your teacher, and a story for every day. They’re kept separate: stories are for enjoying, reading tasks get feedback.")}>
+      <PageHeading eyebrow={translate("Track")} description={translate("Reading tasks and a daily story.")}>
         {translate("Qur’an")}
       </PageHeading>
 

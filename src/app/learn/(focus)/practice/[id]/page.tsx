@@ -23,7 +23,7 @@ export default function PracticePage() {
     return (
       <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4">
         <AccessScreen tone="missing" title={translate("This practice isn’t available")} actions={<><LinkButton href="/learn/arabic">{translate("Go to Arabic")}</LinkButton><LinkButton href="/learn" variant="secondary">{translate("Back to classroom")}</LinkButton></>}>
-          <p>{translate("It may not be released yet, or the link may be out of date.")}</p>
+          <p>{translate("It may not be released yet.")}</p>
         </AccessScreen>
       </main>
     );

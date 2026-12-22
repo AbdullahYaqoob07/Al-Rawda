@@ -87,7 +87,7 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
         <p className="text-[14px] text-muted-foreground">
           {lastTaken
             ? translate("Register taken by {{takenBy}}, {{when}}.", { takenBy: lastTaken.takenBy, when: formatDateTime(lastTaken.takenAt) })
-            : translate("Register not taken yet. Students who joined from their classroom are already filled in.")}
+            : translate("Not taken yet. Students who joined online are filled in.")}
         </p>
       </div>
 

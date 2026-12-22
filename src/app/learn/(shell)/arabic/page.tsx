@@ -25,7 +25,7 @@ export default function ArabicTrackPage() {
 
   return (
     <>
-      <PageHeading eyebrow={translate("Track")} description={translate("Vocabulary, sounds and short sentences, with practice for the days between classes.")}>
+      <PageHeading eyebrow={translate("Track")} description={translate("Vocabulary, sounds and short sentences.")}>
         {translate("Arabic")}
       </PageHeading>
       {cur ? (

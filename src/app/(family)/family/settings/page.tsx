@@ -89,7 +89,7 @@ export default function FamilySettingsPage() {
 
   return (
     <>
-      <PageHeading description={translate("Profiles, payment history and sign-out. Nothing on this page appears in the classroom.")}>
+      <PageHeading>
         {translate("Account")}
       </PageHeading>
 
@@ -179,7 +179,7 @@ export default function FamilySettingsPage() {
         <p className="text-[15px]">
           <span className="text-muted-foreground">{translate("Sign-in email:")}</span> <strong className="break-all">{family.email}</strong>
         </p>
-        <p className="text-sm text-muted-foreground">{translate("Changing your email isn’t available in the pilot. Contact the instructor if it changes.")}</p>
+        <p className="text-sm text-muted-foreground">{translate("To change your email, contact the teacher.")}</p>
         <Button
           variant="secondary"
           className="self-start"

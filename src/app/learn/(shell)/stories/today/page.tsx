@@ -33,7 +33,7 @@ export default function StoryTodayPage() {
             </div>
           }
         >
-          {translate("A new story usually comes each day. You can read any earlier story while you wait.")}
+          {translate("You can read an earlier story while you wait.")}
         </EmptyState>
       </>
     );

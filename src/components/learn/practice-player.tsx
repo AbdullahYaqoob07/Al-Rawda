@@ -104,7 +104,7 @@ function QuestionView({
     setStarted(true);
     recordReplay(learnerId, practice.id, q.id);
     const ok = speak(q.arabic, "ar");
-    setAudioNote(ok ? null : "Audio couldn’t play on this device. Read the word on the card instead, or try again.");
+    setAudioNote(ok ? null : "Audio couldn’t play. Read the word or try again.");
   }
 
   function select(id: string) {
@@ -441,7 +441,7 @@ function Completion({
             </li>
           ) : null}
         </ul>
-        <p className="text-muted-foreground">{translate("Words you got with a hint or a second try will come back so you can try them on your own.")}</p>
+        <p className="text-muted-foreground">{translate("Words you needed help with will come back.")}</p>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           {lesson ? (
             <Link href={`/learn/lessons/${lesson.id}?from=arabic#assignment`} className="inline-flex min-h-12 items-center justify-center rounded-[14px] bg-primary px-6 font-semibold text-white hover:bg-primary-hover">

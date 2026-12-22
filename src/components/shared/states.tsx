@@ -184,7 +184,7 @@ export function OfflineBanner({ children }: { children?: React.ReactNode }) {
   return (
     <div role="status" className="flex items-start gap-3 rounded-[14px] border border-[#e2c38f] bg-warning-bg p-4 text-warning-fg">
       <WifiOff className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-      <p>{children ?? translate("You’re offline. You can keep reading. Saving will work again when you reconnect.")}</p>
+      <p>{children ?? translate("You’re offline. Saving will work when you reconnect.")}</p>
     </div>
   );
 }

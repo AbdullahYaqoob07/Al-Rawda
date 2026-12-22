@@ -15,7 +15,7 @@ export default function CohortsPage() {
   const today = cohortToday();
   return (
     <>
-      <PageHeading actions={<CreateCohort />} eyebrow={translate("Teacher")} description={translate("Open a cohort to see the roster, update the next session, or view a learner’s private progress.")}>
+      <PageHeading actions={<CreateCohort />} eyebrow={translate("Teacher")}>
         {translate("Cohorts")}
       </PageHeading>
       <ul className="grid gap-4 lg:grid-cols-2">

@@ -21,7 +21,7 @@ export default function FamilySchedulePage() {
 
   return (
     <>
-      <PageHeading description={translate("All times are cohort time, {{timezoneLabel}}. The same sessions appear in your child’s classroom.", { timezoneLabel: translate(PILOT.timezoneLabel) })}>
+      <PageHeading description={translate("All times are {{timezoneLabel}}.", { timezoneLabel: translate(PILOT.timezoneLabel) })}>
         {translate("Schedule")}
       </PageHeading>
       {cohortIds.length === 0 ? (

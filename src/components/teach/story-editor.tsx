@@ -171,7 +171,7 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
         {conflict ? (
           <Alert
             tone="error"
-            title={translate("A story is already scheduled for this date. Choose a different day or edit that story.")}
+            title={translate("This date already has a story. Choose another day.")}
             action={
               <>
                 <Button
@@ -302,7 +302,7 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
         open={!!confirmLive}
         onOpenChange={(o) => !o && setConfirmLive(null)}
         title={translate("This story is already live")}
-        description={translate("Learners may have opened or saved “{{title}}”. Moving or unscheduling it hides it from them until its new date.", { title: base.title })}
+        description={translate("Learners won’t see “{{title}}” until its new date.", { title: base.title })}
         confirmLabel={translate("Change anyway")}
         cancelLabel={translate("Keep it live")}
         onConfirm={() => {

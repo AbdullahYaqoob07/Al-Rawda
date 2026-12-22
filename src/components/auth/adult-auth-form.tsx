@@ -120,7 +120,7 @@ export function AdultAuthForm({ next, label, newHint, demoEmail, demoHint, auth 
           <>
             {demo ? <DemoNote>{t("Demo recovery code")} <strong dir="ltr">{challenge.demoCode}</strong></DemoNote> : (
               <p className="text-sm text-muted-foreground">
-                {t("If {{email}} can sign in here, a six-digit code is on its way. It expires in 10 minutes.", { email })}
+                {t("If {{email}} can sign in here, a code is on its way. It lasts 10 minutes.", { email })}
               </p>
             )}
             {auth.delivery === "log" && <DemoNote title={t("Local development")}>

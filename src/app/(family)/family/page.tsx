@@ -37,7 +37,7 @@ export default function FamilyOverviewPage() {
   if (learners.length === 0) {
     return (
       <>
-        <PageHeading description={translate("Add a learner to start an enrollment. One enrollment covers both Arabic and Qur’an.")}>
+        <PageHeading description={translate("One enrollment covers Arabic and Qur’an.")}>
           {translate("Welcome")}
         </PageHeading>
         {drafts[0] ? (
@@ -56,7 +56,7 @@ export default function FamilyOverviewPage() {
             </div>
           }
         >
-          {translate("The pilot is for children aged 8 to 12. You’ll only need a first name and an age band.")}
+          {translate("For children aged 8 to 12. A first name is enough.")}
         </EmptyState>
       </>
     );
@@ -69,7 +69,7 @@ export default function FamilyOverviewPage() {
   return (
     <>
       <PageHeading
-        description={translate("Enrollment, payments, classroom access and progress reports for your children.")}
+        description={translate("For parents and guardians.")}
         actions={
           <LinkButton href="/family/enroll" variant="secondary">
             <Plus aria-hidden="true" />{" "}{translate("Enroll another learner")}
@@ -198,7 +198,7 @@ export default function FamilyOverviewPage() {
               <Link href="/family/schedule" className="inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
                 {translate("Full schedule")}
               </Link>
-              <p className="text-[14px] text-muted-foreground">{translate("Classes run on Google Meet. Your child joins from the classroom with the Join class button.")}</p>
+              <p className="text-[14px] text-muted-foreground">{translate("Your child joins from the classroom.")}</p>
             </section>
             {enr?.status === "confirmed" ? <FamilyGradesCard state={state} learnerId={learner.id} name={learner.displayName} /> : null}
             {enr?.status === "confirmed" ? <WeeklySummary key={learner.id} state={state} learner={learner} /> : null}
