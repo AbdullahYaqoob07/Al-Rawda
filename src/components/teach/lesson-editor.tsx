@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "@/components/ui/icons";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -236,8 +236,8 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
         </div>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,680px)_1fr]">
-        <div className="flex min-w-0 flex-col gap-8">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,680px)_1fr]">
+        <div className="flex min-w-0 flex-col gap-6">
           <FieldSet legend="Basics">
             <div className="grid gap-4 sm:grid-cols-3">
               <Field>

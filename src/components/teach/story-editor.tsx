@@ -161,7 +161,7 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
     <form
       noValidate
       onSubmit={form.handleSubmit(onValid, () => setError("Some fields need attention before saving with this status."))}
-      className="grid gap-8 lg:grid-cols-[minmax(0,680px)_1fr]"
+      className="grid gap-6 lg:grid-cols-[minmax(0,680px)_1fr]"
     >
       <div className="flex min-w-0 flex-col gap-6">
         {success ? <Alert tone="success" role="status">{success}</Alert> : null}

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, Landmark, Paperclip, SendHorizontal, X } from "lucide-react";
+import { ArrowLeft, Copy, Landmark, Paperclip, SendHorizontal, X } from "@/components/ui/icons";
 import { AttachmentLink, FileKindIcon, fileMeta } from "@/components/files/file-ui";
 import { EnrollmentStatusBadge } from "@/components/shared/states";
 import { usePrefersReducedMotion } from "@/components/shared/motion";

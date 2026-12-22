@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import * as React from "react";
-import { Mic, Pause, Play, RotateCcw, Square, Trash2, Upload } from "lucide-react";
+import { Mic, Pause, Play, RotateCcw, Square, Trash2, Upload } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 

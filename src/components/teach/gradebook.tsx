@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { toast } from "sonner";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "@/components/ui/icons";
 import { GradeBadge } from "@/components/grades/grade-ui";
 import { ArabicAware } from "@/components/learn/lesson-view";
 import { Alert } from "@/components/ui/alert";

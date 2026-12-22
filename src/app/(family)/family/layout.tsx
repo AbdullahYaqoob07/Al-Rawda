@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, CalendarDays, GraduationCap, Home, MessagesSquare, UserRound } from "lucide-react";
+import { CalendarCheck, CalendarDays, GraduationCap, Home, MessagesSquare, UserRound } from "@/components/ui/icons";
 import { AreaGuard, useFamily } from "@/components/shell/guard";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
 import { familyUnread } from "@/lib/messages";

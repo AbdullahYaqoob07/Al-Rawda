@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, MonitorPlay, Video } from "lucide-react";
+import { ArrowRight, MonitorPlay, Video } from "@/components/ui/icons";
 import { toast } from "sonner";
 import { useTeacher } from "@/components/shell/guard";
 import { GradeBadge, formatPct } from "@/components/grades/grade-ui";

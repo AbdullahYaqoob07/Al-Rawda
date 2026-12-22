@@ -3,7 +3,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarClock, GraduationCap, Headphones, MessageSquareText } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarClock, GraduationCap, Headphones, MessageSquareText } from "@/components/ui/icons";
 import { TrackIconTile } from "@/components/brand/track-icons";
 import { GradeBadge, formatPct } from "@/components/grades/grade-ui";
 import { featuredClass } from "@/components/learn/class-schedule";

@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Check, Lightbulb, RotateCcw, Volume2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Lightbulb, RotateCcw, Volume2, X } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { ProgressBar } from "@/components/ui/misc";

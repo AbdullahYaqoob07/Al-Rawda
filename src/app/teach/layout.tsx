@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenText, CalendarCheck, ClipboardCheck, FolderOpen, LayoutDashboard, MessagesSquare, NotebookPen, ReceiptText, UsersRound } from "lucide-react";
+import { BookOpenText, CalendarCheck, ClipboardCheck, FolderOpen, LayoutDashboard, MessagesSquare, NotebookPen, ReceiptText, UsersRound } from "@/components/ui/icons";
 import { heldClasses, registerRoster, registerTaken } from "@/lib/attendance";
 import { teacherUnread } from "@/lib/messages";
 import { AreaGuard, useTeacher } from "@/components/shell/guard";

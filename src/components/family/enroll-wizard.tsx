@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Check, Pencil } from "lucide-react";
+import { Check, Pencil } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Checkbox, Input, NativeSelect, Textarea } from "@/components/ui/input";
@@ -78,13 +78,15 @@ function Stepper({ step, enrollment }: { step: number; enrollment?: Enrollment }
 function FeeSummary({ state, enrollment, compact }: { state: AppState; enrollment?: Enrollment; compact?: boolean }) {
   const { t: translate } = useTranslation();
   const cohort = enrollment?.cohortId ? state.cohorts.find((c) => c.id === enrollment.cohortId) : undefined;
+  const variableFee = state.cohorts.some((c) => c.feeCents !== PILOT.feeCents);
+  const price = !cohort && variableFee ? "—" : formatMoney(cohort?.feeCents ?? PILOT.feeCents, PILOT.currency) + " " + PILOT.currency;
   const learner = enrollment ? state.learners.find((l) => l.id === enrollment.learnerId) : undefined;
   if (compact) {
     return (
       <div className="flex items-center justify-between rounded-[12px] border border-border bg-background/70 px-4 py-3 text-[15px] lg:hidden">
         <span>{translate("Pilot fee · both tracks")}</span>
         <strong>
-          {formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency}
+          {price}
         </strong>
       </div>
     );
@@ -101,11 +103,11 @@ function FeeSummary({ state, enrollment, compact }: { state: AppState; enrollmen
           <dt className="text-muted-foreground">{translate("Tracks")}</dt>
           <dd>{translate("Arabic and Qur’an")}</dd>
           <dt className="text-muted-foreground">{translate("Length")}</dt>
-          <dd>{translate("{{weeks}} weeks", { weeks: PILOT.weeks })}</dd>
+          <dd>{cohort ? `${formatYmd(cohort.startDate)} – ${formatYmd(cohort.endDate)}` : "—"}</dd>
         </dl>
         <div className="flex items-center justify-between border-t border-border pt-3">
           <span>{translate("Total")}</span>
-          <strong className="text-lg">{formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency}</strong>
+          <strong className="text-lg">{price}</strong>
         </div>
       </div>
     </aside>
@@ -120,7 +122,7 @@ export function EnrollWizard({ state, family, enrollment, step }: { state: AppSt
   }, [step]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,680px)_300px] lg:justify-between">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,680px)_300px] lg:justify-center">
       <div className="flex min-w-0 flex-col gap-6">
         <Stepper step={step} enrollment={enrollment} />
         <div className="flex flex-col gap-1">
@@ -267,7 +269,7 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
         <FieldDescription id="accessNote-desc">{translate("For example, access needs for class. Up to 300 characters.")}</FieldDescription>
         <FieldError id="accessNote-err">{errors.accessNote?.message}</FieldError>
       </Field>
-      <FeeSummary state={state} compact />
+      <FeeSummary state={state} enrollment={enrollment} compact />
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
         <Link href="/family" className="inline-flex min-h-12 items-center justify-center rounded-[12px] px-5 font-semibold hover:bg-muted">
           {translate("Cancel")}
@@ -329,8 +331,8 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
               )}
             >
               <input type="radio" value={c.id} disabled={full} className="mt-1 size-5 accent-[#002f1c]" {...form.register("cohortId")} />
-              <span className="flex flex-col gap-1">
-                <span className="font-semibold">{c.name}</span>
+              <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
+                <span className="font-semibold">{c.name} · {formatMoney(c.feeCents, c.currency)} {c.currency}</span>
                 <span className="text-[15px]">
                   {c.schedule}
                 </span>
@@ -347,12 +349,9 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
       </fieldset>
       <FieldError id="cohort-err">{errors.cohortId?.message}</FieldError>
       <div className="rounded-[14px] border border-border bg-background/60 p-4 text-[15px]">
-        <p>
-          <strong>One fee for both tracks:</strong> {formatMoney(PILOT.feeCents, PILOT.currency)} {PILOT.currency} for {translate("{{weeks}} weeks", { weeks: PILOT.weeks })} of Arabic and Qur’an.
-        </p>
+        <p>{translate("Arabic and Qur’an")}</p>
         <p className="mt-1 text-muted-foreground">Payment: {PILOT.paymentMethod}. You’ll see transfer details after submitting.</p>
       </div>
-      <FeeSummary state={state} compact />
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
         <Button type="button" variant="secondary" size="lg" onClick={() => router.push(`/family/enroll/${enrollment.id}?step=1`)}>
           {translate("Back")}

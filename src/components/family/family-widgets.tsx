@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useAuthProgress } from "@/components/auth/auth-progress";
 import { toast } from "sonner";
-import { Copy, KeyRound, LogIn, RefreshCw } from "lucide-react";
+import { Copy, KeyRound, LogIn, RefreshCw } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/ui/overlays";

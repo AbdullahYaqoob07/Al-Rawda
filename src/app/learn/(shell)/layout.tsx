@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenText, CalendarDays, FolderOpen, GraduationCap, House, Languages } from "lucide-react";
+import { BookOpenText, CalendarDays, FolderOpen, GraduationCap, House, Languages } from "@/components/ui/icons";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
 import { useLearnerData } from "@/components/learn/use-learner-data";
 import { feedbackReady } from "@/lib/selectors";

@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
-import { CalendarClock, GraduationCap, Plus } from "lucide-react";
+import { CalendarClock, GraduationCap, Plus } from "@/components/ui/icons";
 import { useFamily } from "@/components/shell/guard";
 import { EmptyState, EnrollmentStatusBadge, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { ClassroomCodePanel, EnterClassroomButton, WeeklySummary } from "@/components/family/family-widgets";

@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Eye } from "lucide-react";
+import { Eye } from "@/components/ui/icons";
 import { useTeacher } from "@/components/shell/guard";
 import { AccessScreen, LinkButton, useDocumentTitle } from "@/components/shared/states";
 import { LessonView } from "@/components/learn/lesson-view";

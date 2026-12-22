@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import * as React from "react";
-import { Table2 } from "lucide-react";
+import { Table2 } from "@/components/ui/icons";
 import { round } from "@/lib/grades";
 import type { Track } from "@/lib/types";
 import { cn } from "@/lib/utils";

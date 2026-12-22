@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, ClipboardList, FileText, MonitorPlay, NotebookPen, Volume2 } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardList, FileText, MonitorPlay, NotebookPen, Volume2 } from "@/components/ui/icons";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";

@@ -5,7 +5,7 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { LogOut } from "lucide-react";
+import { LogOut } from "@/components/ui/icons";
 import { useFamily } from "@/components/shell/guard";
 import { PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { copyText } from "@/components/family/family-widgets";

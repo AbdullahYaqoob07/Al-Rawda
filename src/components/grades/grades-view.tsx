@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { ViewTransition } from "react";
 import Link from "next/link";
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText } from "@/components/ui/icons";
 import { AnimatedNumber, ScoreRing } from "@/components/shared/motion";
 import { GradeBadge, Meter } from "@/components/grades/grade-ui";
 import { MarksChart } from "@/components/grades/marks-chart";
@@ -34,7 +34,7 @@ export function GradesView({ state, learner, cohort, today, audience }: { state:
   const { values, set } = useUrlFilters(["view", "subject"] as const, `alr:grades:${audience}`);
   const view = values.view || "reports";
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <GradesSummary state={state} learner={learner} cohort={cohort} today={today} />
       <Tabs value={view} onValueChange={(v) => set("view", v === "reports" ? "" : v)}>
         <TabsList aria-label={translate("Grades views")} className="no-print">

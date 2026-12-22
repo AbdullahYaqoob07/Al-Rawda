@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/ui/icons";
 import { useTeacher } from "@/components/shell/guard";
 import { EmptyState, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { useUrlFilters } from "@/components/teach/use-url-filters";

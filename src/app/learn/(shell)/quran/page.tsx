@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
-import { ArrowRight, Mic } from "lucide-react";
+import { ArrowRight, Mic } from "@/components/ui/icons";
 import { PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { useLearnerData } from "@/components/learn/use-learner-data";
 import { LessonList, LessonStateBadge, StoryCard } from "@/components/learn/learn-cards";

@@ -1,5 +1,6 @@
 "use client";
 
+import { CreateCohort } from "@/components/teach/create-cohort";
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { useTeacher } from "@/components/shell/guard";
@@ -14,7 +15,7 @@ export default function CohortsPage() {
   const today = cohortToday();
   return (
     <>
-      <PageHeading eyebrow={translate("Teacher")} description={translate("Open a cohort to see the roster, update the next session, or view a learner’s private progress.")}>
+      <PageHeading actions={<CreateCohort />} eyebrow={translate("Teacher")} description={translate("Open a cohort to see the roster, update the next session, or view a learner’s private progress.")}>
         {translate("Cohorts")}
       </PageHeading>
       <ul className="grid gap-4 lg:grid-cols-2">
@@ -23,7 +24,7 @@ export default function CohortsPage() {
           const next = nextClass(state, c.id, today);
           return (
             <li key={c.id}>
-              <Link href={`/teach/cohorts/${c.id}`} className="flex flex-col gap-2 rounded-[16px] border border-border bg-card p-5 hover:border-foreground/50">
+              <Link href={`/teach/cohorts/${c.id}`} className="flex flex-col gap-2 wrap-anywhere rounded-[16px] border border-border bg-card p-5 hover:border-foreground/50">
                 <span className="font-display text-[20px] font-semibold">{c.name}</span>
                 <span className="text-[15px] text-muted-foreground">{c.schedule}</span>
                 <span className="text-[15px]">

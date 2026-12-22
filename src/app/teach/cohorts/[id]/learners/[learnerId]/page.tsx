@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { FilePlus2, Plus } from "lucide-react";
+import { FilePlus2, Plus } from "@/components/ui/icons";
 import { useTeacher } from "@/components/shell/guard";
 import { AccessScreen, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { GradesSummary } from "@/components/grades/grades-view";

@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
-import { ArrowRight, BookOpenText, CalendarClock, ClipboardCheck, FileText, ReceiptText, Video } from "lucide-react";
+import { ArrowRight, BookOpenText, CalendarClock, ClipboardCheck, FileText, ReceiptText, Video } from "@/components/ui/icons";
 import { toast } from "sonner";
 import { useTeacher } from "@/components/shell/guard";
 import { PageHeading, useDocumentTitle } from "@/components/shared/states";

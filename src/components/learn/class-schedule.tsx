@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/ui/icons";
 import { JoinClassButton } from "@/components/shared/join-class";
 import { Badge } from "@/components/ui/badge";
 import { PILOT } from "@/content/pilot";
@@ -102,7 +102,7 @@ export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {ahead.map(renderWeek)}
       {past.length ? (
         <details className="group rounded-[16px] border border-border bg-card/60 px-4 sm:px-5">
@@ -110,7 +110,7 @@ export function WeeklySchedule({ state, cohort, learnerId, now, today }: { state
             Earlier weeks ({past.length})
             <ArrowRight className="directional-icon size-4 transition-transform duration-[var(--dur-3)] group-open:rotate-90" aria-hidden="true" />
           </summary>
-          <div className="flex flex-col gap-8 pb-5 pt-2">{past.map(renderWeek)}</div>
+          <div className="flex flex-col gap-6 pb-5 pt-2">{past.map(renderWeek)}</div>
         </details>
       ) : null}
       <p className="text-sm text-muted-foreground">

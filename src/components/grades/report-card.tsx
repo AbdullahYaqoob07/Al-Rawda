@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import * as React from "react";
-import { ChevronDown, Printer } from "lucide-react";
+import { ChevronDown, Printer } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { GradeBadge, GradeScaleNote, Meter, formatPct } from "@/components/grades/grade-ui";
 import { ArabicAware } from "@/components/learn/lesson-view";
