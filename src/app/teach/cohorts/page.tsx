@@ -26,15 +26,15 @@ export default function CohortsPage() {
             <li key={c.id}>
               <Link href={`/teach/cohorts/${c.id}`} className="flex flex-col gap-2 wrap-anywhere rounded-[16px] border border-border bg-card p-5 hover:border-foreground/50">
                 <span className="font-display text-[20px] font-semibold">{c.name}</span>
-                <span className="text-[15px] text-muted-foreground">{c.schedule}</span>
+                <span className="text-[15px] text-muted-foreground">{translate(c.schedule)}</span>
                 <span className="text-[15px]">
                   {formatYmd(c.startDate, { month: "short", day: "numeric" })} – {formatYmd(c.endDate, { month: "short", day: "numeric" })}
                 </span>
                 <span className="text-[14px] text-muted-foreground">
-                  {roster} confirmed {roster === 1 ? translate("student") : "students"} · {c.seatsTaken} of {c.capacity} places ·{" "}
+                  {translate(roster === 1 ? "1 confirmed student" : "{{number}} confirmed students", { number: roster })} · {translate("{{taken}} of {{capacity}} places", { taken: c.seatsTaken, capacity: c.capacity })} ·{" "}
                   <span className={c.status === "open" ? "text-primary" : "text-warning-fg"}>{c.status === "open" ? translate("Open") : translate("Full")}</span>
                 </span>
-                <span className="text-sm text-muted-foreground">{next ? `Next: ${next.title} · ${formatSession(next.date, next.time)}` : translate("No upcoming sessions")}</span>
+                <span className="text-sm text-muted-foreground">{next ? translate("Next: {{title}} · {{when}}", { title: next.title, when: formatSession(next.date, next.time) }) : translate("No upcoming sessions")}</span>
               </Link>
             </li>
           );

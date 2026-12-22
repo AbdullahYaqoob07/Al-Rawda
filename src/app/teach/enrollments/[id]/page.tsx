@@ -36,7 +36,7 @@ export default function EnrollmentDetailPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore list filters after hydration
     setListHref(backToList("/teach/enrollments", "alr:teach-enrollments"));
   }, []);
-  useDocumentTitle(e ? `Enrollment ${e.reference}` : "Enrollment not found");
+  useDocumentTitle(e ? "Enrollment {{reference}}" : "Enrollment not found", { reference: e?.reference });
 
   if (!e) {
     return (
@@ -56,10 +56,10 @@ export default function EnrollmentDetailPage() {
     try {
       await confirmEnrollment(e!.id);
       setConfirmOpen(false);
-      setSuccess(`Payment confirmed. ${l?.displayName}’s classroom is open for both tracks, and the family can now create a classroom code.`);
-      toast.success(`${l?.displayName} confirmed`);
+      setSuccess(translate("Payment confirmed. {{displayName}}’s classroom is open for both tracks, and the family can now create a classroom code.", { displayName: l?.displayName }));
+      toast.success(translate("{{displayName}} confirmed", { displayName: l?.displayName }));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Couldn’t confirm. Nothing changed. Try again.");
+      setError(err instanceof ApiError ? translate(err.message) : translate("Couldn’t confirm. Nothing changed. Try again."));
       setConfirmOpen(false);
     } finally {
       setPending(false);
@@ -69,16 +69,16 @@ export default function EnrollmentDetailPage() {
   async function doCorrection(ev: React.FormEvent) {
     ev.preventDefault();
     if (reason.trim().length < 10) {
-      setReasonErr("Explain what the family needs to do, in at least 10 characters.");
+      setReasonErr(translate("Explain what the family needs to do, in at least 10 characters."));
       return;
     }
     setPending(true);
     try {
       await requestCorrection(e!.id, reason);
       setFixOpen(false);
-      setSuccess("Correction requested. The family sees your note on their enrollment.");
+      setSuccess(translate("Correction requested. The family sees your note on their enrollment."));
     } catch (err) {
-      setReasonErr(err instanceof ApiError ? err.message : "Couldn’t send. Try again.");
+      setReasonErr(err instanceof ApiError ? translate(err.message) : translate("Couldn’t send. Try again."));
     } finally {
       setPending(false);
     }
@@ -89,7 +89,7 @@ export default function EnrollmentDetailPage() {
       <Link href={listHref} className="inline-flex min-h-11 items-center self-start font-medium underline underline-offset-4">
         {translate("← Back to enrollments")}
       </Link>
-      <PageHeading eyebrow={`Enrollment ${e.reference}`} actions={<EnrollmentStatusBadge status={e.status} />}>
+      <PageHeading eyebrow={translate("Enrollment {{reference}}", { reference: e.reference })} actions={<EnrollmentStatusBadge status={e.status} />}>
         {l?.displayName}
       </PageHeading>
       {success ? <Alert tone="success" role="status">{success}</Alert> : null}
@@ -103,7 +103,7 @@ export default function EnrollmentDetailPage() {
         <dl className="grid gap-x-6 gap-y-3 text-[15px] sm:grid-cols-[160px_1fr]">
           <dt className="text-muted-foreground">{translate("Learner")}</dt>
           <dd>
-            {l?.displayName} · {AGE_BANDS.find((a) => a.value === l?.ageBand)?.label}
+            {l?.displayName} · {translate(AGE_BANDS.find((a) => a.value === l?.ageBand)?.label ?? "")}
           </dd>
           <dt className="text-muted-foreground">{translate("Family")}</dt>
           <dd className="break-all">
@@ -143,7 +143,7 @@ export default function EnrollmentDetailPage() {
             ) : null}
           </div>
         ) : e.status === "confirmed" ? (
-          <p className="border-t border-border pt-4 text-[15px]">{translate("Confirmed")}{" "}{e.confirmedAt ? formatDateTime(e.confirmedAt) : ""}. Both tracks are open.</p>
+          <p className="border-t border-border pt-4 text-[15px]">{e.confirmedAt ? translate("Confirmed {{when}}.", { when: formatDateTime(e.confirmedAt) }) : null} {translate("Both tracks are open.")}</p>
         ) : null}
       </section>
 
@@ -154,7 +154,7 @@ export default function EnrollmentDetailPage() {
         <ol className="flex flex-col gap-2 border-s-2 border-border ps-4 text-[15px]">
           {e.history.map((h) => (
             <li key={h.at + h.label}>
-              <span className="font-medium">{h.label}</span> <span className="text-muted-foreground">· {formatDateTime(h.at)}</span>
+              <span className="font-medium">{translate(h.label)}</span> <span className="text-muted-foreground">· {formatDateTime(h.at)}</span>
             </li>
           ))}
         </ol>
@@ -163,8 +163,8 @@ export default function EnrollmentDetailPage() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`Confirm payment for ${l?.displayName}?`}
-        description={`${amount} for ${c?.name}, reference ${e.reference}. This opens Arabic and Qur’an for ${l?.displayName} and lets the family create a classroom code.`}
+        title={translate("Confirm payment for {{displayName}}?", { displayName: l?.displayName })}
+        description={translate("{{amount}} for {{name}}, reference {{reference}}. This opens Arabic and Qur’an for {{displayName}} and lets the family create a classroom code.", { amount, name: c?.name, reference: e.reference, displayName: l?.displayName })}
         confirmLabel={translate("Confirm payment")}
         cancelLabel={translate("Go back")}
         pending={pending}
@@ -172,7 +172,7 @@ export default function EnrollmentDetailPage() {
         onConfirm={doConfirm}
       />
       <Dialog open={fixOpen} onOpenChange={setFixOpen}>
-        <DialogContent title={translate("Request a correction")} description={`The family of ${l?.displayName} will see this note on their enrollment status.`}>
+        <DialogContent title={translate("Request a correction")} description={translate("The family of {{displayName}} will see this note on their enrollment status.", { displayName: l?.displayName })}>
           <form onSubmit={doCorrection} noValidate className="flex flex-col gap-4">
             <Field>
               <FieldLabel htmlFor="reason" required>

@@ -59,7 +59,7 @@ export default function TeacherMaterialsPage() {
                   <div className="flex min-w-0 flex-col gap-1">
                     <h2 className="font-display text-[21px] font-semibold leading-tight">{r.title}</h2>
                     <p className="text-[13.5px] text-muted-foreground">
-                      {r.track ? TRACK_LABEL[r.track] : translate("Both subjects")} · updated {formatDateTime(r.updatedAt)}
+                      {r.track ? translate(TRACK_LABEL[r.track]) : translate("Both subjects")} · {translate("updated {{when}}", { when: formatDateTime(r.updatedAt) })}
                     </p>
                   </div>
                   <div className="flex gap-1">
@@ -81,11 +81,11 @@ export default function TeacherMaterialsPage() {
                   <p className="font-semibold">
                     {translate("Shared with")}{" "}
                     <span className="font-normal text-muted-foreground">
-                      · visible to {reach}{" "}{translate("student")}{reach === 1 ? "" : "s"} now
+                      · {translate(reach === 1 ? "visible to 1 student now" : "visible to {{number}} students now", { number: reach })}
                     </span>
                   </p>
                   <ul className="mt-1 flex flex-col gap-0.5 text-muted-foreground">
-                    {audienceLines(state, r).map((line) => (
+                    {audienceLines(state, r, translate).map((line) => (
                       <li key={line}>{line}</li>
                     ))}
                   </ul>
@@ -103,7 +103,7 @@ export default function TeacherMaterialsPage() {
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(undefined)}
-        title={`Remove “${removing?.title ?? ""}”?`}
+        title={translate("Remove “{{title}}”?", { title: removing?.title ?? "" })}
         description={translate("It disappears from every cohort and class it was shared with. Students can no longer open the files.")}
         confirmLabel={translate("Remove material")}
         destructive
@@ -114,10 +114,10 @@ export default function TeacherMaterialsPage() {
           setPending(true);
           try {
             await deleteResource(removing.id);
-            toast.success(`Removed “${removing.title}”.`);
+            toast.success(translate("Removed “{{title}}”.", { title: removing.title }));
             setRemoving(undefined);
           } catch (err) {
-            toast.error(err instanceof ApiError ? err.message : "That didn’t go through. Try again.");
+            toast.error(err instanceof ApiError ? translate(err.message) : translate("That didn’t go through. Try again."));
           } finally {
             setPending(false);
           }

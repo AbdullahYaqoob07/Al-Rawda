@@ -70,8 +70,8 @@ export function GradesSummary({ state, learner, cohort, today }: { state: AppSta
   const att = attendance(state, learner.id, cohort.id, today);
   const g = st.overall === null ? null : gradeFor(st.overall);
   return (
-    <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
-      <section aria-labelledby="ov-h" className="flex items-center gap-5 rounded-[20px] border border-border bg-card p-5 sm:col-span-2 lg:col-span-1">
+    <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1.25fr_1fr_1fr_1fr]">
+      <section aria-labelledby="ov-h" className="flex items-center gap-5 rounded-[20px] border border-border bg-card p-5 sm:col-span-2 lg:col-span-3 xl:col-span-1">
         <ScoreRing pct={st.overall} size={112} stroke={9}>
           <span className="flex flex-col items-center leading-none">
             <span className="font-display text-[30px] font-semibold">{g ? g.letter : "–"}</span>
@@ -84,14 +84,14 @@ export function GradesSummary({ state, learner, cohort, today }: { state: AppSta
           <h2 id="ov-h" className="font-sans text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             {translate("Overall to date")}
           </h2>
-          <p className="font-display text-[24px] font-semibold leading-tight">{g ? g.label : translate("Not graded yet")}</p>
-          {g ? (
+          <p className="font-display text-[24px] font-semibold leading-tight">{g ? translate(g.label) : translate("Not graded yet")}</p>
+          {g && translate(g.label) !== g.arabic ? (
             <p lang="ar" dir="rtl" className="self-start font-arabic text-[18px] text-muted-foreground">
               {g.arabic}
             </p>
           ) : null}
           <p className="text-[13.5px] text-muted-foreground">
-            From {st.markCount} {st.markCount === 1 ? "mark" : "marks"}
+            {translate(st.markCount === 1 ? "From 1 mark" : "From {{number}} marks", { number: st.markCount })}
           </p>
         </div>
       </section>
@@ -99,14 +99,14 @@ export function GradesSummary({ state, learner, cohort, today }: { state: AppSta
         <section key={t} aria-labelledby={`sum-${t}`} className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 id={`sum-${t}`} className="font-sans text-[15px] font-semibold">
-              {TRACK_LABEL[t]}
+              {translate(TRACK_LABEL[t])}
             </h2>
             <GradeBadge pct={st[t].pct} size="sm" showLabel={false} />
           </div>
           <p className="font-display text-[34px] font-semibold leading-none tabular-nums">
             {st[t].pct === null ? "–" : <AnimatedNumber value={st[t].pct!} format={(n) => `${Math.round(n)}%`} />}
           </p>
-          <p className="text-[13.5px] text-muted-foreground">{st[t].pct === null ? translate("No marks yet") : gradeFor(st[t].pct!).label}</p>
+          <p className="text-[13.5px] text-muted-foreground">{st[t].pct === null ? translate("No marks yet") : translate(gradeFor(st[t].pct!).label)}</p>
         </section>
       ))}
       <section aria-labelledby="sum-att" className="flex flex-col gap-3 rounded-[20px] border border-border bg-card p-5">
@@ -115,11 +115,11 @@ export function GradesSummary({ state, learner, cohort, today }: { state: AppSta
         </h2>
         <p className="font-display text-[34px] font-semibold leading-none tabular-nums">
           {att.attended}
-          <span className="text-[20px] text-muted-foreground"> of {att.total}</span>
+          <span className="text-[20px] text-muted-foreground">{" "}{translate("of {{total}}", { total: att.total })}</span>
         </p>
         <p className="text-[13.5px] text-muted-foreground">
-          {[att.late ? `${att.late} late` : null, att.absent ? `${att.absent} missed` : null, att.excused ? `${att.excused} excused` : null].filter(Boolean).join(" · ") ||
-            "Live classes so far"}
+          {[att.late ? translate("{{number}} late", { number: att.late }) : null, att.absent ? translate("{{number}} missed", { number: att.absent }) : null, att.excused ? translate("{{number}} excused", { number: att.excused }) : null].filter(Boolean).join(" · ") ||
+            translate("Live classes so far")}
         </p>
       </section>
     </div>
@@ -137,7 +137,7 @@ function ReportsList({ state, learner, cohort, today, audience }: { state: AppSt
     <>
       <p className="max-w-[70ch] text-muted-foreground">
         {audience === "family"
-          ? `Your child’s teacher publishes a report at the end of each week. It shows the grade for each subject, how it was calculated, attendance and written comments.`
+          ? translate("Your child’s teacher publishes a report at the end of each week. It shows the grade for each subject, how it was calculated, attendance and written comments.")
           : translate("Your teacher publishes a report at the end of each week with your grades and a comment for each subject.")}
       </p>
       <div className="stagger flex flex-col gap-4">
@@ -183,7 +183,7 @@ function MarksHistory({ state, learner, subject, onSubject }: { state: AppState;
                 on ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:border-foreground/50",
               )}
             >
-              {o.label}
+              {translate(o.label)}
             </button>
           );
         })}
@@ -202,7 +202,7 @@ function MarksHistory({ state, learner, subject, onSubject }: { state: AppState;
             {translate("All marks")}
           </h2>
           <p className="text-[14px] text-muted-foreground">
-            {marks.length} {marks.length === 1 ? "mark" : "marks"} · newest first
+            {marks.length} {marks.length === 1 ? translate("mark") : translate("marks")}{" "}{translate("· newest first")}
           </p>
         </div>
         {weeks.length === 0 ? <p className="text-muted-foreground">{translate("No marks yet. They appear here as soon as work is marked.")}</p> : null}
@@ -224,7 +224,7 @@ function MarksHistory({ state, learner, subject, onSubject }: { state: AppState;
                           </span>
                         </p>
                         <p className="text-[13.5px] text-muted-foreground">
-                          {TRACK_LABEL[m.track]} · {KIND_LABEL[m.kind]} · {m.gradedBy}
+                          {translate(TRACK_LABEL[m.track])} · {translate(KIND_LABEL[m.kind])} · {translate(m.gradedBy)}
                         </p>
                         {m.comment ? (
                           <p className="mt-1 flex gap-2 text-[15px]">
@@ -241,7 +241,7 @@ function MarksHistory({ state, learner, subject, onSubject }: { state: AppState;
                           <span className="text-[14px] text-muted-foreground">/{m.outOf}</span>
                         </p>
                         <GradeBadge pct={p} size="sm" showLabel={false} />
-                        <span className="sr-only">{round(p)} percent</span>
+                        <span className="sr-only">{translate("{{percent}} percent", { percent: round(p) })}</span>
                       </div>
                     </li>
                   );
@@ -272,19 +272,19 @@ function SkillsPanel({ state, learner, audience }: { state: AppState; learner: L
           </h2>
           <div className="flex flex-col gap-2">
             <p>
-              <strong className="text-[22px]">{v.practised}</strong> words practiced
+              <strong className="text-[22px]">{v.practised}</strong>{" "}{translate("words practiced")}
             </p>
             <Meter value={(v.practised / 20) * 100} label={translate("Words practiced, out of about 20 in the pilot")} color="var(--series-arabic)" />
           </div>
           <div className="flex flex-col gap-2">
             <p>
-              <strong className="text-[22px]">{v.independent}</strong> remembered on your own
+              <strong className="text-[22px]">{v.independent}</strong>{" "}{translate("remembered on your own")}
             </p>
             <Meter value={(v.independent / 20) * 100} label={translate("Words remembered without a hint, out of about 20")} color="var(--series-arabic)" />
           </div>
           <p className="text-sm text-muted-foreground">
             {translate("Answers given with a hint count as practiced, not as remembered.")}
-            {v.hintAssisted ? ` ${v.hintAssisted} ${v.hintAssisted === 1 ? "word comes" : "words come"} up again for another try without help.` : ""}
+            {v.hintAssisted ? ` ${translate(v.hintAssisted === 1 ? "1 word comes up again for another try without help." : "{{number}} words come up again for another try without help.", { number: v.hintAssisted })}` : ""}
           </p>
         </section>
         <section aria-labelledby="qu-h" className="flex flex-col gap-4 rounded-[20px] border border-border bg-card p-5 sm:p-6">
@@ -292,7 +292,7 @@ function SkillsPanel({ state, learner, audience }: { state: AppState; learner: L
             {translate("Qur’an reading")}
           </h2>
           <p>
-            <strong className="text-[22px]">{q.count}</strong> reading {q.count === 1 ? "assessment" : "assessments"} reviewed by the teacher
+            <strong className="text-[22px]">{q.count}</strong>{" "}{translate(q.count === 1 ? "reading assessment reviewed by the teacher" : "reading assessments reviewed by the teacher")}
           </p>
           <Meter value={(q.count / 4) * 100} label={translate("Reading assessments reviewed, out of 4 in the pilot")} color="var(--series-quran)" />
           {q.latestNextStep ? (
@@ -301,11 +301,11 @@ function SkillsPanel({ state, learner, audience }: { state: AppState; learner: L
               {q.latestNextStep}
             </p>
           ) : null}
-          <p className="text-sm text-muted-foreground">Daily stories read: {storiesRead}. Stories are for reading and discussion and are not graded.</p>
+          <p className="text-sm text-muted-foreground">{translate("Daily stories read: {{storiesRead}}. Stories are for reading and discussion and are not graded.", { storiesRead })}</p>
         </section>
       </div>
       {audience === "learner" ? (
-        <Link href="/learn/arabic" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
+        <Link href="/learn/arabic" className="inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
           {translate("Practice this week’s Arabic words")}
         </Link>
       ) : null}

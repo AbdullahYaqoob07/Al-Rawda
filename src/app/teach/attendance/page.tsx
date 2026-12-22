@@ -62,7 +62,7 @@ export default function AttendancePage() {
                     {latestFirst.map((l) => (
                       <option key={l.id} value={l.id}>
                         {formatYmd(l.date, { weekday: "short", month: "short", day: "numeric" })} · {l.track === "arabic" ? translate("Arabic") : translate("Qur’an")}
-                        {registerTaken(state, l.id) ? "" : " · not taken"}
+                        {registerTaken(state, l.id) ? "" : translate(" · not taken")}
                       </option>
                     ))}
                   </NativeSelect>
@@ -83,7 +83,7 @@ export default function AttendancePage() {
           <TabsContent value="overview" className="mt-0 flex flex-col gap-4">
             {pending > 0 ? (
               <p className="text-[15px] text-muted-foreground">
-                {pending === 1 ? "One class is" : `${pending} classes are`} still waiting for a register.
+                {translate(pending === 1 ? "One class is still waiting for a register." : "{{number}} classes are still waiting for a register.", { number: pending })}
               </p>
             ) : null}
             <AttendanceGrid state={state} cohortId={cohort.id} roster={roster} lessons={held} now={now} onOpen={(id) => setMany({ class: id, view: "" })} />

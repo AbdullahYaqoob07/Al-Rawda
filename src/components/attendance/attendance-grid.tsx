@@ -30,16 +30,16 @@ export function AttendanceGrid({
   onOpen: (lessonId: string) => void;
 }) {
   const { t: translate } = useTranslation();
-  if (!lessons.length) return <p className="text-muted-foreground">No classes have been held yet.</p>;
+  if (!lessons.length) return <p className="text-muted-foreground">{translate("No classes have been held yet.")}</p>;
   const anyMeet = roster.some((l) => lessons.some((x) => attendanceEntry(state, x, l.id).source === "meet"));
   return (
     <div className="flex flex-col gap-3">
       <div className="relative overflow-x-auto rounded-[16px] border border-border bg-card">
-        <table className="w-full min-w-[560px] text-[15px]">
-          <caption className="sr-only">Attendance by student and class</caption>
+        <table className="w-full text-[15px]">
+          <caption className="sr-only">{translate("Attendance by student and class")}</caption>
           <thead>
             <tr className="border-b border-border text-start align-bottom">
-              <th scope="col" className="sticky start-0 z-[1] bg-card px-4 py-3 font-semibold">
+              <th scope="col" className="sticky start-0 z-[1] bg-card px-3 py-3 font-semibold sm:px-4">
                 {translate("Student")}
               </th>
               {lessons.map((x) => (
@@ -51,12 +51,12 @@ export function AttendanceGrid({
                   >
                     <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{x.track === "arabic" ? translate("Arabic") : translate("Qur’an")}</span>
                     <span className="font-semibold">{formatYmd(x.date, { month: "short", day: "numeric" })}</span>
-                    <span className="sr-only">, open the register</span>
+                    <span className="sr-only">{translate(", open the register")}</span>
                   </button>
                 </th>
               ))}
               <th scope="col" className="px-4 py-3 text-end font-semibold">
-                Attended
+                {translate("Attended")}
               </th>
             </tr>
           </thead>
@@ -79,15 +79,15 @@ export function AttendanceGrid({
                               {e.source === "meet" ? "*" : ""}
                             </span>
                             <span className="sr-only">
-                              {ATTENDANCE_LABEL[e.status]}
-                              {e.minutesLate ? `, ${e.minutesLate} minutes` : ""}
-                              {e.source === "meet" ? ", from Join class, not yet confirmed" : ""}
+                              {translate(ATTENDANCE_LABEL[e.status])}
+                              {e.minutesLate ? translate(", {{minutesLate}} minutes", { minutesLate: e.minutesLate }) : ""}
+                              {e.source === "meet" ? translate(", from Join class, not yet confirmed") : ""}
                             </span>
                           </span>
                         ) : (
                           <span className="text-muted-foreground">
                             <span aria-hidden="true">–</span>
-                            <span className="sr-only">Not recorded</span>
+                            <span className="sr-only">{translate("Not recorded")}</span>
                           </span>
                         )}
                       </td>
@@ -95,7 +95,7 @@ export function AttendanceGrid({
                   })}
                   <td className="whitespace-nowrap px-4 py-3 text-end tabular-nums">
                     <span className="font-semibold">{sum.attended}</span>
-                    <span className="text-muted-foreground"> of {sum.counted}</span>
+                    <span className="text-muted-foreground">{" "}{translate("of {{counted}}", { counted: sum.counted })}</span>
                     {sum.rate !== null ? <span className="block text-[13px] text-muted-foreground">{Math.round(sum.rate)}%</span> : null}
                   </td>
                 </tr>
@@ -104,25 +104,25 @@ export function AttendanceGrid({
           </tbody>
         </table>
       </div>
-      <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13.5px] text-muted-foreground" aria-label="Key">
+      <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13.5px] text-muted-foreground" aria-label={translate("Key")}>
         {ATTENDANCE_ORDER.map((st) => (
           <div key={st} className="flex gap-1.5">
             <dt className={cn("font-display font-semibold", ink[st])}>{ATTENDANCE_CODE[st]}</dt>
-            <dd>{ATTENDANCE_LABEL[st]}</dd>
+            <dd>{translate(ATTENDANCE_LABEL[st])}</dd>
           </div>
         ))}
         <div className="flex gap-1.5">
           <dt className="font-semibold">–</dt>
-          <dd>Not recorded</dd>
+          <dd>{translate("Not recorded")}</dd>
         </div>
         {anyMeet ? (
           <div className="flex gap-1.5">
             <dt className="font-semibold italic">*</dt>
-            <dd>From Join class, register not taken yet</dd>
+            <dd>{translate("From Join class, register not taken yet")}</dd>
           </div>
         ) : null}
       </dl>
-      <p className="text-[13.5px] text-muted-foreground">Excused absences don’t count toward the attendance rate.</p>
+      <p className="text-[13.5px] text-muted-foreground">{translate("Excused absences don’t count toward the attendance rate.")}</p>
     </div>
   );
 }

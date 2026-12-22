@@ -40,7 +40,7 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
   const [wrapRef, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = React.useState<number | null>(null);
   const [table, setTable] = React.useState(false);
-  const series = SERIES.filter((s) => show.includes(s.key));
+  const series = SERIES.filter((s) => show.includes(s.key)).map((s) => ({ ...s, label: translate(s.label) }));
 
   const values = data.flatMap((d) => series.map((s) => d[s.key])).filter((v): v is number => v !== null);
   const lo = Math.min(50, values.length ? Math.floor(Math.min(...values) / 10) * 10 : 50);
@@ -84,14 +84,14 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
   const summary = series
     .map((s) => {
       const p = lastPoint(s.key);
-      return p ? `${s.label} ${round(p[s.key]!)}% after week ${p.week}` : `${s.label} not graded yet`;
+      return p ? translate("{{subject}} {{percent}}% after week {{week}}", { subject: s.label, percent: round(p[s.key]!), week: p.week }) : translate("{{subject}} not graded yet", { subject: s.label });
     })
     .join("; ");
 
   return (
     <figure className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ul className="flex flex-wrap gap-4 text-[14px]" aria-label="Legend">
+        <ul className="flex flex-wrap gap-4 text-[14px]" aria-label={translate("Legend")}>
           {series.map((s) => (
             <li key={s.key} className="flex items-center gap-2">
               <svg width="18" height="8" aria-hidden="true">
@@ -108,14 +108,14 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
           onClick={() => setTable((t) => !t)}
           className="inline-flex min-h-9 items-center gap-1.5 rounded-[10px] px-2.5 text-[14px] font-semibold text-primary transition-colors hover:bg-muted"
         >
-          <Table2 className="size-4" aria-hidden="true" /> {table ? "Show chart" : "Show as table"}
+          <Table2 className="size-4" aria-hidden="true" /> {table ? translate("Show chart") : translate("Show as table")}
         </button>
       </div>
 
       {table ? (
         <div className="fade-in relative overflow-x-auto rounded-[14px] border border-border">
           <table className="w-full text-[15px]">
-            <caption className="sr-only">Subject grade after each week</caption>
+            <caption className="sr-only">{translate("Subject grade after each week")}</caption>
             <thead className="bg-muted/60 text-start text-[13px] uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Week")}</th>
@@ -143,7 +143,7 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
               width={width}
               height={H}
               role="img"
-              aria-label={`Grade after each week. ${summary}. Use the left and right arrow keys to read each week.`}
+              aria-label={translate("Grade after each week. {{summary}}. Use the left and right arrow keys to read each week.", { summary })}
               tabIndex={0}
               onKeyDown={onKey}
               onBlur={() => setActive(null)}
@@ -220,7 +220,7 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
                 top: 0,
               }}
             >
-              <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">After week {activePoint.week}</p>
+              <p className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">{translate("After week {{week}}", { week: activePoint.week })}</p>
               {series.map((s) => (
                 <p key={s.key} className="flex items-center justify-between gap-4">
                   <span className="flex items-center gap-2 text-muted-foreground">
@@ -237,7 +237,7 @@ export function MarksChart({ data, show, totalWeeks }: { data: TrendPoint[]; sho
         </div>
       )}
       <figcaption className="text-[13px] text-muted-foreground">
-        Each point is the subject grade including every mark up to the end of that week.
+        {translate("Each point is the subject grade including every mark up to the end of that week.")}
       </figcaption>
     </figure>
   );

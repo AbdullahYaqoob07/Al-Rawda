@@ -52,11 +52,11 @@ export function ReportCardView({
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-russet">
-              {report ? translate("Weekly report") : "In progress"}
+              {report ? translate("Weekly report") : translate("In progress")}
             </span>
-            <span className="font-display text-[22px] font-semibold leading-tight text-foreground">{translate("Week")}{" "}{week} report</span>
+            <span className="font-display text-[22px] font-semibold leading-tight text-foreground">{translate("Week {{week}} report", { week })}</span>
             <span className="text-[14px] font-normal text-muted-foreground">
-              {report ? `Published ${formatDateTime(report.publishedAt)} by ${report.teacher}` : "Updates as new marks arrive. Your teacher publishes it at the end of the week."}
+              {report ? translate("Published {{when}} by {{teacher}}", { when: formatDateTime(report.publishedAt), teacher: report.teacher }) : translate("Updates as new marks arrive. Your teacher publishes it at the end of the week.")}
             </span>
           </span>
           <span className="flex items-center gap-3">
@@ -73,7 +73,7 @@ export function ReportCardView({
       <div
         id={panelId}
         role="region"
-        aria-label={`Week ${week} report details`}
+        aria-label={translate("Week {{week}} report details", { week })}
         className="grid transition-[grid-template-rows] duration-[var(--dur-5)] ease-[var(--ease-out)]"
         style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
       >
@@ -89,64 +89,64 @@ export function ReportCardView({
                 <dd className="font-semibold">{cohort.name.split("·")[0].trim()}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Period</dt>
+                <dt className="text-muted-foreground">{translate("Period")}</dt>
                 <dd className="font-semibold">
-                  {formatYmd(from, { month: "short", day: "numeric" })} to {formatYmd(to, { month: "short", day: "numeric" })}
+                  {translate("{{from}} to {{to}}", { from: formatYmd(from, { month: "short", day: "numeric" }), to: formatYmd(to, { month: "short", day: "numeric" }) })}
                 </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{translate("Attendance")}</dt>
                 <dd className="font-semibold">
-                  {att.attended} of {att.total} classes
+                  {translate("{{attended}} of {{total}} classes", { attended: att.attended, total: att.total })}
                 </dd>
               </div>
             </dl>
 
             <div className="relative overflow-x-auto rounded-[14px] border border-border">
-              <table className="w-full min-w-[480px] text-[15px]">
-                <caption className="sr-only">{translate("Week")}{" "}{week} grades by subject</caption>
-                <thead className="bg-muted/50 text-start text-[12.5px] uppercase tracking-wider text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Subject")}</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Breakdown</th>
-                    <th scope="col" className="px-4 py-2.5 text-end font-semibold">Mark</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">{translate("Grade")}</th>
+              <table role="table" className="stack-table w-full text-[15px]">
+                <caption className="sr-only">{translate("Week {{week}} grades by subject", { week })}</caption>
+                <thead role="rowgroup" className="bg-muted/50 text-start text-[12.5px] uppercase tracking-wider text-muted-foreground">
+                  <tr role="row">
+                    <th role="columnheader" scope="col" className="px-4 py-2.5 font-semibold">{translate("Subject")}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-2.5 font-semibold">{translate("Breakdown")}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-2.5 text-end font-semibold">{translate("Mark")}</th>
+                    <th role="columnheader" scope="col" className="px-4 py-2.5 font-semibold">{translate("Grade")}</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {(["arabic", "quran"] as Track[]).map((t) => {
                     const sub = st[t];
                     return (
-                      <tr key={t} className="border-t border-border align-top">
-                        <th scope="row" className="px-4 py-3 text-start font-semibold">{TRACK_LABEL[t]}</th>
-                        <td className="px-4 py-3">
+                      <tr role="row" key={t} className="border-t border-border align-top">
+                        <th role="rowheader" scope="row" className="px-4 py-3 text-start font-semibold">{translate(TRACK_LABEL[t])}</th>
+                        <td role="cell" className="px-4 py-3">
                           <ul className="flex flex-col gap-2">
                             {sub.categories.map((c) => (
                               <li key={c.kind} className="grid grid-cols-[minmax(0,1fr)_44px] items-center gap-x-3 gap-y-1 text-[13.5px]">
                                 <span className="text-muted-foreground">
-                                  {KIND_LABEL[c.kind]} <span className="text-[12px]">({Math.round(c.weight * 100)}%)</span>
+                                  {translate(KIND_LABEL[c.kind])} <span className="text-[12px]">({Math.round(c.weight * 100)}%)</span>
                                 </span>
                                 <span className="text-end tabular-nums">{formatPct(c.pct)}</span>
                                 <span className="col-span-2">
-                                  <Meter value={c.pct} label={`${TRACK_LABEL[t]} ${KIND_LABEL[c.kind]}`} color={t === "arabic" ? "var(--series-arabic)" : "var(--series-quran)"} />
+                                  <Meter value={c.pct} label={`${translate(TRACK_LABEL[t])} · ${translate(KIND_LABEL[c.kind])}`} color={t === "arabic" ? "var(--series-arabic)" : "var(--series-quran)"} />
                                 </span>
                               </li>
                             ))}
                           </ul>
                         </td>
-                        <td className="px-4 py-3 text-end font-display text-[20px] font-semibold tabular-nums">{formatPct(sub.pct)}</td>
-                        <td className="px-4 py-3">
+                        <td role="cell" data-label={translate("Mark")} className="px-4 py-3 text-end font-display text-[20px] font-semibold tabular-nums">{formatPct(sub.pct)}</td>
+                        <td role="cell" data-label={translate("Grade")} className="px-4 py-3">
                           <GradeBadge pct={sub.pct} size="sm" />
                         </td>
                       </tr>
                     );
                   })}
-                  <tr className="border-t-2 border-border bg-background/40">
-                    <th scope="row" className="px-4 py-3 text-start font-semibold" colSpan={2}>
+                  <tr role="row" className="border-t-2 border-border bg-background/40">
+                    <th role="rowheader" scope="row" className="px-4 py-3 text-start font-semibold" colSpan={2}>
                       {translate("Overall")}
                     </th>
-                    <td className="px-4 py-3 text-end font-display text-[20px] font-semibold tabular-nums">{formatPct(st.overall)}</td>
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label={translate("Mark")} className="px-4 py-3 text-end font-display text-[20px] font-semibold tabular-nums">{formatPct(st.overall)}</td>
+                    <td role="cell" data-label={translate("Grade")} className="px-4 py-3">
                       <GradeBadge pct={st.overall} size="sm" />
                     </td>
                   </tr>
@@ -155,7 +155,7 @@ export function ReportCardView({
             </div>
 
             {report ? (
-              <section aria-label="Teacher comments" className="grid gap-4 md:grid-cols-3">
+              <section aria-label={translate("Teacher comments")} className="grid gap-4 md:grid-cols-3">
                 {(
                   [
                     ["Arabic", report.comments.arabic],
@@ -164,7 +164,7 @@ export function ReportCardView({
                   ] as const
                 ).map(([label, text]) => (
                   <figure key={label} className="flex flex-col gap-1.5 rounded-[14px] bg-background/60 p-4">
-                    <figcaption className="text-[12.5px] font-semibold uppercase tracking-wider text-russet">{label}</figcaption>
+                    <figcaption className="text-[12.5px] font-semibold uppercase tracking-wider text-russet">{translate(label)}</figcaption>
                     <blockquote className="text-[15px] leading-6">
                       <ArabicAware text={text} />
                     </blockquote>
@@ -173,7 +173,7 @@ export function ReportCardView({
               </section>
             ) : (
               <p className="rounded-[14px] bg-background/60 p-4 text-[15px] text-muted-foreground">
-                Teacher comments are added when the report is published.
+                {translate("Teacher comments are added when the report is published.")}
               </p>
             )}
 
@@ -185,10 +185,10 @@ export function ReportCardView({
                   onClick={() => window.print()}
                   className="no-print inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-input bg-card px-3.5 text-[14px] font-semibold transition-colors hover:bg-background"
                 >
-                  <Printer className="size-4" aria-hidden="true" /> Print report
+                  <Printer className="size-4" aria-hidden="true" />{" "}{translate("Print report")}
                 </button>
               ) : (
-                <Badge tone="outline">Not yet published</Badge>
+                <Badge tone="outline">{translate("Not yet published")}</Badge>
               )}
             </div>
           </div>

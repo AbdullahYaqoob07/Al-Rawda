@@ -75,7 +75,7 @@ export default function EnrollmentQueuePage() {
         ) : null}
       </form>
       <p role="status" className="text-[15px] text-muted-foreground">
-        {rows.length} {rows.length === 1 ? "enrollment" : "enrollments"}
+        {rows.length} {rows.length === 1 ? translate("enrollment") : translate("enrollments")}
       </p>
       {rows.length === 0 ? (
         <EmptyState title={translate("No enrollments match")} action={active ? <Button variant="secondary" onClick={reset}>{translate("Reset filters")}</Button> : undefined}>

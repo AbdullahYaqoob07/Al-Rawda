@@ -13,6 +13,7 @@ import { addDays, cohortToday, formatSession, formatYmd } from "@/lib/dates";
 import { weekOf } from "@/lib/grades";
 import { joinInfo, relativeUntil } from "@/lib/schedule";
 import { nextClass } from "@/lib/selectors";
+import { ApiError } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
 
 export default function TeacherOverviewPage() {
@@ -20,24 +21,39 @@ export default function TeacherOverviewPage() {
   useDocumentTitle("Teacher overview");
   const { state, teacher } = useTeacher();
   const today = cohortToday();
-  const cohortA = state.cohorts[0];
   const now = useNow(30_000);
-  const next = nextClass(state, cohortA.id, today);
+  const several = state.cohorts.length > 1;
+  const cohortName = (id: string) => state.cohorts.find((c) => c.id === id)?.name.split("·")[0].trim() ?? "";
+  // The earliest class in any cohort; one that is already open comes first.
+  const next = state.cohorts
+    .map((c) => nextClass(state, c.id, today))
+    .filter((l) => l !== undefined)
+    .sort((a, b) => Number(b.session === "open") - Number(a.session === "open") || (a.date + a.time).localeCompare(b.date + b.time))[0];
   const nextInfo = next ? joinInfo(next, now) : undefined;
-  const week = weekOf(cohortA.startDate, today, PILOT.weeks);
-  const confirmed = state.enrollments.filter((e) => e.cohortId === cohortA.id && e.status === "confirmed").map((e) => e.learnerId);
-  const reportsDue = confirmed.filter((id) => !state.reports.some((r) => r.learnerId === id && r.week === week));
+  const confirmedIn = (cohortId: string) => state.enrollments.filter((e) => e.cohortId === cohortId && e.status === "confirmed").map((e) => e.learnerId);
+  // Reports and stories matter for cohorts that have students in them.
+  const taught = state.cohorts.filter((c) => c.startDate <= today && confirmedIn(c.id).length > 0);
+  const reports = taught.map((c) => {
+    const week = weekOf(c.startDate, today, PILOT.weeks);
+    const learners = confirmedIn(c.id);
+    return { cohort: c, week, total: learners.length, due: learners.filter((id) => !state.reports.some((r) => r.learnerId === id && r.week === week)).length };
+  });
+  const reportsDue = reports.reduce((n, r) => n + r.due, 0);
+  const reportsTotal = reports.reduce((n, r) => n + r.total, 0);
+  const reportsAt = reports.find((r) => r.due) ?? reports[0];
   const toReview = state.attempts.filter((a) => a.status === "submitted");
   const pending = state.enrollments.filter((e) => e.status === "pending");
   const needsAction = state.enrollments.filter((e) => e.status === "needs_action");
-  const scheduledDates = new Set(state.stories.filter((s) => s.cohortId === cohortA.id && (s.status === "scheduled" || s.status === "reviewed") && s.date).map((s) => s.date));
-  let gap: string | undefined;
-  for (let i = 0; i < 14; i++) {
-    const d = addDays(today, i);
-    if (d > cohortA.endDate) break;
-    if (!scheduledDates.has(d)) {
-      gap = d;
-      break;
+  let gap: { date: string; cohortId: string } | undefined;
+  for (const c of taught) {
+    const covered = new Set(state.stories.filter((s) => s.cohortId === c.id && s.status !== "draft" && s.date).map((s) => s.date));
+    for (let i = 0; i < 14; i++) {
+      const d = addDays(today, i);
+      if (d > c.endDate || (gap && d >= gap.date)) break;
+      if (!covered.has(d)) {
+        gap = { date: d, cohortId: c.id };
+        break;
+      }
     }
   }
 
@@ -46,8 +62,8 @@ export default function TeacherOverviewPage() {
       Icon: CalendarClock,
       title: translate("Next class"),
       value: next ? next.title : translate("Nothing scheduled"),
-      detail: next ? `${translate(next.track === "arabic" ? "Arabic" : "Qur’an")} · ${formatSession(next.date, next.time)}${nextInfo && nextInfo.status === "upcoming" ? ` · starts ${relativeUntil(nextInfo.startsAt, now)}` : ""}` : "",
-      href: `/teach/cohorts/${cohortA.id}?tab=timetable`,
+      detail: next ? `${translate(next.track === "arabic" ? "Arabic" : "Qur’an")} · ${formatSession(next.date, next.time)}${several ? ` · ${cohortName(next.cohortId)}` : ""}${nextInfo && nextInfo.status === "upcoming" ? ` · ${translate("starts {{when}}", { when: relativeUntil(nextInfo.startsAt, now) })}` : ""}` : "",
+      href: next ? `/teach/cohorts/${next.cohortId}?tab=timetable` : "/teach/cohorts",
       cta: translate("Timetable and Meet links"),
     },
     {
@@ -60,10 +76,10 @@ export default function TeacherOverviewPage() {
     },
     {
       Icon: FileText,
-      title: translate("Week {{number}} reports", { number: week }),
-      value: reportsDue.length ? translate("{{remaining}} of {{total}} still to publish", { remaining: reportsDue.length, total: confirmed.length }) : translate("All published"),
+      title: reports.length === 1 ? translate("Week {{number}} reports", { number: reports[0].week }) : translate("Weekly reports"),
+      value: reportsDue ? translate("{{remaining}} of {{total}} still to publish", { remaining: reportsDue, total: reportsTotal }) : translate(reportsTotal ? "All published" : "None due yet"),
       detail: translate("Families see the report as soon as you publish it."),
-      href: `/teach/cohorts/${cohortA.id}?tab=gradebook`,
+      href: reportsAt ? `/teach/cohorts/${reportsAt.cohort.id}?tab=gradebook` : "/teach/cohorts",
       cta: translate("Open gradebook"),
     },
     {
@@ -77,9 +93,9 @@ export default function TeacherOverviewPage() {
     {
       Icon: BookOpenText,
       title: translate("Story schedule"),
-      value: gap ? translate("Next gap: {{date}}", { date: formatYmd(gap, { weekday: "short", month: "short", day: "numeric" }) }) : translate("No gaps in the next two weeks"),
-      detail: translate(gap === today ? "Today has no story. Learners see “no new story today”." : "One story per cohort day."),
-      href: "/teach/stories?view=calendar",
+      value: gap ? translate("Next gap: {{date}}", { date: formatYmd(gap.date, { weekday: "short", month: "short", day: "numeric" }) }) : translate("No gaps in the next two weeks"),
+      detail: `${gap && several ? `${cohortName(gap.cohortId)} · ` : ""}${translate(gap?.date === today ? "Today has no story. Learners see “no new story today”." : "One story per cohort day.")}`,
+      href: `/teach/stories?view=calendar${gap ? `&cohort=${gap.cohortId}` : ""}`,
       cta: translate("Check upcoming dates"),
     },
   ];
@@ -108,8 +124,12 @@ export default function TeacherOverviewPage() {
                   onClick={async () => {
                     const win = window.open(next.meetingUrl, "_blank");
                     if (win) win.opener = null;
-                    if (next.session !== "open") await setLessonSession(next.id, "open");
-                    toast.success(translate("Class started. Students can join now."));
+                    try {
+                      if (next.session !== "open") await setLessonSession(next.id, "open");
+                      toast.success(translate("Class started. Students can join now."));
+                    } catch (e) {
+                      toast.error(translate(e instanceof ApiError ? e.message : "Couldn’t update. Try again."));
+                    }
                   }}
                 >
                   <Video aria-hidden="true" /> {nextInfo?.status === "live" ? translate("Open Meet") : translate("Start class")}
@@ -131,7 +151,7 @@ export default function TeacherOverviewPage() {
             <li key={c.id}>
               <Link href={`/teach/cohorts/${c.id}`} className="flex flex-col gap-1 card-surface p-4 hover:border-foreground/50">
                 <span className="font-semibold">{c.name}</span>
-                <span className="text-[15px] text-muted-foreground">{c.schedule}</span>
+                <span className="text-[15px] text-muted-foreground">{translate(c.schedule)}</span>
                 <span className="text-[14px] text-muted-foreground">
                   {translate("{{taken}} of {{capacity}} places taken", { taken: c.seatsTaken, capacity: c.capacity })} ·{" "}
                   <span className={c.status === "open" ? "text-primary" : "text-warning-fg"}>{c.status === "open" ? translate("Open") : translate("Full")}</span>

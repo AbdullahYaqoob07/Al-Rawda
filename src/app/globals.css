@@ -846,3 +846,42 @@ html[lang="ar"] :is(body, h1, h2, h3, .font-display, .font-sans) {
 html:has(.auth-progress[open]) {
   overflow: hidden;
 }
+
+/* ---------------- Tables on phones ----------------
+   `.stack-table` turns each row into a labelled block instead of scrolling sideways.
+   Cells name themselves with data-label. The markup carries explicit table roles,
+   because changing `display` can drop the native ones. */
+@media (max-width: 639px) {
+  .stack-table,
+  .stack-table :is(tbody, tr, th, td) {
+    display: block;
+  }
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stack-table tr {
+    padding: 12px 16px;
+  }
+  .stack-table tbody :is(th, td) {
+    padding: 4px 0;
+    text-align: start;
+  }
+  .stack-table tbody [data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .stack-table tbody [data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+}

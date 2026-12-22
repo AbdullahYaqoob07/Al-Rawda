@@ -29,7 +29,7 @@ export default function LearnerProgressPage() {
   const [editing, setEditing] = React.useState<Mark | undefined>(undefined);
   const [reportOpen, setReportOpen] = React.useState(false);
   const today = cohortToday();
-  useDocumentTitle(learner ? `${learner.displayName} · grades` : "Learner not found");
+  useDocumentTitle(learner ? "{{name}} · grades" : "Learner not found", { name: learner?.displayName });
   if (!learner || !cohort || !enrolled) {
     return (
       <AccessScreen tone="missing" title={translate("Learner not in this cohort")} actions={<LinkButton href={`/teach/cohorts/${id}`}>{translate("Back to cohort")}</LinkButton>}>
@@ -66,7 +66,7 @@ export default function LearnerProgressPage() {
               <Plus aria-hidden="true" />{" "}{translate("Add a mark")}
             </Button>
             <Button onClick={() => setReportOpen(true)}>
-              <FilePlus2 aria-hidden="true" /> {currentPublished ? `Update week ${currentWeek} report` : `Publish week ${currentWeek} report`}
+              <FilePlus2 aria-hidden="true" /> {currentPublished ? translate("Update week {{currentWeek}} report", { currentWeek }) : translate("Publish week {{currentWeek}} report", { currentWeek })}
             </Button>
           </>
         }
@@ -109,12 +109,12 @@ export default function LearnerProgressPage() {
         <section className="flex flex-col gap-3 rounded-[18px] border border-border bg-card p-5" aria-labelledby="ar">
           <h2 id="ar" className="font-display text-xl font-semibold">{translate("Arabic vocabulary")}</h2>
           <p>
-            {v.practised} words practiced · {v.independent} recalled without help · {v.hintAssisted} with a hint only
+            {translate("{{practised}} words practiced · {{independent}} recalled without help · {{hintAssisted}} with a hint only", { practised: v.practised, independent: v.independent, hintAssisted: v.hintAssisted })}
           </p>
         </section>
         <section className="flex flex-col gap-3 rounded-[18px] border border-border bg-card p-5" aria-labelledby="qu">
           <h2 id="qu" className="font-display text-xl font-semibold">{translate("Qur’an reading")}</h2>
-          <p>{q.count} reading assessments</p>
+          <p>{translate("{{number}} reading assessments", { number: q.count })}</p>
           {check ? (
             <div className="rounded-[12px] bg-background/70 p-3 text-[15px]">
               <p className="font-semibold">{translate("Placement reading ·")}{" "}{formatYmd(check.date, { month: "short", day: "numeric" })}</p>
@@ -124,7 +124,7 @@ export default function LearnerProgressPage() {
           ) : (
             <p className="text-muted-foreground">{translate("No placement reading recorded yet.")}</p>
           )}
-          <p className="text-sm text-muted-foreground">{Object.keys(p.storiesRead).length} daily stories read (not graded)</p>
+          <p className="text-sm text-muted-foreground">{translate("{{number}} daily stories read (not graded)", { number: Object.keys(p.storiesRead).length })}</p>
         </section>
       </div>
 
@@ -138,7 +138,7 @@ export default function LearnerProgressPage() {
               <li key={a.id}>
                 <Link href={`/teach/reviews/${a.id}`} className="lift flex flex-col rounded-[14px] border border-border bg-card p-4 hover:border-foreground/50">
                   <span className="flex flex-wrap items-center gap-2 font-semibold">
-                    {state.assignments.find((s) => s.id === a.assignmentId)?.title} · attempt {a.number}
+                    {translate("{{title}} · attempt {{number}}", { title: state.assignments.find((s) => s.id === a.assignmentId)?.title, number: a.number })}
                     <Badge tone={a.status === "reviewed" ? "positive" : "warning"}>{a.status === "reviewed" ? translate("Marked") : translate("To mark")}</Badge>
                   </span>
                   <span className="text-sm text-muted-foreground">{translate("Sent")}{" "}{formatDateTime(a.submittedAt)}</span>

@@ -61,9 +61,9 @@ export default function CohortDetailPage() {
     if (win) win.opener = null;
     try {
       if (l.session !== "open") await setLessonSession(l.id, "open");
-      toast.success("Class started. Students can join now.");
+      toast.success(translate("Class started. Students can join now."));
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : "Couldn’t open the class for students. Try again.");
+      toast.error(e instanceof ApiError ? translate(e.message) : translate("Couldn’t open the class for students. Try again."));
     }
   }
 
@@ -87,7 +87,7 @@ export default function CohortDetailPage() {
             <Input id="roster-q" type="search" value={values.q} onChange={(e) => set("q", e.target.value)} />
           </Field>
           {roster.length === 0 ? (
-            <p className="text-muted-foreground">{translate("No confirmed learners")}{values.q ? " match this search" : " yet"}.</p>
+            <p className="text-muted-foreground">{translate(values.q ? "No confirmed learners match this search." : "No confirmed learners yet.")}</p>
           ) : (
             <ul className="grid gap-3 md:grid-cols-2">
               {roster.map((l) => {
@@ -102,7 +102,7 @@ export default function CohortDetailPage() {
                         <GradeBadge pct={standing(state, l.id).overall} size="sm" showLabel={false} />
                       </span>
                       <span className="text-[15px] text-muted-foreground">
-                        {v.practised} words practiced · {v.independent} without help · {q.count} reading assessments
+                        {translate("{{practised}} words practiced · {{independent}} without help · {{number}} reading assessments", { practised: v.practised, independent: v.independent, number: q.count })}
                       </span>
                     </Link>
                   </li>
@@ -114,40 +114,40 @@ export default function CohortDetailPage() {
         <TabsContent value="gradebook" className="flex flex-col gap-3">
           <p className="text-[15px] text-muted-foreground">{translate("Running grades for every confirmed student. Open a student to add marks or publish their weekly report.")}</p>
           <div className="relative overflow-x-auto rounded-[16px] border border-border bg-card">
-            <table className="w-full min-w-[720px] text-[15px]">
-              <caption className="sr-only">Gradebook for {cohort.name}</caption>
-              <thead className="bg-muted/50 text-start text-[12.5px] uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Student")}</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Arabic")}</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Qur’an")}</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Overall")}</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Attendance")}</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">{translate("Latest report")}</th>
-                  <th scope="col" className="px-4 py-3"><span className="sr-only">{translate("Open")}</span></th>
+            <table role="table" className="stack-table w-full text-[15px]">
+              <caption className="sr-only">{translate("Gradebook for {{name}}", { name: cohort.name })}</caption>
+              <thead role="rowgroup" className="bg-muted/50 text-start text-[12.5px] uppercase tracking-wider text-muted-foreground">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="px-3 py-3 lg:px-4 font-semibold">{translate("Student")}</th>
+                  <th role="columnheader" scope="col" className="px-3 py-3 lg:px-4 font-semibold">{translate("Arabic")}</th>
+                  <th role="columnheader" scope="col" className="px-3 py-3 lg:px-4 font-semibold">{translate("Qur’an")}</th>
+                  <th role="columnheader" scope="col" className="px-3 py-3 lg:px-4 font-semibold">{translate("Overall")}</th>
+                  <th role="columnheader" scope="col" className="px-3 py-3 lg:px-4 font-semibold">{translate("Attendance")}</th>
+                  <th role="columnheader" scope="col" className="px-3 py-3 lg:px-4 font-semibold">{translate("Latest report")}</th>
+                  <th role="columnheader" scope="col" className="px-3 py-3 lg:px-4"><span className="sr-only">{translate("Open", { context: "action" })}</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {allRoster.map((l) => {
                   const st = standing(state, l.id);
                   const att = attendance(state, l.id, cohort.id, today);
                   const rep = reportsFor(state, l.id)[0];
                   return (
-                    <tr key={l.id} className="border-t border-border transition-colors hover:bg-background/40">
-                      <th scope="row" className="px-4 py-3 text-start font-semibold">{l.displayName}</th>
+                    <tr role="row" key={l.id} className="border-t border-border transition-colors hover:bg-background/40">
+                      <th role="rowheader" scope="row" className="px-3 py-3 lg:px-4 text-start font-semibold">{l.displayName}</th>
                       {[st.arabic.pct, st.quran.pct, st.overall].map((v, i) => (
-                        <td key={i} className="px-4 py-3">
+                        <td role="cell" key={i} data-label={translate(["Arabic", "Qur’an", "Overall"][i])} className="px-3 py-3 lg:px-4">
                           <span className="flex items-center gap-2">
                             <span className="w-11 tabular-nums">{formatPct(v)}</span>
                             <GradeBadge pct={v} size="sm" showLabel={false} />
                           </span>
                         </td>
                       ))}
-                      <td className="px-4 py-3 tabular-nums">{att.attended}/{att.total}</td>
-                      <td className="px-4 py-3">{rep ? <Badge tone="positive">{translate("Week")}{" "}{rep.week}</Badge> : <Badge tone="outline">{translate("None yet")}</Badge>}</td>
-                      <td className="px-4 py-3 text-end">
+                      <td role="cell" data-label={translate("Attendance")} className="px-3 py-3 lg:px-4 tabular-nums">{att.attended}/{att.total}</td>
+                      <td role="cell" data-label={translate("Latest report")} className="px-3 py-3 lg:px-4">{rep ? <Badge tone="positive">{translate("Week")}{" "}{rep.week}</Badge> : <Badge tone="outline">{translate("None yet")}</Badge>}</td>
+                      <td role="cell" className="px-3 py-3 lg:px-4 text-end">
                         <Link href={`/teach/cohorts/${cohort.id}/learners/${l.id}`} className="inline-flex min-h-10 items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline">
-                          {translate("Open")}<span className="sr-only"> {l.displayName}</span> <ArrowRight className="directional-icon size-4" aria-hidden="true" />
+                          {translate("Open", { context: "action" })}<span className="sr-only"> {l.displayName}</span> <ArrowRight className="directional-icon size-4" aria-hidden="true" />
                         </Link>
                       </td>
                     </tr>
@@ -177,11 +177,11 @@ export default function CohortDetailPage() {
                     <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13.5px] text-muted-foreground">
                       <MonitorPlay className="size-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">{l.meetingUrl.replace("https://", "")}</span>
-                      {joined ? <span className="shrink-0">· {joined} joined</span> : null}
+                      {joined ? <span className="shrink-0">{translate("· {{joined}} joined", { joined })}</span> : null}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={s.tone}>{s.text}</Badge>
+                    <Badge tone={s.tone}>{translate(s.text)}</Badge>
                     {l.id === nextUp?.id && st !== "live" ? (
                       <Button size="sm" onClick={() => startClass(l)}>
                         <Video aria-hidden="true" />{" "}{translate("Start class")}<span className="sr-only">: {l.title}</span>
@@ -216,32 +216,34 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
   const [meetErr, setMeetErr] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
-  const trackName = lesson.track === "arabic" ? "Arabic" : "Qur’an";
+  const trackName = translate(lesson.track === "arabic" ? "Arabic" : "Qur’an");
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const url = normalizeMeetLink(meet);
     if (!url) {
-      setMeetErr("Paste a Google Meet link, for example https://meet.google.com/abc-defg-hij.");
+      setMeetErr(translate("Paste a Google Meet link, for example https://meet.google.com/abc-defg-hij."));
       return;
     }
     setMeetErr(null);
     if (state === "rescheduled" && (!isValidYmd(date) || !/^\d{2}:\d{2}$/.test(time))) {
-      setErr("Enter the new date as YYYY-MM-DD and the time as HH:MM.");
+      setErr(translate("Enter the new date as YYYY-MM-DD and the time as HH:MM."));
       return;
     }
     setPending(true);
     try {
       if (url !== lesson.meetingUrl || applyAll) {
         const n = await setLessonMeetLink(lesson.id, url, applyAll);
-        if (applyAll) toast.success(`Meet link saved for ${n} ${trackName} ${n === 1 ? "class" : "classes"}`);
+        if (applyAll) toast.success(translate(n === 1 ? "Meet link saved for 1 {{track}} class" : "Meet link saved for {{number}} {{track}} classes", { number: n, track: trackName }));
       }
-      if (state !== lesson.session || state === "rescheduled") {
+      // Fixing the Meet link of a moved class must not record another move.
+      const moved = state === "rescheduled" && (date !== lesson.date || time !== lesson.time);
+      if (state !== lesson.session || moved) {
         await setLessonSession(lesson.id, state, state === "rescheduled" ? { date, time } : undefined);
       }
-      toast.success("Class updated");
+      toast.success(translate("Class updated"));
       onClose();
     } catch (ex) {
-      setErr(ex instanceof ApiError ? ex.message : "Couldn’t update. Try again.");
+      setErr(ex instanceof ApiError ? translate(ex.message) : translate("Couldn’t update. Try again."));
     } finally {
       setPending(false);
     }
@@ -268,7 +270,7 @@ function SessionDialog({ lesson, onClose }: { lesson: Lesson; onClose: () => voi
           </Field>
           <label className="flex items-start gap-3 text-[15px]">
             <Checkbox checked={applyAll} onChange={(e) => setApplyAll(e.target.checked)} />
-            <span>Use this link for every upcoming {trackName} class in this cohort</span>
+            <span>{translate("Use this link for every upcoming {{trackName}} class in this cohort", { trackName })}</span>
           </label>
           <Field>
             <FieldLabel htmlFor="sess-state">{translate("Status")}</FieldLabel>

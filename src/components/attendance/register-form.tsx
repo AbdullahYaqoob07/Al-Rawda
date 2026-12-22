@@ -6,10 +6,9 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PILOT } from "@/content/pilot";
 import { saveRegister } from "@/lib/actions";
 import { ATTENDANCE_LABEL, ATTENDANCE_ORDER, attendanceEntry } from "@/lib/attendance";
-import { formatDateTime, formatSession } from "@/lib/dates";
+import { formatClock, formatDateTime, formatSession } from "@/lib/dates";
 import { ApiError } from "@/lib/store";
 import type { AppState, AttendanceStatus, Learner, Lesson } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -20,7 +19,6 @@ interface Line {
   note: string;
 }
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: PILOT.timezone });
 
 function initialLines(state: AppState, lesson: Lesson, roster: Learner[]): Record<string, Line> {
   return Object.fromEntries(
@@ -55,7 +53,7 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (unset) {
-      setError(`Choose a status for ${unset === 1 ? "one more student" : `${unset} more students`} before saving.`);
+      setError(translate(unset === 1 ? "Choose a status for one more student before saving." : "Choose a status for {{number}} more students before saving.", { number: unset }));
       return;
     }
     setSaving(true);
@@ -71,9 +69,9 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
         takenBy,
       );
       setBaseline(JSON.stringify(lines));
-      toast.success(`Register saved for ${n} ${n === 1 ? "student" : "students"}.`);
+      toast.success(translate(n === 1 ? "Register saved for 1 student." : "Register saved for {{number}} students.", { number: n }));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "The register wasn’t saved. Try again.");
+      setError(err instanceof ApiError ? translate(err.message) : translate("The register wasn’t saved. Try again."));
     } finally {
       setSaving(false);
     }
@@ -84,17 +82,17 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-[24px] font-semibold leading-tight">{lesson.title}</h2>
         <p className="text-muted-foreground">
-          {lesson.track === "arabic" ? translate("Arabic") : translate("Qur’an")} · {formatSession(lesson.date, lesson.time)} · {lesson.durationMin} min
+          {lesson.track === "arabic" ? translate("Arabic") : translate("Qur’an")}{" "}{translate("· {{when}} · {{durationMin}} min", { when: formatSession(lesson.date, lesson.time), durationMin: lesson.durationMin })}
         </p>
         <p className="text-[14px] text-muted-foreground">
           {lastTaken
-            ? `Register taken by ${lastTaken.takenBy}, ${formatDateTime(lastTaken.takenAt)}.`
-            : "Register not taken yet. Students who joined from their classroom are already filled in."}
+            ? translate("Register taken by {{takenBy}}, {{when}}.", { takenBy: lastTaken.takenBy, when: formatDateTime(lastTaken.takenAt) })
+            : translate("Register not taken yet. Students who joined from their classroom are already filled in.")}
         </p>
       </div>
 
       {roster.length === 0 ? (
-        <p className="text-muted-foreground">No students are confirmed in this cohort yet.</p>
+        <p className="text-muted-foreground">{translate("No students are confirmed in this cohort yet.")}</p>
       ) : (
         <ul className="stagger divide-y divide-border rounded-[16px] border border-border bg-card">
           {roster.map((l) => {
@@ -107,7 +105,7 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
                   <p id={`${gid}-name`} className="font-semibold">
                     {l.displayName}
                   </p>
-                  <p className="text-[13.5px] text-muted-foreground">{join ? `Joined from the classroom at ${time(join.at)}` : "Did not join from the classroom"}</p>
+                  <p className="text-[13.5px] text-muted-foreground">{join ? translate("Joined from the classroom at {{at}}", { at: formatClock(join.at) }) : translate("Did not join from the classroom")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <div role="radiogroup" aria-labelledby={`${gid}-name`} className="grid w-full grid-cols-2 rounded-[12px] border border-input bg-background p-1 sm:inline-flex sm:w-auto">
@@ -128,7 +126,7 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
                           onChange={() => setLine(l.id, { status: st })}
                           className="sr-only"
                         />
-                        {ATTENDANCE_LABEL[st]}
+                        {translate(ATTENDANCE_LABEL[st])}
                       </label>
                     ))}
                   </div>
@@ -139,17 +137,17 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
                         value={line.minutesLate}
                         onChange={(e) => setLine(l.id, { minutesLate: e.target.value.replace(/[^\d]/g, "").slice(0, 3) })}
                         className="h-10 w-16 text-center tabular-nums"
-                        aria-label={`Minutes late, ${l.displayName}`}
+                        aria-label={translate("Minutes late, {{displayName}}", { displayName: l.displayName })}
                       />
-                      min late
+                      {translate("min late")}
                     </label>
                   ) : null}
                 </div>
                 <Input
                   value={line.note}
                   onChange={(e) => setLine(l.id, { note: e.target.value })}
-                  placeholder="Note (optional)"
-                  aria-label={`Note for ${l.displayName}`}
+                  placeholder={translate("Note (optional)")}
+                  aria-label={translate("Note for {{displayName}}", { displayName: l.displayName })}
                   className="h-10 md:col-span-2 lg:col-span-1"
                   maxLength={140}
                 />
@@ -164,15 +162,15 @@ export function RegisterForm({ state, lesson, roster, takenBy }: { state: AppSta
       {roster.length ? (
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" pending={saving} pendingLabel={translate("Saving…")} disabled={!dirty && !!lastTaken}>
-            {lastTaken ? "Save changes" : "Save register"}
+            {lastTaken ? translate("Save changes") : translate("Save register")}
           </Button>
           {unset ? (
             <Button type="button" variant="secondary" onClick={fillPresent}>
-              Mark the rest present
+              {translate("Mark the rest present")}
             </Button>
           ) : null}
           <p className="text-[14px] text-muted-foreground" aria-live="polite">
-            {dirty ? "Unsaved changes" : lastTaken ? "All changes saved" : ""}
+            {dirty ? translate("Unsaved changes") : lastTaken ? translate("All changes saved") : ""}
           </p>
         </div>
       ) : null}
