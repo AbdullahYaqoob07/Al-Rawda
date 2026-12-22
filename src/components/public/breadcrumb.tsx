@@ -1,6 +1,6 @@
 import { getTranslations } from "@/lib/i18n/server";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/ui/icons";
 
 export async function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
   const translate = await getTranslations();

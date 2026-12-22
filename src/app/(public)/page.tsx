@@ -1,8 +1,9 @@
 import { getTranslations } from "@/lib/i18n/server";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ClipboardCheck, FileBarChart2, MonitorPlay, PencilLine, ShieldCheck } from "lucide-react";
-import heroImage from "../../../public/images/hero-classroom.png";
+import { ArrowRight, CalendarDays, MessageSquareText, ShieldCheck } from "@/components/ui/icons";
+import { LiveClassIcon, PracticeIcon, MarkedWorkIcon, ReportIcon } from "@/components/public/week-icons";
+import heroImage from "../../../public/images/hero-lesson.webp";
 import { CourseCard } from "@/components/public/course-card";
 import { EnrollCta } from "@/components/public/enroll-cta";
 import { SampleWord } from "@/components/public/sample-word";
@@ -10,28 +11,28 @@ import { SplitWords, introDelay } from "@/components/public/split-words";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/misc";
 import { FAQ, PILOT } from "@/content/pilot";
 
-const HERO_ALT = "A girl in a cream headscarf takes notes during an online class at her desk, with a Qur’an resting on a wooden stand beside her.";
+const HERO_ALT = "A girl in a green headscarf smiles at her laptop as she takes notes during an online lesson.";
 
 const WEEK = [
   {
-    Icon: MonitorPlay,
+    Icon: LiveClassIcon,
     t: "Live classes",
-    d: "Arabic on Tuesdays and Qur’an on Thursdays, 45 minutes each on Google Meet. Students join from their classroom with one button.",
+    d: "Children meet for 45 minutes on Google Meet, with Arabic on Tuesdays and Qur’an on Thursdays.",
   },
   {
-    Icon: PencilLine,
+    Icon: PracticeIcon,
     t: "Practice",
-    d: "{{practice}}: vocabulary exercises, a reading task and the daily Qur’an story.",
+    d: "Between classes, children spend 10–15 minutes a day on vocabulary, reading and a Qur’an story.",
   },
   {
-    Icon: ClipboardCheck,
+    Icon: MarkedWorkIcon,
     t: "Marked work",
-    d: "Homework, quizzes and recitation are marked, each with a written comment from the teacher.",
+    d: "The teacher grades each assignment, quiz and recitation and leaves a written comment.",
   },
   {
-    Icon: FileBarChart2,
+    Icon: ReportIcon,
     t: "Weekly report",
-    d: "At the end of each week parents receive a report with a grade for each subject, attendance and the teacher’s comments.",
+    d: "Parents receive grades for both subjects, attendance and teacher feedback at the end of each week.",
   },
 ];
 
@@ -41,7 +42,7 @@ export default async function HomePage() {
     <>
       {/* Hero */}
       <section aria-labelledby="hero-title" className="container-marketing">
-        <div className="grid items-center gap-6 pb-8 pt-4 lg:grid-cols-[minmax(0,43fr)_minmax(0,57fr)] lg:gap-10 lg:pb-12">
+        <div className="grid items-center gap-6 pb-8 pt-4 lg:grid-cols-[minmax(0,43fr)_minmax(0,57fr)] lg:gap-6 lg:pb-8">
           <div className="hero-copy flex flex-col gap-4 lg:gap-5">
             <h1
               id="hero-title"
@@ -72,7 +73,7 @@ export default async function HomePage() {
                   src={heroImage}
                   alt={translate(HERO_ALT)}
                   fill
-                  priority
+                  preload
                   placeholder="blur"
                   sizes="(min-width: 1344px) 760px, (min-width: 1024px) 58vw, 100vw"
                   className="hero-photo-img object-cover object-[60%_45%]"
@@ -130,21 +131,15 @@ export default async function HomePage() {
         className="section-spacing bg-primary text-primary-foreground"
       >
         <div className="container-marketing">
-          <div className="flex max-w-[680px] flex-col gap-3">
-            <h2 id="week-title" data-reveal="words" className="font-display text-[32px] font-semibold leading-tight text-[#fff9ef] sm:text-[40px]">
-              <SplitWords text={translate("A week at Al Rawda")} />
-            </h2>
-          </div>
-          <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <h2 id="week-title" data-reveal="words" className="font-display text-[32px] font-semibold leading-tight text-card sm:text-[40px]">
+            <SplitWords text={translate("A week at Al Rawda")} />
+          </h2>
+          <ol className="mt-4 grid gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
             {WEEK.map(({ Icon, t, d }) => (
-              <li key={t} data-reveal="tilt" className="grid">
-                <div className="flex flex-col gap-2 rounded-xl border border-white/20 bg-primary-hover p-4">
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="size-5 shrink-0 text-syrup" aria-hidden="true" />
-                    <h3 className="font-sans text-[17px] font-semibold text-primary-foreground">{translate(t)}</h3>
-                  </div>
-                  <p className="text-[15px] leading-6 text-accent">{translate(d, { practice: translate(PILOT.practice) })}</p>
-                </div>
+              <li key={t} data-reveal="up" className="grid grid-cols-[auto_1fr] content-start items-center gap-x-3 gap-y-1 border-white/20 sm:gap-y-2 sm:odd:pe-5 sm:even:border-s sm:even:ps-5 lg:border-s lg:px-5 lg:first:border-0 lg:first:ps-0 lg:last:pe-0">
+                <Icon />
+                <h3 className="text-lg font-semibold text-card">{translate(t)}</h3>
+                <p className="col-start-2 text-[15px] leading-6 text-accent sm:col-span-2">{translate(d)}</p>
               </li>
             ))}
           </ol>
@@ -153,27 +148,27 @@ export default async function HomePage() {
 
       {/* Progress and reports */}
       <section aria-labelledby="progress-title" className="container-marketing section-spacing">
-        <div className="grid items-center gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
+        <div className="grid items-center gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10">
           <div className="flex flex-col gap-4">
             <h2 id="progress-title" data-reveal="words" className="font-display text-[32px] font-semibold leading-tight sm:text-[40px]">
-              <SplitWords text={translate("Clear grades, and a record of every mark")} />
+              <SplitWords text={translate("See how your child is progressing")} />
             </h2>
             <p data-reveal="focus" className="text-muted-foreground">
-              {translate("Each subject has a grade from A to E, calculated from homework, quizzes, recitation and class participation. Students and parents can open any report and see exactly how it was worked out.")}
+              {translate("Each weekly report shows how homework, quizzes, recitation and class participation contribute to your child’s A–E grades.")}
             </p>
-            <ul data-reveal="rows" className="mt-2 flex flex-col gap-3">
+            <ul data-reveal="rows" className="flex flex-col gap-2.5">
               {[
-                { Icon: FileBarChart2, t: "Weekly report with a written comment for each subject" },
-                { Icon: CalendarDays, t: "Full marks history, week by week, with the teacher’s feedback" },
-                { Icon: ShieldCheck, t: "Visible only to your family and the teacher. Students are not ranked." },
+                { Icon: MessageSquareText, t: "Read the teacher’s comments for each subject." },
+                { Icon: CalendarDays, t: "Compare individual marks week by week." },
+                { Icon: ShieldCheck, t: "Only your family and the teacher can see the report. Students are never ranked." },
               ].map(({ Icon, t }) => (
-                <li key={t} className="flex gap-3">
-                  <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <li key={t} className="flex items-center gap-3">
+                  <Icon className="size-8 shrink-0 rounded-lg bg-[#dce7d8] p-1.5 text-primary" aria-hidden="true" />
                   <span>{translate(t)}</span>
                 </li>
               ))}
             </ul>
-            <Link data-reveal="up" href="/how-it-works#grading" className="mt-2 inline-flex min-h-11 items-center gap-1.5 self-start font-semibold text-primary underline-offset-4 hover:underline">
+            <Link data-reveal="up" href="/how-it-works#grading" className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-primary/40 px-4 font-semibold text-primary hover:bg-accent">
               {translate("How grades are calculated")}{" "}<ArrowRight className="directional-icon size-4" aria-hidden="true" />
             </Link>
           </div>
@@ -219,8 +214,8 @@ export default async function HomePage() {
 
       {/* FAQ */}
       <section aria-labelledby="faq-title" className="container-marketing section-spacing pb-0">
-        <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10">
-          <div className="flex flex-col gap-3">
+        <div className="mx-auto grid max-w-3xl gap-4">
+          <div className="flex flex-col gap-1 text-center">
             <h2 id="faq-title" data-reveal="words" className="font-display text-[32px] font-semibold leading-tight sm:text-[40px]">
               <SplitWords text={translate("Questions from parents")} />
             </h2>
@@ -251,41 +246,51 @@ export default async function HomePage() {
 async function SampleReport() {
   const translate = await getTranslations();
   const rows = [
-    { s: "Arabic", p: 92, g: "A", l: "Excellent", bars: [["Homework", 90], ["Quizzes", 94], ["Participation", 90]] as const },
-    { s: "Qur’an", p: 84, g: "B", l: "Very good", bars: [["Recitation", 80], ["Reading tasks", 90], ["Participation", 95]] as const },
+    { s: "Arabic", p: 92, g: "A", l: "Excellent", bars: [["Homework", 90], ["Quizzes", 95], ["Participation", 90]] as const },
+    { s: "Qur’an", p: 84, g: "B", l: "Very good", bars: [["Recitation", 80], ["Reading tasks", 90], ["Participation", 90]] as const },
   ];
   return (
     <figure data-reveal="report" className="relative">
-      <div className="card-surface flex flex-col gap-4 p-4 sm:p-5">
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-start gap-2">
+      <div className="card-surface overflow-hidden shadow-[0_8px_24px_-16px_#49231055]">
+        <div className="flex items-center justify-between gap-2 bg-[#e1ebdc] px-4 py-3 text-primary sm:px-5">
           <div>
-            <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-russet">{translate("Weekly report")}</p>
-            <p className="font-display text-[24px] font-semibold leading-tight">{translate("Week 2")}</p>
-            <p className="text-[14px] text-muted-foreground">{translate("Attendance: 4 of 4 classes")}</p>
+            <h3 className="font-display text-xl font-semibold sm:text-2xl">{translate("Weekly report")}</h3>
+            <p className="text-sm font-semibold">{translate("Week 2")}</p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm">
+              <CalendarDays aria-hidden="true" className="hidden size-4 sm:block" />
+              {translate("Attendance: 4 of 4 classes")}
+            </p>
           </div>
-          <div className="text-end">
-            <p className="font-display text-[34px] font-semibold leading-none">88%</p>
-            <p className="mt-1 max-w-[13ch] text-[14px] text-muted-foreground sm:max-w-none">{translate("Overall · B, Very good")}</p>
+          <div className="flex flex-col items-center gap-1 text-center sm:flex-row-reverse sm:gap-3">
+            <div className="relative grid size-16 place-items-center text-lg font-bold tabular-nums">
+              <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90 fill-none" strokeWidth="5" aria-hidden="true">
+                <circle cx="32" cy="32" r="29" stroke="#c2d5bf" />
+                <circle cx="32" cy="32" r="29" stroke="#226142" pathLength="100" strokeDasharray="88 100" strokeLinecap="round" />
+              </svg>
+              <bdi dir="ltr">88%</bdi>
+            </div>
+            <p className="text-xs font-medium sm:text-sm">{translate("Overall · B, Very good")}</p>
           </div>
         </div>
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="divide-y divide-border px-4 sm:px-5">
           {rows.map((r, ri) => (
             <li key={r.s} className="flex flex-col gap-2 py-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-semibold">{translate(r.s)}</span>
                 <span className="flex items-center gap-2 text-[14.5px]">
-                  <span className="font-display text-[20px] font-semibold">{r.p}%</span>
+                  <span dir="ltr" className="text-lg font-semibold tabular-nums">{r.p}%</span>
                   <span className="inline-flex items-baseline gap-1.5">
-                    <span className="font-display text-[18px] font-semibold">{r.g}</span>
+                    <span className="grid size-6 place-items-center rounded-md bg-accent text-sm font-bold text-primary">{r.g}</span>
                     <span className="text-[13.5px] text-muted-foreground">{translate(r.l)}</span>
                   </span>
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid gap-2 sm:grid-cols-3 sm:gap-4">
                 {r.bars.map(([label, v], bi) => (
-                  <div key={label} className="flex flex-col gap-1.5">
-                    <span className="text-[12.5px] text-muted-foreground">{translate(label)}</span>
-                    <span className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div key={label} className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_auto] sm:gap-1.5">
+                    <span className="text-[13px] text-muted-foreground">{translate(label)}</span>
+                    <bdi dir="ltr" className="col-start-3 row-start-1 text-[13px] font-semibold tabular-nums sm:col-start-2">{v}%</bdi>
+                    <span className="h-1.5 overflow-hidden rounded-full bg-muted sm:col-span-2">
                       <span
                         className="report-bar block h-full rounded-full"
                         style={
@@ -303,10 +308,15 @@ async function SampleReport() {
             </li>
           ))}
         </ul>
-        <blockquote className="text-[15px] leading-6">
-          {translate("“Confident with {{word}} sentences this week. In Qur’an, keep the kasra short and even.”", { word: "هٰذَا" })}
-          <footer className="mt-1 text-[13.5px] text-muted-foreground">{translate("Teacher’s comment")}</footer>
-        </blockquote>
+        <div className="mx-4 mb-4 rounded-lg bg-[#f4ead8] px-3 py-2 sm:mx-5">
+          <p className="mb-0.5 flex items-center gap-2 text-sm font-semibold text-russet">
+            <MessageSquareText className="size-4" aria-hidden="true" />
+            {translate("Teacher’s comment")}
+          </p>
+          <blockquote className="text-[15px] leading-6">
+            {translate("“Confident with {{word}} sentences this week. In Qur’an, keep the kasra short and even.”", { word: "هٰذَا" })}
+          </blockquote>
+        </div>
       </div>
     </figure>
   );

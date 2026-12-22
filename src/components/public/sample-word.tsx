@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import * as React from "react";
-import { BookOpen, Check, DoorOpen, Sun, Volume2 } from "lucide-react";
+import { BookOpen, Check, DoorOpen, Sun, Volume2 } from "@/components/ui/icons";
 import { speak } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
@@ -63,7 +63,7 @@ export function SampleWord() {
                   setChecked(false);
                 }}
               />
-              <Icon className="size-6 text-russet" aria-hidden="true" />
+              <Icon className="size-8 text-primary" aria-hidden="true" />
               {translate(label)}
             </label>
           ))}

@@ -99,7 +99,7 @@
 }
 
 @utility section-spacing {
-  padding-block: clamp(2.25rem, 5vw, 4rem);
+  padding-block: clamp(1.5rem, 3vw, 2.5rem);
 }
 
 @layer base {

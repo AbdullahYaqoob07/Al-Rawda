@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu } from "@/components/ui/icons";
 import { SignedOutLanguage } from "@/components/shared/language-switch";
 import { Logo } from "@/components/brand/logo";
 import { Sheet } from "@/components/ui/overlays";

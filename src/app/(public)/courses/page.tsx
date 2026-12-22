@@ -1,7 +1,7 @@
 import { getTranslations } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import { CourseCard } from "@/components/public/course-card";
 import { EnrollCta } from "@/components/public/enroll-cta";
 import { SplitWords, introDelay } from "@/components/public/split-words";

@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import * as React from "react";
-import { Pause, Play } from "lucide-react";
+import { Pause, Play } from "@/components/ui/icons";
 import { speak, stopSpeaking } from "@/lib/speech";
 
 /** Explicit device read-aloud for public samples. Never autoplays; text stays on screen. */

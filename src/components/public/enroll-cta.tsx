@@ -1,6 +1,6 @@
 import { getTranslations } from "@/lib/i18n/server";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/ui/icons";
 import { PILOT } from "@/content/pilot";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

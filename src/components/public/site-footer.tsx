@@ -28,12 +28,6 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
       ["Enroll your child", "/family/sign-in?next=/family/enroll"],
       ["Family sign-in", "/family/sign-in"],
       ["Student sign-in", "/sign-in?role=student"],
-    ],
-  },
-  {
-    title: "Teachers",
-    links: [
-      ["Teacher sign-in", "/sign-in?role=teacher"],
       ["Demo access", "/demo"],
     ],
   },
@@ -42,8 +36,8 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
 export async function SiteFooter() {
   const translate = await getTranslations();
   return (
-    <footer className="mt-8 overflow-hidden bg-foreground text-[#f2e4d2]">
-      <div className="container-marketing grid gap-6 py-8 lg:grid-cols-[1.3fr_2.7fr] lg:gap-10">
+    <footer className="mt-6 overflow-hidden bg-foreground text-[#f2e4d2]">
+      <div className="container-marketing grid gap-6 py-6 lg:grid-cols-[1.3fr_2.7fr]">
         <div className="flex flex-col gap-3">
           <Link href="/" className="flex items-center gap-2.5 self-start rounded-[10px]" aria-label={translate("Al Rawda home")}>
             <span className="grid size-10 place-items-center rounded-[10px] bg-[#fff9ef]">
@@ -64,7 +58,7 @@ export async function SiteFooter() {
           </ul>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-3">
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={translate(col.title)} className="flex flex-col gap-3">
               <h2 className="font-sans text-[13px] font-medium text-[#cfae8c]">{translate(col.title)}</h2>

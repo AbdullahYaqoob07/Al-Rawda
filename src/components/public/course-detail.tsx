@@ -30,8 +30,8 @@ export async function CourseDetail({
       <div className="intro-rise">
         <Breadcrumb items={[{ label: translate("Home"), href: "/" }, { label: translate("Courses"), href: "/courses" }, { label: title }]} />
       </div>
-      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)] lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
+      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
+        <div className="flex min-w-0 flex-col gap-6">
           <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
             <TrackIconTile track={track} className="intro-rise max-sm:size-16 max-sm:[&>svg]:size-10" />
             <div className="flex flex-col gap-2">

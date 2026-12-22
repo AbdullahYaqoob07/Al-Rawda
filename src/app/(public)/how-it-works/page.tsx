@@ -3,8 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EnrollCta } from "@/components/public/enroll-cta";
 import { SplitWords, introDelay } from "@/components/public/split-words";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/misc";
-import { FAQ, PILOT } from "@/content/pilot";
+import { PILOT } from "@/content/pilot";
 import { CATEGORY_WEIGHTS, GRADE_SCALE, KIND_LABEL, TRACK_LABEL } from "@/lib/grades";
 import type { AssessmentKind, Track } from "@/lib/types";
 
@@ -89,8 +88,8 @@ export default async function HowItWorksPage() {
         </Link>
       </div>
 
-      <section id="grading" aria-labelledby="grading-h" className="card-surface mt-8 scroll-mt-8 p-4 sm:p-5">
-        <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr] lg:gap-8">
+      <section id="grading" aria-labelledby="grading-h" className="card-surface mt-6 scroll-mt-8 p-4 sm:p-5">
+        <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr] lg:gap-6">
           <div className="flex flex-col gap-3">
             <p data-reveal="eyebrow" className="text-sm font-semibold uppercase tracking-[0.14em] text-russet">{translate("Assessment")}</p>
             <h2 id="grading-h" data-reveal="words" className="font-display text-[30px] font-semibold leading-tight sm:text-[36px]">
@@ -150,19 +149,11 @@ export default async function HowItWorksPage() {
         </div>
       </section>
 
-      <section aria-labelledby="faq-h" className="mt-8 grid gap-4 lg:grid-cols-[0.8fr_1.2fr] lg:gap-8">
-        <h2 id="faq-h" data-reveal="words" className="font-display text-[32px] font-semibold">
-          <SplitWords text={translate("Questions from parents")} />
-        </h2>
-        <Accordion data-reveal="rows" type="multiple" className="card-surface px-4 sm:px-5">
-          {FAQ.map((f, i) => (
-            <AccordionItem key={f.q} value={`f${i}`}>
-              <AccordionTrigger>{translate(f.q)}</AccordionTrigger>
-              <AccordionContent>{translate(f.a)}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </section>
+      <div className="mt-6 text-center">
+        <Link href="/#faq-title" className="font-semibold text-primary underline underline-offset-4">
+          {translate("Questions from parents")}
+        </Link>
+      </div>
     </div>
   );
 }
