@@ -4,7 +4,7 @@ Arabic and Qur’an for young learners (ages 8–12): public site, family area, 
 Next.js 16 (App Router) · Tailwind v4 · shadcn/ui-style components on Radix · React Hook Form + Zod.
 
 Cloudflare Workers runs the server app with D1 sessions, password sign-in, email verification, private R2 documents and direct Mux video uploads with signed playback.
-Enrollment, lessons and the classroom roster still use browser fixtures. Use sample data until those records are server-backed.
+Enrollments, lessons, work, marks, attendance and messages are stored in D1 too. Without Cloudflare (plain Node or Vercel) the app runs as a demo with sample data kept in the browser.
 See [Cloudflare setup](docs/cloudflare.md) for credentials, local testing and deployment.
 
 ## Production backend specification
@@ -39,7 +39,7 @@ Deployment (`npm run deploy`) is described in [docs/cloudflare.md](docs/cloudfla
 
 ## Demo access
 
-Open **/demo** (“Demo access” in the site footer) for credentials, guided flows, sign out,
+Open **/demo** (“Demo access” in the footer, demo mode only) for credentials, guided flows, sign out,
 “make the next save fail” and **Reset demo data**.
 
 | Role | How to enter |
@@ -74,8 +74,7 @@ What each role sees:
   screenshots and files.
 
 Teachers can open **Cohorts → New cohort** to set the group name, schedule, dates, capacity and fee.
-The Worker stores groups in D1 for signed-in families to choose during enrollment. Enrollment records
-and seat counts still live in the browser. Create individual lessons separately in **Lessons**.
+Families choose from these groups during enrollment. Create individual lessons separately in **Lessons**.
 
 Video materials play inline with Mux Player in the teacher library, student materials and lessons.
 The Worker authorizes playback and signs video, thumbnail and storyboard requests.

@@ -24,7 +24,7 @@ A session lasts 12 hours. Handoff replaces it with a learner-scoped cookie.
 ## Deployment
 
 1. Verify the DB and FILES bindings in wrangler.jsonc. Keep al-rawda-files private. Set BETTER_AUTH_URL to the public HTTPS origin and list any other app hosts in BETTER_AUTH_ALLOWED_HOSTS.
-2. Apply migrations with `npm run db:migrate:remote` before deploying. Migration 0002 adds sessions, OTPs, classroom codes, materials and file records. Migration 0003 stores teacher-created cohorts for all signed-in users. Enrollment and seat counts remain browser-local. Old sessions require a new sign-in.
+2. Apply migrations with `npm run db:migrate:remote` before deploying. Migration 0002 adds sessions, OTPs, classroom codes, materials and file records. Migration 0003 stores teacher-created cohorts. Migration 0004 stores everything else: enrollments, lessons, stories, practices, work, marks, attendance, reports and messages. Old sessions require a new sign-in.
 3. Set each secret using `npx wrangler secret put NAME`. Keep all credentials out of .env files because OpenNext packages them. Run `node scripts/check-env-files.mjs` before building.
 4. Set AUTH_EMAIL_DELIVERY=smtp in wrangler.jsonc and configure the credentials below. Deploy using `npm run deploy`. Set TEACHER_EMAIL as a Worker secret before deployment. Never seed the production database with sample accounts.
 
@@ -53,8 +53,13 @@ For MP4, MOV and WebM, the authenticated teacher requests an origin-restricted M
 The on-site player checks processing status on demand and receives signed playback, thumbnail and storyboard tokens valid for two hours when ready. Withdrawal stops new links and requests deletion from R2 and Mux.
 If processing fails, replace the video. If a save is interrupted, check for unattached files in material_files and reconcile them against R2 and Mux.
 
-The teacher publishes a snapshot of confirmed recipients from the browser roster. Grants match both parent email and learner ID. Re-save a material after roster or lesson visibility changes.
-The classroom still needs its learner and lessons in local state. Cross-device enrollment synchronization is outside this implementation.
+Who can open a material is worked out on each request from confirmed enrollments and published lessons in D1.
+
+## Records
+
+`GET /api/v1/state` returns only what the signed-in person may see: the teacher sees everything, a family its own children, a student their own classroom. `POST /api/v1/state` runs one named command (`{name, args}`). `src/server/commands.ts` lists each command, who may run it and the shape of its arguments. The rules themselves are in `src/lib/commands.ts`, which the browser demo shares.
+Rows carry a version, so two people saving at the same time can't overwrite each other or overbook a group. The server retries, then asks the person to try again.
+A new deployment starts empty. Create a cohort first, then lessons. Type bank details in Messages; none are stored in the code.
 
 ## Private files API
 
@@ -65,12 +70,12 @@ The classroom still needs its learner and lessons in local state. Cross-device e
 | `GET /api/v1/files/:id` | Download, sent as `attachment` with `nosniff`, `private, no-store` and a sandbox CSP |
 | `DELETE /api/v1/files/:id` | `204` |
 
-- **Who:** any signed-in adult. Signed-out requests get `401`. Students have no server session yet.
-- **Isolation:** objects live at `users/<userId>/<uuid>`, and the key is always built from the session. Another user's file ID returns `404`, and the stored owner is checked as well.
+- **Who:** any signed-in adult. Signed-out requests get `401`. Students can upload audio recordings only.
+- **Isolation:** objects live at `users/<userId>/<uuid>`, and the key is always built from the session. Another user's file ID returns `404` unless the file was sent to them in a message or handed in with work. A sent file can no longer be deleted (`409`).
 - **Types:** PNG, JPEG, GIF, WebP, HEIC/HEIF, PDF, plain text, DOCX, PPTX and XLSX. The file's extension must match its leading bytes. The browser's MIME type is ignored.
 - **CSRF:** uploads and deletes need an Origin header from this deployment. Trusted origins don't count.
-- **Per-account limits:** **50 files and 100 MiB** stored (`409 storage_quota_exceeded`), and **15 upload attempts per 15 minutes** (`429` with `Retry-After`). The quota is checked against an R2 listing of the account's folder, not reserved, so two uploads racing at the limit can both succeed.
-- **Not done yet:** a malware scan or quarantine step, sharing with another account, pagination, and an atomic byte quota tracked in the database. The [backend spec](backend-spec.md#private-upload-and-download-protocol) requires them before files from families reach teachers.
+- **Per-account limits:** **50 files and 100 MiB** stored, more for the teacher (`409 storage_quota_exceeded`), and **15 upload attempts per 15 minutes** (`429` with `Retry-After`). The quota is checked against an R2 listing of the account's folder, not reserved, so two uploads racing at the limit can both succeed.
+- **Not done yet:** a malware scan or quarantine step, pagination, and an atomic byte quota tracked in the database. The [backend spec](backend-spec.md#private-upload-and-download-protocol) asks for them. Until then, treat files from families like any email attachment.
 
 The bucket must stay private: don't enable an `r2.dev` URL or attach a public custom domain to it.
 
