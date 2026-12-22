@@ -1,5 +1,6 @@
 "use client";
 
+import { AssignmentForm } from "@/components/teach/assignment-form";
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
@@ -18,7 +19,7 @@ import { LeaveGuard } from "@/components/shared/leave-guard";
 import { copyText } from "@/components/family/family-widgets";
 import { normalizeMeetLink, saveLesson, setLessonPublished } from "@/lib/actions";
 import { formatSession, isValidYmd } from "@/lib/dates";
-import { ApiError, getState } from "@/lib/store";
+import { ApiError, getState, refreshState } from "@/lib/store";
 import type { AppState, Lesson } from "@/lib/types";
 
 const schema = z.object({
@@ -201,7 +202,7 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
           title={translate("This lesson changed somewhere else")}
           action={
             <>
-              <Button size="sm" onClick={() => { const latest = getState().lessons.find((l) => l.id === lesson.id); if (latest) { setBase(latest); form.reset(toForm(latest)); } setConflict(false); setSaveState("saved"); }}>
+              <Button size="sm" onClick={async () => { await refreshState().catch(() => undefined); const latest = getState().lessons.find((l) => l.id === lesson.id); if (latest) { setBase(latest); form.reset(toForm(latest)); } setConflict(false); setSaveState("saved"); }}>
                 {translate("Reload latest")}
               </Button>
               <Button size="sm" variant="secondary" onClick={() => copyText(JSON.stringify(form.getValues(), null, 2), "Your changes", translate)}>
@@ -210,7 +211,7 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
             </>
           }
         >
-          {translate("Another tab saved a newer version. Reload it, or copy your changes first so nothing is lost.")}
+          {translate("Reload the newer version, or copy your changes first.")}
         </Alert>
       ) : null}
       {error ? (
@@ -290,7 +291,7 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
             <Field>
               <FieldLabel htmlFor="le-meetingUrl" required>{translate("Google Meet link")}</FieldLabel>
               <Input id="le-meetingUrl" type="url" inputMode="url" placeholder="https://meet.google.com/abc-defg-hij" aria-invalid={errors.meetingUrl ? true : undefined} aria-describedby="le-url-help le-url-err" {...form.register("meetingUrl")} />
-              <FieldDescription id="le-url-help">{translate("Students see a Join class button, never the link. It unlocks 10 minutes before the class.")}</FieldDescription>
+              <FieldDescription id="le-url-help">{translate("Students see a Join class button, not the link.")}</FieldDescription>
               <FieldError id="le-url-err">{errors.meetingUrl?.message}</FieldError>
             </Field>
           </FieldSet>
@@ -354,13 +355,7 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
               </Link>
             </div>
           ) : null}
-          {base.assignmentId ? (
-            <div className="flex flex-col gap-1 rounded-[14px] border border-border bg-card p-4">
-              <p className="font-semibold">{translate("Assignment")}</p>
-              <p className="text-[15px] text-muted-foreground">{state.assignments.find((a) => a.id === base.assignmentId)?.title}</p>
-              <Link href="/teach/reviews" className="inline-flex min-h-11 items-center self-start font-medium text-primary underline underline-offset-4">{translate("Review submissions")}</Link>
-            </div>
-          ) : null}
+          {!isNew ? <AssignmentForm lessonId={lesson.id} assignment={state.assignments.find((a) => a.id === live?.assignmentId)} /> : null}
           {isNew ? (
             <Button type="button" size="lg" onClick={saveDraft} pending={saveState === "saving"} pendingLabel={translate("Creating…")}>
               {translate("Create draft")}
@@ -382,8 +377,8 @@ export function LessonEditor({ state, lesson, isNew, onCreated }: { state: AppSt
       >
         <p className="text-[15px]">
           {status === "published"
-            ? translate("Learners will no longer see this lesson. Links they saved will show an unavailable screen.")
-            : translate("Learners in this cohort will see the lesson, its materials and practice on its date.")}
+            ? translate("Learners will no longer see this lesson.")
+            : translate("This cohort will see the lesson on its date.")}
         </p>
       </ConfirmDialog>
     </form>

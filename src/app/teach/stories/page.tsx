@@ -1,5 +1,6 @@
 "use client";
 
+import { NeedsCohort } from "@/components/teach/needs-cohort";
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { BookOpenText, ChevronLeft, ChevronRight, Plus } from "@/components/ui/icons";
@@ -23,6 +24,14 @@ function storyStatus(s: Story, today: string) {
 }
 
 export default function TeacherStoriesPage() {
+  return (
+    <NeedsCohort title="Stories">
+      <TeacherStories />
+    </NeedsCohort>
+  );
+}
+
+function TeacherStories() {
   const { t: translate } = useTranslation();
   useDocumentTitle("Stories");
   const { state } = useTeacher();
@@ -57,7 +66,7 @@ export default function TeacherStoriesPage() {
     <>
       <PageHeading
         eyebrow={translate("Teacher")}
-        description={translate("One approved story per cohort day. Dates are cohort time (ET). Today is {{date}}.", { date: formatYmd(today) })}
+        description={translate("One story per day. Today is {{date}}.", { date: formatYmd(today) })}
         actions={
           <LinkButton href={`/teach/stories/new?cohort=${cohortId}`}>
             <Plus aria-hidden="true" />{" "}{translate("New story")}

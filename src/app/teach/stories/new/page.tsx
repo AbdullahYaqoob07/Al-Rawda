@@ -1,5 +1,6 @@
 "use client";
 
+import { NeedsCohort } from "@/components/teach/needs-cohort";
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
@@ -12,6 +13,14 @@ import { isValidYmd } from "@/lib/dates";
 import type { Story } from "@/lib/types";
 
 export default function NewStoryPage() {
+  return (
+    <NeedsCohort title="New story">
+      <NewStory />
+    </NeedsCohort>
+  );
+}
+
+function NewStory() {
   const { t: translate } = useTranslation();
   useDocumentTitle("New story");
   const { state } = useTeacher();

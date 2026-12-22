@@ -1,5 +1,6 @@
 "use client";
 
+import { NeedsCohort } from "@/components/teach/needs-cohort";
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,14 @@ import { addDays, cohortToday } from "@/lib/dates";
 import type { Lesson } from "@/lib/types";
 
 export default function NewLessonPage() {
+  return (
+    <NeedsCohort title="New lesson">
+      <NewLesson />
+    </NeedsCohort>
+  );
+}
+
+function NewLesson() {
   const { t: translate } = useTranslation();
   useDocumentTitle("New lesson");
   const { state } = useTeacher();
@@ -19,7 +28,7 @@ export default function NewLessonPage() {
     id: newId("ls"),
     track: "arabic",
     cohortId: state.cohorts[0].id,
-    week: 3,
+    week: 1,
     title: "",
     objective: "",
     date: addDays(cohortToday(), 7),
