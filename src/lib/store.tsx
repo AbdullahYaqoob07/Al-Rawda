@@ -20,7 +20,7 @@ let recoveredFromCorruption = false;
 function isValidState(v: unknown): v is AppState {
   if (!v || typeof v !== "object") return false;
   const s = v as Record<string, unknown>;
-  const arrays = ["families", "learners", "cohorts", "enrollments", "codes", "lessons", "practices", "assignments", "attempts", "stories", "readingChecks", "marks", "reports", "joins", "attendance", "threads", "messages", "resources", "magicLinks", "codeAttempts"];
+  const arrays = ["families", "learners", "cohorts", "enrollments", "codes", "lessons", "practices", "assignments", "attempts", "stories", "readingChecks", "marks", "reports", "joins", "attendance", "threads", "messages", "resources", "codeAttempts"];
   return (
     s.version === STATE_VERSION &&
     typeof s.seededOn === "string" &&

@@ -565,7 +565,6 @@ export function seedState(today = cohortToday()): AppState {
     threads,
     messages,
     resources,
-    magicLinks: [],
     codeAttempts: [],
     demo: { failNext: false },
   };

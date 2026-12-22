@@ -25,6 +25,17 @@ export async function publish(input: ResourceInput) {
   const added: Asset[] = [];
   try {
     for (const file of input.newFiles) {
+      if (/\.(mp4|mov|webm)$/i.test(file.name) || file.type.startsWith("video/")) {
+        const { asset, url } = await call<{ asset: Asset; url: string }>("/files", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: file.name, byteCount: file.size }),
+        });
+        added.push(asset);
+        const response = await fetch(url, { method: "PUT", body: file, credentials: "omit", referrerPolicy: "no-referrer" });
+        if (!response.ok) throw new ApiError("failed", "The video upload failed. Try again.");
+        continue;
+      }
       const body = new FormData();
       body.append("file", file);
       added.push(await call<Asset>("/files", { method: "POST", body }));

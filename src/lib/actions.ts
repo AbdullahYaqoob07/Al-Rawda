@@ -4,7 +4,6 @@ import { ApiError, getState, mutate, update } from "./store";
 import { getSession, setSession } from "./session";
 import { publish, withdraw } from "./remote-materials";
 import { fetchAuthStatus, knownAuthMode, endServerSession } from "./auth-client";
-import { DEMO } from "./fixtures";
 import { addDays, cohortToday, isValidYmd } from "./dates";
 import { governingEnrollment, storySlotConflict } from "./selectors";
 import { quizPoints } from "./grades";
@@ -34,7 +33,6 @@ const nowIso = () => new Date().toISOString();
 const rid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const CODE_TTL_MIN = 30;
-const LINK_TTL_MIN = 15;
 
 function ensureProgress(d: AppState, learnerId: string): LearnerProgress {
   if (!d.progress[learnerId]) d.progress[learnerId] = { vocab: {}, lessonsComplete: [], storiesRead: {}, practice: {} };
@@ -45,44 +43,6 @@ function ensureProgress(d: AppState, learnerId: string): LearnerProgress {
 
 export function normalizeEmail(e: string) {
   return e.trim().toLowerCase();
-}
-
-/** Always resolves with a neutral result; the token is only exposed for the demo "open link" action. */
-export function requestMagicLink(role: "teacher" | "family", email: string) {
-  return mutate(
-    (d) => {
-      const token = rid("lnk");
-      d.magicLinks = d.magicLinks.filter((l) => !(l.email === normalizeEmail(email) && l.role === role && !l.used));
-      d.magicLinks.push({ token, role, email: normalizeEmail(email), createdAt: nowIso(), used: false });
-      d.magicLinks = d.magicLinks.slice(-20);
-      return token;
-    },
-    { key: `link:${role}`, delay: 500 },
-  );
-}
-
-export type VerifyResult = { ok: true; role: "teacher" | "family" } | { ok: false; reason: "expired" | "not_allowed" };
-
-export function verifyMagicLink(token: string): Promise<VerifyResult> {
-  return mutate((d) => {
-    const link = d.magicLinks.find((l) => l.token === token);
-    if (!link || link.used || Date.now() - Date.parse(link.createdAt) > LINK_TTL_MIN * 60_000) {
-      return { ok: false, reason: "expired" } as VerifyResult;
-    }
-    link.used = true;
-    if (link.role === "teacher") {
-      if (!DEMO.invitedTeachers.includes(link.email)) return { ok: false, reason: "not_allowed" } as VerifyResult;
-      setSession({ role: "teacher", email: link.email, name: DEMO.teacherName });
-      return { ok: true, role: "teacher" } as VerifyResult;
-    }
-    let fam = d.families.find((f) => f.email === link.email);
-    if (!fam) {
-      fam = { id: rid("fam"), adultName: "", email: link.email, createdAt: nowIso() };
-      d.families.push(fam);
-    }
-    setSession({ role: "family", familyId: fam.id });
-    return { ok: true, role: "family" } as VerifyResult;
-  });
 }
 
 /**
@@ -114,15 +74,6 @@ export function sessionMatchesServerUser(user: { role: "teacher" | "family"; ema
   if (s.role === "teacher") return user.role === "teacher" && s.email === email;
   if (s.role === "family") return user.role === "family" && getState().families.find((f) => f.id === s.familyId)?.email === email;
   return false;
-}
-
-/** Demo helper: creates an already-expired link to exercise the recovery screen. */
-export function createExpiredLink(role: "teacher" | "family", email: string) {
-  const token = rid("lnk");
-  update((d) => {
-    d.magicLinks.push({ token, role, email: normalizeEmail(email), createdAt: new Date(Date.now() - 60 * 60_000).toISOString(), used: false });
-  });
-  return token;
 }
 
 export function normalizeCode(raw: string) {

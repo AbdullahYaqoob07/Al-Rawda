@@ -9,6 +9,7 @@ import { useSignOut } from "@/components/auth/sign-out";
 import { adoptServerUser, sessionMatchesServerUser } from "@/lib/actions";
 import { toast } from "sonner";
 import { loadMaterials } from "@/lib/remote-materials";
+import { loadCohorts } from "@/lib/remote-cohorts";
 import { fetchAuthStatus, knownAuthMode } from "@/lib/auth-client";
 import { governingEnrollment } from "@/lib/selectors";
 import { getSession, setSession, useSession } from "@/lib/session";
@@ -58,7 +59,6 @@ const roleHome: Record<Session["role"], { href: string; label: string }> = {
 
 function signInHref(area: Area, path: string) {
   const next = encodeURIComponent(path);
-  if (area === "teach") return `/sign-in?role=teacher&next=${next}`;
   if (area === "learn") return `/sign-in?role=student&next=${next}`;
   return `/family/sign-in?next=${next}`;
 }
@@ -118,6 +118,17 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
   const router = useRouter();
   const signOutWithFeedback = useSignOut();
   const [serverCheck, retryServerCheck] = useServerSessionCheck(area);
+  React.useEffect(() => {
+    if (serverCheck !== "ok" || session?.role !== (area === "teach" ? "teacher" : area === "family" ? "family" : "student")) return;
+    const controller = new AbortController();
+    void (async () => {
+      const mode = knownAuthMode() ?? (await fetchAuthStatus()).mode;
+      if (mode === "server") await loadCohorts(controller.signal);
+    })().catch(() => {
+      if (!controller.signal.aborted) toast.error(translate("Couldn’t refresh cohorts. Reload to try again."));
+    });
+    return () => controller.abort();
+  }, [area, pathname, serverCheck, session, translate]);
   React.useEffect(()=>{
     if(serverCheck!=="ok" || area==="family" || !session || session.role!==(area==="teach"?"teacher":"student")) return;
     const controller=new AbortController();

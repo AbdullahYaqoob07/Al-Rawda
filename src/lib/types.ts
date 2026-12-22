@@ -337,14 +337,6 @@ export interface Resource {
   updatedAt: string;
 }
 
-export interface MagicLink {
-  token: string;
-  role: "teacher" | "family";
-  email: string;
-  createdAt: string;
-  used: boolean;
-}
-
 export interface AppState {
   version: number;
   seededOn: string;
@@ -368,9 +360,9 @@ export interface AppState {
   threads: ChatThread[];
   messages: ChatMessage[];
   resources: Resource[];
-  magicLinks: MagicLink[];
+
   codeAttempts: { at: string }[];
-  demo: { failNext: boolean };
+  demo: { failNext: boolean; passwords?: Record<string, { salt: string; hash: string }> };
 }
 
 export type Session =

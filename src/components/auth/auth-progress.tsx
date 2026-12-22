@@ -2,10 +2,10 @@
 
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "@/components/ui/icons";
 import { useTranslation } from "react-i18next";
 
-type ProgressLabel = "Sending code…" | "Signing in…" | "Signing out…" | "Sending sign-in link…" | "Opening classroom…";
+type ProgressLabel = "Verifying code…" | "Sending code…" | "Signing in…" | "Signing out…" | "Opening classroom…";
 type AuthProgress = {
   run<T>(label: ProgressLabel, operation: () => Promise<T>): Promise<T>;
   replace(href: string): void;

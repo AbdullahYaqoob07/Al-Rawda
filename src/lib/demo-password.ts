@@ -1,0 +1,27 @@
+import { DEMO } from "./fixtures";
+import { ApiError, getState, mutate } from "./store";
+import type { ServerUser } from "./auth-client";
+
+// Browser-only sample accounts. These credentials never grant a server session.
+export async function demoPassword(email: string, password: string, mode: "login" | "setup" | "recovery") {
+  const role: ServerUser["role"] = DEMO.invitedTeachers.includes(email) ? "teacher" : "family";
+  const key = role + ":" + email;
+  const stored = getState().demo.passwords?.[key];
+  const denied = () => new ApiError("invalid", "Incorrect email or password.");
+  if (mode === "setup" && stored) throw new ApiError("conflict", "Password already set. Sign in or use Forgot password.");
+  if (!stored && mode !== "setup") throw denied();
+  const salt = mode === "login" ? stored!.salt : crypto.randomUUID();
+  const encoder = new TextEncoder();
+  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(salt), iterations: 600000 }, material, 256);
+  const hash = btoa(String.fromCharCode(...new Uint8Array(bits)));
+  if (mode === "login") {
+    if (stored?.hash !== hash) throw denied();
+  } else {
+    await mutate((d) => {
+      d.demo.passwords ??= {};
+      d.demo.passwords[key] = { salt, hash };
+    });
+  }
+  return { role, email, name: role === "teacher" ? DEMO.teacherName : "" };
+}

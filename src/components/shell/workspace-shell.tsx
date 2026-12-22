@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, type LucideIcon } from "lucide-react";
+import { LogOut, Menu, type AppIcon } from "@/components/ui/icons";
 import { LanguageSwitch } from "@/components/shared/language-switch";
 import { LogoMark } from "@/components/brand/logo";
 import { PageTransition } from "@/components/shared/motion";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export interface NavItem {
   href: string;
   label: string;
-  Icon: LucideIcon;
+  Icon: AppIcon;
   match?: (path: string) => boolean;
   badge?: number;
 }
@@ -40,7 +40,7 @@ function NavLinks({ items, path, onNavigate, size = "md" }: { items: NavItem[]; 
               aria-current={active ? "page" : undefined}
               className={cn("sidebar-link", size === "lg" ? "text-[17px]" : "min-h-11 text-[15.5px]")}
             >
-              <it.Icon className="size-5 shrink-0" aria-hidden="true" />
+              <it.Icon weight={active ? "fill" : "duotone"} className="size-[22px] shrink-0" aria-hidden="true" />
               <span className="flex-1">{translate(it.label)}</span>
               {it.badge ? (
                 <span className={cn("min-w-6 rounded-full px-1.5 text-center text-[13px] font-semibold leading-6 tabular-nums", active ? "bg-white/15 text-white" : "bg-card text-russet")}>
@@ -146,7 +146,7 @@ export function WorkspaceShell({
           id="main"
           tabIndex={-1}
           className={cn(
-            "mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-4 py-5 sm:px-6 lg:px-8 lg:py-8",
+            "mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-4 py-5 sm:px-6 lg:px-8 lg:py-6",
             mobileNav === "bottom" && "pb-[calc(135px+env(safe-area-inset-bottom))] lg:pb-8",
           )}
         >
@@ -174,7 +174,7 @@ export function WorkspaceShell({
                     )}
                   >
                     <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-[background-color,transform] duration-[var(--dur-3)] ease-[var(--ease-spring)]", active ? "scale-100 bg-accent" : "scale-90")}>
-                      <it.Icon className="size-5" aria-hidden="true" />
+                      <it.Icon weight={active ? "fill" : "duotone"} className="size-[22px]" aria-hidden="true" />
                     </span>
                     {translate(it.label)}
                     {it.badge ? (

@@ -39,16 +39,29 @@ export async function fetchAuthStatus(): Promise<AuthStatus> {
   return data;
 }
 
-export async function signInCode(role: ServerUser["role"], email: string, code?: string): Promise<ServerUser | null> {
-  const res = await fetch(code ? "/api/v1/auth/verify" : "/api/v1/auth/request", {
+type AuthActions = {
+  request: { sent: boolean };
+  password: ServerUser;
+  verify: ServerUser;
+  recovery: { proof: string };
+  reset: ServerUser;
+};
+
+export async function authenticate<T extends keyof AuthActions>(
+  action: T, email: string,
+  fields: { password?: string; confirmPassword?: string; code?: string; proof?: string; purpose?: "setup" | "recovery" } = {},
+): Promise<AuthActions[T]> {
+  const res = await fetch("/api/v1/auth/" + (action === "recovery" ? "verify" : action), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ role, email, code }),
+    body: JSON.stringify({ email, ...fields }),
   });
+  if (res.status === 401) throw new ApiError("invalid", "Incorrect email or password.");
+  if (res.status === 409) throw new ApiError("conflict", "Password already set. Sign in or use Forgot password.");
   if (res.status === 429) throw new ApiError("rate_limited", "Too many attempts. Try again in 15 minutes.");
   if (res.status === 422) throw new ApiError("invalid", "Invalid or expired code. Request a new code and try again.");
   if (!res.ok) throw new ApiError("failed", "Sign-in isn’t available right now. Try again later.");
-  return code ? ((await res.json()) as { data: ServerUser }).data : null;
+  return ((await res.json()) as { data: AuthActions[T] }).data;
 }
 
 const END_FAILED = {
