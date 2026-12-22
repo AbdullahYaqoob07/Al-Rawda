@@ -13,10 +13,11 @@ import type { Story } from "@/lib/types";
  * device read-aloud of the retelling.
  */
 export function NarrationPlayer({ narration, text, title }: { narration: Story["narration"]; text: string; title: string }) {
+  const { t: translate } = useTranslation();
   if (!narration) {
     return (
       <p className="flex items-center gap-2 rounded-[12px] bg-background/70 p-3 text-[15px] text-muted-foreground">
-        <Headphones className="size-5" aria-hidden="true" /> No narration for this story. Read it yourself or with your family.
+        <Headphones className="size-5" aria-hidden="true" />{" "}{translate("No narration for this story. Read it yourself or with your family.")}
       </p>
     );
   }
@@ -60,16 +61,16 @@ function FileAudio({ src, title }: { src: string; title: string }) {
       <div className="flex flex-wrap items-center gap-3">
         {status === "playing" ? (
           <Button size="child" variant="outline" onClick={() => ref.current?.pause()}>
-            <Pause aria-hidden="true" /> Pause
+            <Pause aria-hidden="true" />{" "}{translate("Pause")}
           </Button>
         ) : (
-          <Button size="child" variant="outline" onClick={play} pending={status === "loading"} pendingLabel="Loading narration…" disabled={status === "error"}>
-            <Play aria-hidden="true" /> {status === "paused" ? "Resume narration" : "Play narration"}
+          <Button size="child" variant="outline" onClick={play} pending={status === "loading"} pendingLabel={translate("Loading narration…")} disabled={status === "error"}>
+            <Play aria-hidden="true" /> {status === "paused" ? translate("Resume narration") : translate("Play narration")}
           </Button>
         )}
         {requested && dur > 0 ? (
           <label className="flex flex-1 items-center gap-2 text-sm">
-            <span className="sr-only">Seek narration</span>
+            <span className="sr-only">{translate("Seek narration")}</span>
             <input
               type="range"
               min={0}
@@ -89,7 +90,7 @@ function FileAudio({ src, title }: { src: string; title: string }) {
       {status === "error" ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-[15px]">
           <span>
-            <strong>Audio couldn’t load.</strong> The full story is below.
+            <strong>{translate("Audio couldn’t load.")}</strong>{" "}{translate("The full story is below.")}
           </span>
           <Button size="sm" variant="secondary" onClick={retry}>
             <RotateCcw aria-hidden="true" />{" "}{translate("Try again")}
@@ -101,7 +102,7 @@ function FileAudio({ src, title }: { src: string; title: string }) {
           ref={ref}
           src={src}
           preload="none"
-          aria-label={`Narration: ${title}`}
+          aria-label={translate("Narration: {{title}}", { title })}
           onPlaying={() => setStatus("playing")}
           onPause={() => setStatus((s) => (s === "error" ? s : "paused"))}
           onEnded={() => setStatus("idle")}
@@ -146,23 +147,23 @@ function SpeechAudio({ text }: { text: string }) {
         {status === "playing" ? (
           <>
             <Button size="child" variant="outline" onClick={() => { window.speechSynthesis.pause(); setStatus("paused"); }}>
-              <Pause aria-hidden="true" /> Pause
+              <Pause aria-hidden="true" />{" "}{translate("Pause")}
             </Button>
             <Button size="child" variant="ghost" onClick={() => { stopSpeaking(); setStatus("idle"); }}>
-              <Square aria-hidden="true" /> Stop
+              <Square aria-hidden="true" />{" "}{translate("Stop")}
             </Button>
           </>
         ) : (
           <Button size="child" variant="outline" onClick={play}>
-            <Play aria-hidden="true" /> {status === "paused" ? "Resume narration" : "Play narration"}
+            <Play aria-hidden="true" /> {status === "paused" ? translate("Resume narration") : translate("Play narration")}
           </Button>
         )}
-        <span className="text-sm text-muted-foreground">Read aloud by your device’s voice</span>
+        <span className="text-sm text-muted-foreground">{translate("Read aloud by your device’s voice")}</span>
       </div>
       {status === "unavailable" ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-[15px]">
           <span>
-            <strong>Audio couldn’t load</strong> on this device. The full story is below.
+            <strong>{translate("Audio couldn’t load")}</strong>{" "}{translate("on this device. The full story is below.")}
           </span>
           <Button size="sm" variant="secondary" onClick={() => { setStatus("idle"); setTimeout(play, 0); }}>
             <RotateCcw aria-hidden="true" />{" "}{translate("Try again")}

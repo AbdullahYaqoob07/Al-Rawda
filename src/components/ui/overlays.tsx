@@ -89,7 +89,7 @@ export function ConfirmDialog({
           {children}
           <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <AD.Cancel ref={cancelRef} className={buttonVariants({ variant: "secondary" })}>
-              {cancelLabel}
+              {translate(cancelLabel)}
             </AD.Cancel>
             <button
               type="button"

@@ -100,7 +100,7 @@ export default function StoryArchivePage() {
       </form>
 
       <p role="status" className="text-[15px] text-muted-foreground">
-        {list.length} {list.length === 1 ? "story" : "stories"}
+        {list.length} {list.length === 1 ? translate("story") : translate("stories")}
       </p>
 
       {all.length === 0 ? (
@@ -117,7 +117,7 @@ export default function StoryArchivePage() {
                 </span>
                 <span className="font-display text-[20px] font-semibold">{s.title}</span>
                 <span className="flex flex-wrap gap-2">
-                  {s.series ? <Badge tone="russet">{s.series.name} · Part {s.series.part}</Badge> : null}
+                  {s.series ? <Badge tone="russet">{translate("{{name}} · Part {{part}}", { name: s.series.name, part: s.series.part })}</Badge> : null}
                   {progress.storiesRead[s.id] ? (
                     <Badge tone="positive">{translate("Read")}</Badge>
                   ) : null}

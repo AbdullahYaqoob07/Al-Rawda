@@ -136,10 +136,10 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
       const mode=knownAuthMode()??(await fetchAuthStatus()).mode;
       if(mode==="server") await loadMaterials(controller.signal);
     })().catch(()=>{
-      if(!controller.signal.aborted) toast.error("Couldn’t refresh materials. Reload to try again.");
+      if(!controller.signal.aborted) toast.error(translate("Couldn’t refresh materials. Reload to try again."));
     });
     return ()=>controller.abort();
-  },[area,pathname,serverCheck,session]);
+  },[area,pathname,serverCheck,session,translate]);
 
   const missingIdentity =
     !!session &&
@@ -206,8 +206,8 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
           }
         >
           <p>
-            You’re signed in as a <strong>{session.role === "student" ? translate("student") : session.role}</strong>. Each role has its own
-            area. To open this page, sign out and sign in with the right role.
+            <strong>{translate(`You’re signed in with a ${session.role} account.`)}</strong>{" "}
+            {translate("Each role has its own area. To open this page, sign out and sign in with the right role.")}
           </p>
           {session.role === "student" && area === "family" ? (
             <p className="mt-2">{translate("The family area needs a fresh sign-in from a parent or guardian.")}</p>

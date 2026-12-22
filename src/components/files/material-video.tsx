@@ -38,7 +38,7 @@ export function MaterialVideo({ url, name, remote }: { url: string; name: string
 
   return (
     <div className="grid w-full min-w-0 gap-2">
-      <p className="truncate font-medium">{name}</p>
+      <p className="line-clamp-2 font-medium wrap-anywhere">{name}</p>
       {!remote || state.status === "ready" ? (
         <MuxPlayer
           {...(state.status === "ready" ? { playbackId: state.playbackId, tokens: state.tokens, autoPlay: true } : { src: url })}

@@ -43,13 +43,13 @@ export default function LearnerMaterialsPage() {
                 onClick={() => setFilter(f.value)}
                 className="min-h-11 rounded-full border-[1.5px] border-input bg-card px-5 font-semibold transition-colors duration-[var(--dur-2)] aria-checked:border-foreground aria-checked:bg-foreground aria-checked:text-[#fff9ef]"
               >
-                {f.label}
+                {translate(f.label)}
               </button>
             ))}
           </div>
           <SwapTransition swapKey={filter}>
             {items.length === 0 ? (
-              <p className="text-muted-foreground">No {filter === "quran" ? translate("Qur’an") : translate("Arabic")} materials yet.</p>
+              <p className="text-muted-foreground">{translate(filter === "quran" ? "No Qur’an materials yet." : "No Arabic materials yet.")}</p>
             ) : (
               <ul className="stagger grid gap-4 lg:grid-cols-2">
                 {items.map(({ resource: r, reach }) => (
@@ -58,10 +58,10 @@ export default function LearnerMaterialsPage() {
                       <h2 className="font-display text-[22px] font-semibold leading-tight">{r.title}</h2>
                       <p className="text-[14px] text-muted-foreground">
                         <span className={cn("font-semibold", r.track === "quran" ? "text-[#a4561f]" : r.track === "arabic" ? "text-[#2f5f93]" : "text-foreground")}>
-                          {r.track ? TRACK_LABEL[r.track] : translate("Arabic and Qur’an")}
+                          {r.track ? translate(TRACK_LABEL[r.track]) : translate("Arabic and Qur’an")}
                         </span>
                         {" · "}
-                        {reach.wholeCohort ? "for your whole group" : `for ${reach.classes.map(lessonLabel).join("; ")}`}
+                        {reach.wholeCohort ? translate("for your whole group") : translate("for {{classes}}", { classes: reach.classes.map((l) => lessonLabel(l, translate)).join("; ") })}
                         {" · "}
                         {formatYmd(toCohortDate(new Date(r.updatedAt)), { month: "long", day: "numeric" })}
                       </p>

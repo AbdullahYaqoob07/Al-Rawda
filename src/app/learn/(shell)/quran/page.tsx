@@ -66,7 +66,7 @@ export default function QuranTrackPage() {
       </section>
 
       <StoryCard state={state} cohort={cohort} progress={progress} today={today} />
-      <Link href="/learn/stories" className="-mt-4 self-start text-[15px] font-medium text-primary underline underline-offset-4">
+      <Link href="/learn/stories" className="-mt-4 inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
         {translate("Story archive")}
       </Link>
 

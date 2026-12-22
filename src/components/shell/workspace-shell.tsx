@@ -106,10 +106,10 @@ export function WorkspaceShell({
 
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:hidden">
-          <Link href={homeHref} className="flex items-center gap-2 rounded-lg" aria-label={translate("Al Rawda {{area}} home", { area: translate(areaName) })}>
+          <Link href={homeHref} className="flex min-w-0 items-center gap-2 rounded-lg" aria-label={translate("Al Rawda {{area}} home", { area: translate(areaName) })}>
             <LogoMark className="h-8 w-9" />
             <span className="flex flex-col leading-tight">
-              <span className="font-display text-lg font-semibold">{translate("Al Rawda")}</span>
+              <span className="whitespace-nowrap font-display text-lg font-semibold">{translate("Al Rawda")}</span>
               <span className="text-[12px] text-muted-foreground">{translate(areaName)}</span>
             </span>
           </Link>
@@ -136,7 +136,7 @@ export function WorkspaceShell({
               </div>
             </Sheet>
           ) : (
-            <button type="button" onClick={doSignOut} className={cn(buttonVariants({ variant: "ghost" }), "min-h-12 text-[15px]")}>
+            <button type="button" onClick={doSignOut} className={cn(buttonVariants({ variant: "ghost" }), "-me-2 min-h-12 px-2 text-[15px] sm:me-0 sm:px-5")}>
               <LogOut aria-hidden="true" /> {translate(signOutLabel)}
             </button>
           )}
@@ -147,10 +147,15 @@ export function WorkspaceShell({
           tabIndex={-1}
           className={cn(
             "mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-4 py-5 sm:px-6 lg:px-8 lg:py-6",
-            mobileNav === "bottom" && "pb-[calc(135px+env(safe-area-inset-bottom))] lg:pb-8",
+            mobileNav === "bottom" && "pb-[calc(80px+env(safe-area-inset-bottom))] lg:pb-8",
           )}
         >
           <PageTransition className="flex min-w-0 flex-1 flex-col gap-6">{children}</PageTransition>
+          {mobileNav === "bottom" ? (
+            <div className="mt-6 flex justify-center border-t border-border pt-3 lg:hidden">
+              <LanguageSwitch />
+            </div>
+          ) : null}
         </main>
       </div>
 
@@ -169,14 +174,14 @@ export function WorkspaceShell({
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "relative flex min-h-[64px] flex-col items-center justify-center gap-1 font-semibold transition-colors duration-[var(--dur-2)]",
-                      nav.length > 5 ? "text-[11.5px] tracking-[-0.01em] min-[400px]:text-[12.5px]" : "text-[12.5px]",
+                      nav.length > 5 ? "text-[11.5px] tracking-[-0.02em] min-[360px]:text-[12px] min-[400px]:text-[12.5px]" : "text-[12.5px]",
                       active ? "text-primary" : "text-muted-foreground",
                     )}
                   >
                     <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-[background-color,transform] duration-[var(--dur-3)] ease-[var(--ease-spring)]", active ? "scale-100 bg-accent" : "scale-90")}>
                       <it.Icon weight={active ? "fill" : "duotone"} className="size-[22px]" aria-hidden="true" />
                     </span>
-                    {translate(it.label)}
+                    {translate(it.label, { context: "tab" })}
                     {it.badge ? (
                       <span className="absolute right-[calc(50%-28px)] top-1 text-[11px] font-bold tabular-nums text-russet">
                         {it.badge}
@@ -188,9 +193,6 @@ export function WorkspaceShell({
               );
             })}
           </ul>
-          <div className="flex justify-center border-t border-border">
-            <LanguageSwitch />
-          </div>
         </nav>
       ) : null}
     </div>

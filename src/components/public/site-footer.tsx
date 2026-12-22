@@ -1,5 +1,6 @@
 import { getTranslations } from "@/lib/i18n/server";
 import Link from "next/link";
+import { EnrollLink } from "@/components/public/enroll-link";
 import { SignedInLanguage } from "@/components/shared/language-switch";
 import { LogoMark } from "@/components/brand/logo";
 import { PILOT } from "@/content/pilot";
@@ -25,7 +26,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
   {
     title: "Families",
     links: [
-      ["Enroll your child", "/family/sign-in?next=/family/enroll"],
+      ["Enroll your child", "/family/enroll"],
       ["Family sign-in", "/family/sign-in"],
       ["Student sign-in", "/sign-in?role=student"],
       ["Demo access", "/demo"],
@@ -65,9 +66,13 @@ export async function SiteFooter() {
               <ul className="flex flex-col gap-2.5 text-[15px]">
                 {col.links.map(([label, href]) => (
                   <li key={href}>
-                    <Link href={href} className="transition-colors duration-[var(--dur-2)] hover:text-[#fff9ef]">
-                      {translate(label)}
-                    </Link>
+                    {href === "/family/enroll" ? (
+                      <EnrollLink className="transition-colors duration-[var(--dur-2)] hover:text-[#fff9ef]">{translate(label)}</EnrollLink>
+                    ) : (
+                      <Link href={href} className="transition-colors duration-[var(--dur-2)] hover:text-[#fff9ef]">
+                        {translate(label)}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

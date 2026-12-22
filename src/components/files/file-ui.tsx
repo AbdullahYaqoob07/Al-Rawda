@@ -30,8 +30,8 @@ export function FileKindIcon({ file, className }: { file: FileLike; className?: 
   return <Icon className={cn("size-5 shrink-0 text-russet", className)} aria-hidden="true" />;
 }
 
-export function fileMeta(file: FileLike & { byteCount: number }) {
-  return `${KIND_LABEL[fileKind(file)]} · ${formatBytes(file.byteCount)}`;
+export function fileMeta(file: FileLike & { byteCount: number }, translate: (key: string) => string) {
+  return `${translate(KIND_LABEL[fileKind(file)])} · ${formatBytes(file.byteCount)}`;
 }
 
 /** A stored file: images show as a thumbnail, everything else as a row with Open or Download. */
@@ -48,14 +48,14 @@ export function AttachmentLink({ asset, className }: { asset: Asset; className?:
         href={url ?? undefined}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Open ${asset.name} (${fileMeta(asset)}) in a new tab`}
+        aria-label={translate("Open {{name}} ({{asset}}) in a new tab", { name: asset.name, asset: fileMeta(asset, translate) })}
         className={cn("lift group block w-fit max-w-full overflow-hidden rounded-[14px] border border-border bg-background", className)}
       >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element -- local object URL, not an optimizable asset
           <img src={url} alt="" className="block max-h-60 w-auto max-w-full object-contain transition-transform duration-[var(--dur-4)] group-hover:scale-[1.015]" />
         ) : (
-          <span className="grid h-32 w-48 place-items-center px-3 text-center text-sm text-muted-foreground">{missing ? "This image is no longer available" : "Loading image…"}</span>
+          <span className="grid h-32 w-48 place-items-center px-3 text-center text-sm text-muted-foreground">{missing ? translate("This image is no longer available") : translate("Loading image…")}</span>
         )}
       </a>
     );
@@ -65,10 +65,10 @@ export function AttachmentLink({ asset, className }: { asset: Asset; className?:
     <div className={cn("flex min-w-0 items-center gap-3 rounded-[14px] border border-border bg-card px-3.5 py-2.5", className)}>
       <FileKindIcon file={asset} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium" title={asset.name}>
+        <p className="line-clamp-2 font-medium wrap-anywhere" title={asset.name}>
           {asset.name}
         </p>
-        <p className="text-[13px] text-muted-foreground">{fileMeta(asset)}</p>
+        <p className="text-[13px] text-muted-foreground">{fileMeta(asset, translate)}</p>
       </div>
       {url ? (
         <a
@@ -77,11 +77,11 @@ export function AttachmentLink({ asset, className }: { asset: Asset; className?:
           className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "shrink-0")}
         >
           {opens ? <ExternalLink aria-hidden="true" /> : <Download aria-hidden="true" />}
-          {opens ? translate("Open") : "Download"}
+          {opens ? translate("Open", { context: "action" }) : translate("Download")}
           <span className="sr-only"> {asset.name}</span>
         </a>
       ) : missing ? (
-        <span className="shrink-0 text-sm font-medium text-destructive">Unavailable</span>
+        <span className="shrink-0 text-sm font-medium text-destructive">{translate("Unavailable")}</span>
       ) : null}
     </div>
   );
@@ -109,13 +109,14 @@ export function FilePicker({
   onError: (msg: string | null) => void;
   hint: string;
 }) {
+  const { t: translate } = useTranslation();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = React.useState(false);
 
   function add(list: FileList | File[] | null) {
     const picked = Array.from(list ?? []);
     if (!picked.length) return;
-    const problem = checkFiles(picked, files.length + kept.length, policy);
+    const problem = checkFiles(picked, files.length + kept.length, policy, translate);
     onError(problem);
     if (!problem) onFilesChange([...files, ...picked]);
   }
@@ -139,9 +140,8 @@ export function FilePicker({
         <UploadCloud className="size-7 text-russet" aria-hidden="true" />
         <p className="text-[15px]">
           <button type="button" onClick={() => inputRef.current?.click()} className="font-semibold text-primary underline underline-offset-4">
-            Choose files
-          </button>{" "}
-          or drag them here
+            {translate("Choose files")}
+          </button>{translate("or drag them here")}
         </p>
         <p id={`${id}-hint`} className="text-[13.5px] text-muted-foreground">
           {hint}
@@ -163,15 +163,15 @@ export function FilePicker({
       </div>
       <FieldError role="alert">{error}</FieldError>
       {kept.length || files.length ? (
-        <ul className="flex flex-col gap-2" aria-label="Chosen files">
+        <ul className="flex flex-col gap-2" aria-label={translate("Chosen files")}>
           {kept.map((a) => (
-            <ChosenFile key={a.id} name={a.name} meta={fileMeta(a)} file={a} onRemove={onKeptChange ? () => onKeptChange(kept.filter((k) => k.id !== a.id)) : undefined} />
+            <ChosenFile key={a.id} name={a.name} meta={fileMeta(a, translate)} file={a} onRemove={onKeptChange ? () => onKeptChange(kept.filter((k) => k.id !== a.id)) : undefined} />
           ))}
           {files.map((f, i) => (
             <ChosenFile
               key={`${f.name}-${f.size}-${i}`}
               name={f.name}
-              meta={fileMeta({ name: f.name, mediaType: f.type, byteCount: f.size })}
+              meta={fileMeta({ name: f.name, mediaType: f.type, byteCount: f.size }, translate)}
               file={{ name: f.name, mediaType: f.type }}
               onRemove={() => onFilesChange(files.filter((_, j) => j !== i))}
             />
@@ -183,15 +183,16 @@ export function FilePicker({
 }
 
 function ChosenFile({ name, meta, file, onRemove }: { name: string; meta: string; file: FileLike; onRemove?: () => void }) {
+  const { t: translate } = useTranslation();
   return (
     <li className="pop-in flex min-w-0 items-center gap-3 rounded-[12px] border border-border bg-card px-3 py-2">
       <FileKindIcon file={file} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{name}</span>
+        <span className="line-clamp-2 font-medium wrap-anywhere">{name}</span>
         <span className="block text-[13px] text-muted-foreground">{meta}</span>
       </span>
       {onRemove ? (
-        <button type="button" onClick={onRemove} className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-9")} aria-label={`Remove ${name}`}>
+        <button type="button" onClick={onRemove} className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-9")} aria-label={translate("Remove {{name}}", { name })}>
           <X aria-hidden="true" />
         </button>
       ) : null}

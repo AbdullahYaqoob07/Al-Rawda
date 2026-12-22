@@ -11,13 +11,13 @@ export default function StoryTodayPage() {
   const { t: translate } = useTranslation();
   const { state, learner, cohort, progress, today } = useLearnerData();
   const story = storyToday(state, cohort.id, today);
-  useDocumentTitle(story ? `Today’s story: ${story.title}` : "Today’s story");
+  useDocumentTitle(story ? "Today’s story: {{title}}" : "Today’s story", { title: story?.title });
 
   if (!story) {
     const recent = releasedStories(state, cohort.id, today)[0];
     return (
       <>
-        <PageHeading eyebrow={`Story of the day · ${formatYmd(today)}`}>{translate("Today’s story")}</PageHeading>
+        <PageHeading eyebrow={translate("Story of the day · {{date}}", { date: formatYmd(today) })}>{translate("Today’s story")}</PageHeading>
         <EmptyState
           title={translate("There’s no new story today.")}
           action={
@@ -42,7 +42,7 @@ export default function StoryTodayPage() {
   const prev = series.find((s) => s.series!.part === story.series!.part - 1);
   return (
     <>
-      <StoryReader story={story} readAt={progress.storiesRead[story.id]} learnerId={learner.id} prev={prev} eyebrow={`Story of the day · ${formatYmd(today)}`} />
+      <StoryReader story={story} readAt={progress.storiesRead[story.id]} learnerId={learner.id} prev={prev} eyebrow={translate("Story of the day · {{date}}", { date: formatYmd(today) })} />
       <p className="mx-auto w-full max-w-[680px]">
         <LinkButton href="/learn/stories" variant="ghost">
           {translate("Story archive →")}

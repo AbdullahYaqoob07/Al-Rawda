@@ -64,11 +64,11 @@ export function MaterialForm({
         { id: editing?.id, title, description, track: track || undefined, cohortIds, lessonIds, keepFiles: kept, newFiles: files },
         teacherName,
       );
-      toast.success(editing ? `Saved “${saved.title}”.` : `Shared “${saved.title}”.`);
+      toast.success(editing ? translate("Saved “{{title}}”.", { title: saved.title }) : translate("Shared “{{title}}”.", { title: saved.title }));
       onDone();
     } catch (err) {
       if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
-      else setErrors({ form: err instanceof ApiError ? err.message : "The upload didn’t finish. Your choices are still here. Try again." });
+      else setErrors({ form: err instanceof ApiError ? translate(err.message) : translate("The upload didn’t finish. Your choices are still here. Try again.") });
     } finally {
       setPending(false);
     }
@@ -76,8 +76,8 @@ export function MaterialForm({
 
   return (
     <DialogContent
-      title={editing ? "Edit material" : translate("Share a material")}
-      description="Upload a file once and choose who sees it. Every student in the cohorts and classes you pick gets it."
+      title={editing ? translate("Edit material") : translate("Share a material")}
+      description={translate("Upload a file once and choose who sees it. Every student in the cohorts and classes you pick gets it.")}
       className="max-w-2xl"
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
@@ -92,14 +92,14 @@ export function MaterialForm({
             onChange={(e) => setTitle(e.target.value)}
             aria-invalid={errors.title ? true : undefined}
             aria-describedby={errors.title ? `${ids}-title-err` : undefined}
-            placeholder="For example: Week 3 word cards"
+            placeholder={translate("For example: Week 3 word cards")}
           />
           <FieldError id={`${ids}-title-err`}>{errors.title}</FieldError>
         </Field>
 
         <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_200px]">
           <Field>
-            <FieldLabel htmlFor={`${ids}-desc`}>Note for students</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-desc`}>{translate("Note for students")}</FieldLabel>
             <Textarea
               id={`${ids}-desc`}
               value={description}
@@ -123,7 +123,7 @@ export function MaterialForm({
 
         <Field>
           <FieldLabel htmlFor={`${ids}-files`} required>
-            Files
+            {translate("Files")}
           </FieldLabel>
           <FilePicker
             id={`${ids}-files`}
@@ -137,16 +137,16 @@ export function MaterialForm({
             onKeptChange={setKept}
             error={errors.files}
             onError={(m) => setErrors((e) => ({ ...e, files: m ?? undefined }))}
-            hint="PDF, images, Word, PowerPoint, Excel, audio or video. Up to 10 files, 25 MB each."
+            hint={translate("PDF, images, Word, PowerPoint, Excel, audio or video. Up to 10 files, 25 MB each.")}
           />
         </Field>
 
         <fieldset className="flex min-w-0 flex-col gap-3" aria-describedby={errors.audience ? `${ids}-aud-err` : `${ids}-aud-hint`}>
           <legend className="mb-1 text-[15px] font-semibold">
-            Who sees it <span className="font-normal text-muted-foreground">{translate("(required)")}</span>
+            {translate("Who sees it")}{" "}<span className="font-normal text-muted-foreground">{translate("(required)")}</span>
           </legend>
           <FieldDescription id={`${ids}-aud-hint`}>
-            A whole cohort includes every class in it, now and later. Pick single classes to share with one lesson only.
+            {translate("A whole cohort includes every class in it, now and later. Pick single classes to share with one lesson only.")}
           </FieldDescription>
           <FieldError id={`${ids}-aud-err`}>{errors.audience}</FieldError>
           {state.cohorts.map((c) => {
@@ -164,20 +164,20 @@ export function MaterialForm({
                     }}
                   />
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold">{cohortShortName(state, c.id)}, whole cohort</span>
+                    <span className="font-semibold">{translate("{{group}}, whole cohort", { group: cohortShortName(state, c.id) })}</span>
                     <span className="text-[13.5px] text-muted-foreground">
-                      {c.name.split("·")[1]?.trim()} · {roster(c.id)} confirmed student{roster(c.id) === 1 ? "" : "s"}
-                      {!whole && picked ? ` · ${picked} class${picked === 1 ? "" : "es"} picked` : ""}
+                      {c.name.split("·")[1]?.trim()} · {translate(roster(c.id) === 1 ? "1 confirmed student" : "{{number}} confirmed students", { number: roster(c.id) })}
+                      {!whole && picked ? ` · ${translate(picked === 1 ? "1 class picked" : "{{number}} classes picked", { number: picked })}` : ""}
                     </span>
                   </span>
                 </label>
                 <details className="group" open={!whole && picked > 0 ? true : undefined}>
                   <summary className="cursor-pointer list-none px-4 py-2.5 text-[14px] font-semibold text-primary marker:hidden [&::-webkit-details-marker]:hidden">
-                    <span className="group-open:hidden">Choose single classes</span>
-                    <span className="hidden group-open:inline">Hide classes</span>
+                    <span className="group-open:hidden">{translate("Choose single classes")}</span>
+                    <span className="hidden group-open:inline">{translate("Hide classes")}</span>
                   </summary>
                   <ul className="flex max-h-60 flex-col overflow-y-auto px-2 pb-2">
-                    {classes.length === 0 ? <li className="px-2 py-2 text-[14px] text-muted-foreground">No classes for this subject.</li> : null}
+                    {classes.length === 0 ? <li className="px-2 py-2 text-[14px] text-muted-foreground">{translate("No classes for this subject.")}</li> : null}
                     {classes.map((l) => {
                       const cancelled = l.session === "cancelled";
                       const checked = whole || lessonIds.includes(l.id);
@@ -193,10 +193,10 @@ export function MaterialForm({
                               }}
                             />
                             <span className="flex min-w-0 flex-col text-[14.5px]">
-                              <span className="font-medium">{lessonLabel(l)}</span>
+                              <span className="font-medium">{lessonLabel(l, translate)}</span>
                               <span className="text-[13px] text-muted-foreground">
                                 {formatYmd(l.date, { weekday: "short", month: "short", day: "numeric" })}
-                                {whole ? " · included with the whole cohort" : cancelled ? " · class cancelled" : l.status !== "published" ? " · visible when the lesson is published" : ""}
+                                {whole ? translate(" · included with the whole cohort") : cancelled ? translate(" · class cancelled") : l.status !== "published" ? translate(" · visible when the lesson is published") : ""}
                               </span>
                             </span>
                           </label>
@@ -215,8 +215,8 @@ export function MaterialForm({
           <Button type="button" variant="secondary" onClick={onDone} disabled={pending}>
             {translate("Cancel")}
           </Button>
-          <Button type="submit" pending={pending} pendingLabel={files.length ? "Uploading…" : translate("Saving…")}>
-            {editing ? "Save changes" : "Share material"}
+          <Button type="submit" pending={pending} pendingLabel={files.length ? translate("Uploading…") : translate("Saving…")}>
+            {editing ? translate("Save changes") : translate("Share material")}
           </Button>
         </div>
       </form>

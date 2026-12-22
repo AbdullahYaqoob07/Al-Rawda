@@ -58,7 +58,7 @@ export default async function HowItWorksPage() {
           {translate("From enrollment to the first weekly report. Parents manage enrollment, payment and classroom access; students have their own classroom for lessons, classes and grades.")}
         </p>
       </div>
-      <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {steps.map((s) => (
           <li key={s.n} data-reveal="up" className="grid">
             <div className="card-surface flex flex-col gap-2 p-4">
@@ -73,7 +73,7 @@ export default async function HowItWorksPage() {
                 {translate(s.d, { fee: `${PILOT.feeLabel} ${PILOT.currency}`, window: translate(PILOT.paymentWindow) })}
               </p>
               {s.link ? (
-                <Link href={s.link.href} className="mt-auto text-[15px] font-medium text-primary underline underline-offset-4">
+                <Link href={s.link.href} className="mt-auto inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline underline-offset-4">
                   {translate(s.link.label)}
                 </Link>
               ) : null}

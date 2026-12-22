@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "@/components/ui/icons";
 import { SignedOutLanguage } from "@/components/shared/language-switch";
+import { EnrollLink } from "@/components/public/enroll-link";
 import { Logo } from "@/components/brand/logo";
 import { Sheet } from "@/components/ui/overlays";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function SiteHeader() {
     <header className="relative z-20">
       <div className="container-marketing flex h-[72px] items-center justify-between gap-4 lg:h-20">
         <Logo />
-        <nav aria-label={translate("Main")} className="hidden items-center gap-6 md:flex">
+        <nav aria-label={translate("Main")} className="hidden items-center gap-4 md:flex lg:gap-6">
           {links.map((l) => {
             const active = pathname === l.href || pathname.startsWith(l.href + "/");
             return (
@@ -46,14 +47,14 @@ export function SiteHeader() {
             <SignedOutLanguage />
             <Link
               href="/sign-in"
-              className={cn(buttonVariants({ variant: "outline", size: "md" }), "h-11 rounded-full px-6")}
+              className={cn(buttonVariants({ variant: "outline", size: "md" }), "h-11 rounded-full px-5 lg:px-6")}
               aria-current={pathname === "/sign-in" ? "page" : undefined}
             >
               {translate("Sign in")}
             </Link>
-            <Link href="/family/sign-in?next=/family/enroll" className={cn(buttonVariants({ variant: "primary", size: "md" }), "hidden h-11 rounded-full px-6 lg:inline-flex")}>
+            <EnrollLink className={cn(buttonVariants({ variant: "primary", size: "md" }), "h-11 rounded-full px-5 lg:px-6")}>
               {translate("Enroll")}
-            </Link>
+            </EnrollLink>
           </div>
         </nav>
         <div className="flex items-center gap-1 md:hidden">
@@ -91,13 +92,9 @@ export function SiteHeader() {
               >
                 {translate("Sign in")}
               </Link>
-              <Link
-                href="/family/sign-in?next=/family/enroll"
-                onClick={() => setOpen(false)}
-                className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-2 w-full")}
-              >
+              <EnrollLink onClick={() => setOpen(false)} className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-2 w-full")}>
                 {translate("Enroll your child")}
-              </Link>
+              </EnrollLink>
             </nav>
           </Sheet>
         </div>

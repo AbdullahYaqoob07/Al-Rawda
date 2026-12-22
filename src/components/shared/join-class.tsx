@@ -39,12 +39,12 @@ export function JoinClassButton({
   function join() {
     const win = window.open(lesson.meetingUrl, "_blank");
     if (!win) {
-      toast.error("Your browser blocked the class from opening. Allow pop-ups for this site, then press Join class again.");
+      toast.error(translate("Your browser blocked the class from opening. Allow pop-ups for this site, then press Join class again."));
       return;
     }
     win.opener = null;
     if (learnerId) recordJoin(lesson.id, learnerId);
-    toast.success("Opening your class in Google Meet…");
+    toast.success(translate("Opening your class in Google Meet…"));
   }
 
   if (open) {
@@ -65,7 +65,7 @@ export function JoinClassButton({
         </button>
         {showStatus ? (
           <p className={cn("text-[13.5px] font-medium", tone === "inverse" ? "text-[#d5e6d9]" : "text-primary")}>
-            {info.status === "live" ? translate("Class is live now") : `Starts ${relativeUntil(info.startsAt, now)}`}
+            {info.status === "live" ? translate("Class is live now") : translate("Starts {{when}}", { when: relativeUntil(info.startsAt, now) })}
           </p>
         ) : null}
       </div>

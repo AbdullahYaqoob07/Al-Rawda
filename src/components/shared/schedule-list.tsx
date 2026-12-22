@@ -45,15 +45,15 @@ export function ScheduleList({ lessons, today, learnerLinks }: { lessons: Lesson
                   )}
                 </p>
                 <p className={l.session === "cancelled" ? "text-muted-foreground line-through" : "text-muted-foreground"}>
-                  {formatSession(l.date, l.time)} · {l.durationMin} min · Google Meet
+                  {translate("{{when}} · {{durationMin}} min · Google Meet", { when: formatSession(l.date, l.time), durationMin: l.durationMin })}
                 </p>
                 {l.session === "rescheduled" && l.rescheduledFrom ? (
-                  <p className="text-sm">New time above. Was {formatSession(l.rescheduledFrom.date, l.rescheduledFrom.time)}.</p>
+                  <p className="text-sm">{translate("New time above. Was {{when}}.", { when: formatSession(l.rescheduledFrom.date, l.rescheduledFrom.time) })}</p>
                 ) : null}
               </div>
             </div>
             <div className="flex items-center gap-3 ps-8 sm:ps-0">
-              <Badge tone={s.tone}>{s.text}</Badge>
+              <Badge tone={s.tone}>{translate(s.text)}</Badge>
               {canJoin(info) ? <JoinClassButton lesson={l} now={now} size="sm" showStatus={false} /> : null}
             </div>
           </li>

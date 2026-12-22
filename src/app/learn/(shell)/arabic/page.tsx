@@ -31,7 +31,7 @@ export default function ArabicTrackPage() {
       {cur ? (
         <section aria-labelledby="cur-h" className="flex flex-col gap-4 rounded-[18px] border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">Current lesson · Week {cur.week}</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.12em] text-russet">{translate("Current lesson · Week {{week}}", { week: cur.week })}</p>
             <LessonStateBadge lesson={cur} progress={progress} today={today} />
           </div>
           <h2 id="cur-h" className="font-display text-[26px] font-semibold leading-tight">
@@ -45,7 +45,7 @@ export default function ArabicTrackPage() {
             </Link>
             {practice ? (
               <Link href={`/learn/practice/${practice.id}`} className="inline-flex min-h-12 items-center rounded-[14px] border-[1.5px] border-foreground/70 px-6 font-semibold hover:bg-background">
-                {pp?.completed ? translate("Practice again") : pp && Object.keys(pp.answers).length ? `Continue practice (question ${pp.currentIndex + 1})` : translate("Start practice")}
+                {pp?.completed ? translate("Practice again") : pp && Object.keys(pp.answers).length ? translate("Continue practice (question {{number}})", { number: pp.currentIndex + 1 }) : translate("Start practice")}
               </Link>
             ) : null}
           </div>
@@ -57,10 +57,10 @@ export default function ArabicTrackPage() {
           {translate("Your words")}
         </h2>
         <p>
-          <strong>{v.practised}</strong> practiced · <strong>{v.independent}</strong> remembered on your own
+          {translate("{{practised}} practiced · {{independent}} remembered on your own", { practised: v.practised, independent: v.independent })}
         </p>
         <ProgressBar value={v.independent} max={Math.max(v.practised, 1)} label={translate("Words remembered on your own")} />
-        <Link href="/learn/progress" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
+        <Link href="/learn/progress" className="inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
           {translate("See all progress")}
         </Link>
       </section>
@@ -71,7 +71,7 @@ export default function ArabicTrackPage() {
         </h2>
         {earlier.length ? (
           <details className="rounded-[14px] border border-border bg-card/60 px-4">
-            <summary className="min-h-12 cursor-pointer py-3 font-semibold">Previous weeks ({earlier.length})</summary>
+            <summary className="min-h-12 cursor-pointer py-3 font-semibold">{translate("Previous weeks ({{number}})", { number: earlier.length })}</summary>
             <div className="pb-4">
               <LessonList lessons={earlier} progress={progress} today={today} from="arabic" />
             </div>

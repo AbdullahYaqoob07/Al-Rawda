@@ -1,5 +1,5 @@
 import { getTranslations } from "@/lib/i18n/server";
-import Link from "next/link";
+import { EnrollLink } from "@/components/public/enroll-link";
 import { ArrowRight } from "@/components/ui/icons";
 import { PILOT } from "@/content/pilot";
 import { buttonVariants } from "@/components/ui/button";
@@ -16,9 +16,9 @@ export async function EnrollCta({ className, size = "lg", label = "Enroll your c
     );
   }
   return (
-    <Link href="/family/sign-in?next=/family/enroll" className={cn(buttonVariants({ variant: "primary", size }), "group", className)}>
+    <EnrollLink className={cn(buttonVariants({ variant: "primary", size }), "group", className)}>
       {translate(label)}
       <ArrowRight className="directional-icon transition-transform duration-[var(--dur-2)] group-hover:translate-x-0.5" aria-hidden="true" />
-    </Link>
+    </EnrollLink>
   );
 }

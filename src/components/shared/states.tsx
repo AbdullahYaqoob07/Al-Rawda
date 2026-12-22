@@ -44,9 +44,9 @@ export function PageHeading({
   );
 }
 
-export function useDocumentTitle(title: string) {
+export function useDocumentTitle(title: string, values?: Record<string, unknown>) {
   const { t } = useTranslation();
-  const documentTitle = `${t(title)} · ${t("Al Rawda")}`;
+  const documentTitle = `${t(title, values)} · ${t("Al Rawda")}`;
   React.useEffect(() => {
     document.title = documentTitle;
   }, [documentTitle]);
