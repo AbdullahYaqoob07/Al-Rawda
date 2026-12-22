@@ -39,7 +39,7 @@ export default function FamilyAttendancePage() {
 
   return (
     <>
-      <PageHeading description={translate("Taken by the teacher at every live class.")}>{current.l.displayName}’s attendance</PageHeading>
+      <PageHeading description={translate("Taken by the teacher at every live class.")}>{translate("{{displayName}}’s attendance", { displayName: current.l.displayName })}</PageHeading>
       {enrolled.length > 1 ? (
         <div role="radiogroup" aria-label={translate("Child")} className="flex flex-wrap gap-2">
           {enrolled.map(({ l }) => (

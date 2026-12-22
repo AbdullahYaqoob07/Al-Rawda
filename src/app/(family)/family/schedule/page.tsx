@@ -21,7 +21,7 @@ export default function FamilySchedulePage() {
 
   return (
     <>
-      <PageHeading description={`All times are cohort time, ${PILOT.timezoneLabel}. The same sessions appear in your child’s classroom.`}>
+      <PageHeading description={translate("All times are cohort time, {{timezoneLabel}}. The same sessions appear in your child’s classroom.", { timezoneLabel: translate(PILOT.timezoneLabel) })}>
         {translate("Schedule")}
       </PageHeading>
       {cohortIds.length === 0 ? (
@@ -41,12 +41,12 @@ export default function FamilySchedulePage() {
                 <h2 id={`c-${cid}`} className="font-display text-xl font-semibold">
                   {cohort.name}
                 </h2>
-                <p className="text-muted-foreground">For {names}</p>
+                <p className="text-muted-foreground">{translate("For {{names}}", { names })}</p>
               </div>
               <h3 className="font-sans text-[15px] font-semibold uppercase tracking-wider text-muted-foreground">{translate("Upcoming")}</h3>
               {upcoming.length ? <ScheduleList lessons={upcoming} today={today} /> : <p className="text-muted-foreground">{translate("No upcoming sessions.")}</p>}
               <details className="group">
-                <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary">Completed sessions ({past.length})</summary>
+                <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary">{translate("Completed sessions ({{number}})", { number: past.length })}</summary>
                 <div className="mt-3">
                   <ScheduleList lessons={past} today={today} />
                 </div>

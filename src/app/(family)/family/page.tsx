@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CalendarClock, GraduationCap, Plus } from "@/components/ui/icons";
 import { useFamily } from "@/components/shell/guard";
 import { EmptyState, EnrollmentStatusBadge, LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
+import { DiscardDraftButton } from "@/components/family/discard-draft";
 import { ClassroomCodePanel, EnterClassroomButton, WeeklySummary } from "@/components/family/family-widgets";
 import { GradeBadge, formatPct } from "@/components/grades/grade-ui";
 import { reportsFor, standing } from "@/lib/grades";
@@ -120,11 +121,11 @@ export default function FamilyOverviewPage() {
             {!enr ? (
               <>
                 <p className="text-muted-foreground">{translate("{{name}} isn’t enrolled yet.", { name: learner.displayName })}</p>
-                <LinkButton href="/family/enroll" className="self-start">{translate("Enroll")}{" "}{learner.displayName}</LinkButton>
+                <LinkButton href={`/family/enroll?learner=${learner.id}`} className="self-start">{translate("Enroll {{name}}", { name: learner.displayName })}</LinkButton>
               </>
             ) : (
               <>
-                <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-[15px]">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-[15px]">
                   <dt className="text-muted-foreground">{translate("Group")}</dt>
                   <dd>{cohort?.name ?? translate("Not chosen yet")}</dd>
                   <dt className="text-muted-foreground">{translate("Tracks")}</dt>
@@ -139,7 +140,10 @@ export default function FamilyOverviewPage() {
                   <dd className="font-mono">{enr.reference}</dd>
                 </dl>
                 {enr.status === "draft" ? (
-                  <LinkButton href={`/family/enroll/${enr.id}`} className="self-start">{translate("Continue enrollment")}</LinkButton>
+                  <div className="flex flex-wrap gap-3">
+                    <LinkButton href={`/family/enroll/${enr.id}`}>{translate("Continue enrollment")}</LinkButton>
+                    <DiscardDraftButton key={enr.id} enrollmentId={enr.id} name={learner.displayName} size="md" />
+                  </div>
                 ) : enr.status === "pending" ? (
                   <Alert tone="warning" title={translate("Payment confirmation pending")} action={<LinkButton href={`/family/enroll/${enr.id}`} size="sm">{translate("View payment instructions")}</LinkButton>}>
                     {enr.paymentDeadline ? translate("Please pay by {{date}}.", { date: formatYmd(enr.paymentDeadline) }) : null}{" "}{translate("The classroom opens when the instructor confirms payment.")}
@@ -191,7 +195,7 @@ export default function FamilyOverviewPage() {
                   {enr?.status === "confirmed" ? translate("No upcoming classes scheduled.") : translate("Classes appear here once the enrollment is confirmed.")}
                 </p>
               )}
-              <Link href="/family/schedule" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
+              <Link href="/family/schedule" className="inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
                 {translate("Full schedule")}
               </Link>
               <p className="text-[14px] text-muted-foreground">{translate("Classes run on Google Meet. Your child joins from the classroom with the Join class button.")}</p>
@@ -256,16 +260,16 @@ function FamilyGradesCard({ state, learnerId, name }: { state: AppState; learner
           ] as const
         ).map(([label, v]) => (
           <div key={label} className="flex flex-col gap-1.5 rounded-[12px] bg-background/60 p-3">
-            <span className="text-[13px] text-muted-foreground">{label}</span>
+            <span className="text-[13px] text-muted-foreground">{translate(label)}</span>
             <span className="font-display text-[22px] font-semibold leading-none tabular-nums">{formatPct(v)}</span>
             <GradeBadge pct={v} size="sm" showLabel={false} />
           </div>
         ))}
       </div>
       <p className="text-[14.5px] text-muted-foreground">
-        {latest ? `Week ${latest.week} report published by ${latest.teacher}.` : `No weekly report for ${name} yet.`}
+        {latest ? translate("Week {{number}} report published by {{teacher}}.", { number: latest.week, teacher: latest.teacher }) : translate("No weekly report for {{name}} yet.", { name })}
       </p>
-      <Link href="/family/grades" className="self-start text-[15px] font-medium text-primary underline underline-offset-4">
+      <Link href="/family/grades" className="inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
         {translate("Reports and marks history")}
       </Link>
     </section>

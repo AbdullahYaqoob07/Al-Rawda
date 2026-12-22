@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import { CalendarCheck, CalendarDays, GraduationCap, Home, MessagesSquare, UserRound } from "@/components/ui/icons";
 import { AreaGuard, useFamily } from "@/components/shell/guard";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
 import { familyUnread } from "@/lib/messages";
 
 function FamilyShell({ children }: { children: React.ReactNode }) {
+  const { t: translate } = useTranslation();
   const { state, family } = useFamily();
   const unread = familyUnread(state, family.id);
   return (
@@ -22,7 +24,7 @@ function FamilyShell({ children }: { children: React.ReactNode }) {
       ]}
       user={
         <span className="flex flex-col">
-          <span className="font-semibold">{family.adultName || "Parent or guardian"}</span>
+          <span className="font-semibold">{family.adultName || translate("Parent or guardian")}</span>
           <span className="break-all text-muted-foreground">{family.email}</span>
         </span>
       }

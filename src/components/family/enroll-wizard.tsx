@@ -12,9 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Checkbox, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { LeaveGuard } from "@/components/shared/leave-guard";
 import { focusNextHeading } from "@/components/shared/states";
 import { saveEnrollmentCohort, saveEnrollmentLearner, submitEnrollment } from "@/lib/actions";
-import { formatYmd } from "@/lib/dates";
+import { formatDateTime, formatYmd } from "@/lib/dates";
 import { ApiError } from "@/lib/store";
 import { PILOT } from "@/content/pilot";
 import { AGE_BANDS, type AppState, type Enrollment, type Family } from "@/lib/types";
@@ -114,7 +115,7 @@ function FeeSummary({ state, enrollment, compact }: { state: AppState; enrollmen
   );
 }
 
-export function EnrollWizard({ state, family, enrollment, step }: { state: AppState; family: Family; enrollment?: Enrollment; step: 1 | 2 | 3 }) {
+export function EnrollWizard({ state, family, enrollment, step, learnerId }: { state: AppState; family: Family; enrollment?: Enrollment; step: 1 | 2 | 3; learnerId?: string }) {
   const { t: translate } = useTranslation();
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => {
@@ -132,7 +133,7 @@ export function EnrollWizard({ state, family, enrollment, step }: { state: AppSt
           </h1>
         </div>
         <div key={step} className="fade-in">
-          {step === 1 ? <LearnerStep state={state} family={family} enrollment={enrollment} /> : null}
+          {step === 1 ? <LearnerStep state={state} family={family} enrollment={enrollment} preselect={learnerId} /> : null}
           {step === 2 && enrollment ? <CohortStep state={state} enrollment={enrollment} /> : null}
           {step === 3 && enrollment ? <ReviewStep state={state} enrollment={enrollment} /> : null}
         </div>
@@ -142,40 +143,31 @@ export function EnrollWizard({ state, family, enrollment, step }: { state: AppSt
   );
 }
 
-function useUnsavedWarning(dirty: boolean) {
-  React.useEffect(() => {
-    if (!dirty) return;
-    const h = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [dirty]);
-}
-
-function LearnerStep({ state, family, enrollment }: { state: AppState; family: Family; enrollment?: Enrollment }) {
+function LearnerStep({ state, family, enrollment, preselect }: { state: AppState; family: Family; enrollment?: Enrollment; preselect?: string }) {
   const { t: translate } = useTranslation();
   const router = useRouter();
   const familyLearners = state.learners.filter((l) => l.familyId === family.id);
   const eligible = familyLearners.filter(
     (l) =>
       l.id === enrollment?.learnerId ||
-      !state.enrollments.some((e) => e.learnerId === l.id && ["pending", "confirmed", "needs_action"].includes(e.status)),
+      // A learner with a draft continues that draft instead of starting a second one.
+      !state.enrollments.some((e) => e.learnerId === l.id && e.status !== "cancelled"),
   );
-  const current = enrollment ? state.learners.find((l) => l.id === enrollment.learnerId) : undefined;
+  // Only the link for a specific child preselects them. Otherwise typing a name would rename an existing learner.
+  const current = enrollment ? state.learners.find((l) => l.id === enrollment.learnerId) : eligible.find((l) => l.id === preselect);
+  const [typed, setTyped] = React.useState<Pick<LearnerValues, "displayName" | "ageBand">>({ displayName: "", ageBand: "" });
   const [serverError, setServerError] = React.useState<string | null>(null);
   const form = useForm<LearnerValues>({
     resolver: zodResolver(learnerSchema),
     mode: "onTouched",
     defaultValues: {
-      learnerId: current?.id ?? (eligible[0]?.id ?? "new"),
-      displayName: current?.displayName ?? eligible[0]?.displayName ?? "",
-      ageBand: current?.ageBand ?? eligible[0]?.ageBand ?? "",
+      learnerId: current?.id ?? "new",
+      displayName: current?.displayName ?? "",
+      ageBand: current?.ageBand ?? "",
       accessNote: enrollment?.accessNote ?? "",
     },
   });
   const { errors, isSubmitting, isDirty } = form.formState;
-  useUnsavedWarning(isDirty && !isSubmitting);
   const learnerId = useWatch({ control: form.control, name: "learnerId" });
 
   async function onSubmit(v: LearnerValues) {
@@ -188,7 +180,9 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
       );
       form.reset(v);
       focusNextHeading();
-      router.replace(`/family/enroll/${id}?step=2`);
+      // Back from step 2 should reopen this draft, not a blank form (see NewEnrollmentPage).
+      if (!enrollment) window.history.replaceState({ ...window.history.state, alrDraft: id }, "");
+      router.push(`/family/enroll/${id}?step=2`);
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : "We couldn’t save this step. Your answers are still here. Try again.";
       if (e instanceof ApiError && e.field === "learnerId") form.setError("displayName", { message: msg });
@@ -198,6 +192,7 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit, () => setServerError(null))} className="flex flex-col gap-6">
+      <LeaveGuard when={isDirty && !isSubmitting} />
       {serverError ? <Alert tone="error">{translate(serverError)}</Alert> : null}
       {eligible.length > 0 ? (
         <fieldset className="flex flex-col gap-2">
@@ -211,8 +206,10 @@ function LearnerStep({ state, family, enrollment }: { state: AppState; family: F
                 {...form.register("learnerId", {
                   onChange: (e) => {
                     const l = state.learners.find((x) => x.id === e.target.value);
-                    form.setValue("displayName", l?.displayName ?? "", { shouldDirty: true });
-                    form.setValue("ageBand", l?.ageBand ?? "", { shouldDirty: true });
+                    // Keep what was typed for a new learner while the parent looks at the other options.
+                    if (learnerId === "new") setTyped({ displayName: form.getValues("displayName"), ageBand: form.getValues("ageBand") });
+                    form.setValue("displayName", l?.displayName ?? typed.displayName, { shouldDirty: true });
+                    form.setValue("ageBand", l?.ageBand ?? typed.ageBand, { shouldDirty: true });
                   },
                 })}
               />
@@ -296,7 +293,7 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
   const [checkedAt] = React.useState(() => new Date());
   const form = useForm<z.infer<typeof cohortSchema>>({
     resolver: zodResolver(cohortSchema),
-    defaultValues: { cohortId: enrollment.cohortId ?? (state.cohorts.find((c) => c.status === "open")?.id ?? "") },
+    defaultValues: { cohortId: enrollment.cohortId ?? (state.cohorts.find((c) => c.status === "open" && c.seatsTaken < c.capacity)?.id ?? "") },
   });
   const { errors, isSubmitting } = form.formState;
 
@@ -305,9 +302,9 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
     try {
       await saveEnrollmentCohort(enrollment.id, v.cohortId);
       focusNextHeading();
-      router.replace(`/family/enroll/${enrollment.id}?step=3`);
+      router.push(`/family/enroll/${enrollment.id}?step=3`);
     } catch (e) {
-      setServerError(e instanceof ApiError ? e.message : "We couldn’t save this step. Try again.");
+      setServerError(e instanceof ApiError ? translate(e.message) : translate("We couldn’t save this step. Try again."));
     }
   }
 
@@ -315,7 +312,7 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
       {serverError ? <Alert tone="error">{translate(serverError)}</Alert> : null}
       <p role="status" className="text-sm text-muted-foreground">
-        Availability checked at {checkedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. All times are {PILOT.timezoneLabel}.
+        {translate("Availability checked {{date}}. All times are {{timezone}}.", { date: formatDateTime(checkedAt.toISOString()), timezone: translate(PILOT.timezoneLabel) })}
       </p>
       <fieldset className="flex flex-col gap-3" aria-describedby={errors.cohortId ? "cohort-err" : undefined}>
         <legend className="mb-2 text-[15px] font-semibold">{translate("Choose a group")}</legend>
@@ -334,13 +331,13 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
               <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
                 <span className="font-semibold">{c.name} · {formatMoney(c.feeCents, c.currency)} {c.currency}</span>
                 <span className="text-[15px]">
-                  {c.schedule}
+                  {translate(c.schedule)}
                 </span>
                 <span className="text-[15px] text-muted-foreground">
                   {formatYmd(c.startDate, { month: "short", day: "numeric" })} – {formatYmd(c.endDate, { month: "short", day: "numeric", year: "numeric" })} · {c.accessPeriod}
                 </span>
                 <span className={cn("text-sm font-semibold", full ? "text-destructive" : "text-primary")}>
-                  {full ? translate("Cohort full") : `${seats} place${seats === 1 ? "" : "s"} left`}
+                  {full ? translate("Cohort full") : translate(seats === 1 ? "{{count}} place left" : "{{count}} places left", { count: seats })}
                 </span>
               </span>
             </label>
@@ -350,7 +347,7 @@ function CohortStep({ state, enrollment }: { state: AppState; enrollment: Enroll
       <FieldError id="cohort-err">{errors.cohortId?.message}</FieldError>
       <div className="rounded-[14px] border border-border bg-background/60 p-4 text-[15px]">
         <p>{translate("Arabic and Qur’an")}</p>
-        <p className="mt-1 text-muted-foreground">Payment: {PILOT.paymentMethod}. You’ll see transfer details after submitting.</p>
+        <p className="mt-1 text-muted-foreground">{translate("Payment: {{method}}. You’ll see transfer details after submitting.", { method: translate(PILOT.paymentMethod) })}</p>
       </div>
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
         <Button type="button" variant="secondary" size="lg" onClick={() => router.push(`/family/enroll/${enrollment.id}?step=1`)}>
@@ -387,7 +384,7 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
         router.replace(`/family/enroll/${enrollment.id}?step=2`);
         return;
       }
-      setServerError(e instanceof ApiError ? e.message : "Your enrollment hasn’t been sent. Try again.");
+      setServerError(e instanceof ApiError ? translate(e.message) : translate("Your enrollment hasn’t been sent. Try again."));
     }
   }
 
@@ -403,7 +400,7 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
           </Link>
         </div>
         <p>
-          {learner?.displayName} · {AGE_BANDS.find((a) => a.value === learner?.ageBand)?.label}
+          {learner?.displayName} · {translate(AGE_BANDS.find((a) => a.value === learner?.ageBand)?.label ?? "")}
         </p>
         {enrollment.accessNote ? <p className="text-muted-foreground">{translate("Note:")}{" "}{enrollment.accessNote}</p> : null}
       </section>
@@ -448,7 +445,7 @@ function ReviewStep({ state, enrollment }: { state: AppState; enrollment: Enroll
             {translate("Back")}
           </Button>
           <Button type="submit" size="lg" pending={isSubmitting} pendingLabel={translate("Submitting enrollment…")}>
-            Submit enrollment · {total}
+            {translate("Submit enrollment · {{amount}}", { amount: total })}
           </Button>
         </div>
       </div>

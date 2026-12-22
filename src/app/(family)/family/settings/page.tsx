@@ -43,7 +43,7 @@ function LearnerProfileForm({ learner }: { learner: Learner }) {
           form.reset(v);
           setStatus("Saved");
         } catch (e) {
-          setStatus(e instanceof ApiError ? e.message : "Couldn’t save. Your edits are still here.");
+          setStatus(e instanceof ApiError ? translate(e.message) : translate("Couldn’t save. Your edits are still here."));
         }
       })}
       className="grid gap-4 rounded-[14px] border border-border bg-background/60 p-4 sm:grid-cols-[1fr_200px_auto] sm:items-start"
@@ -58,7 +58,7 @@ function LearnerProfileForm({ learner }: { learner: Learner }) {
         <NativeSelect id={`a-${learner.id}`} {...form.register("ageBand")}>
           {AGE_BANDS.map((a) => (
             <option key={a.value} value={a.value}>
-              {a.label}
+              {translate(a.label)}
             </option>
           ))}
         </NativeSelect>
@@ -120,7 +120,7 @@ export default function FamilySettingsPage() {
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {c?.name}
-                      {e.confirmedAt ? ` · confirmed ${formatDateTime(e.confirmedAt)}` : ""}
+                      {e.confirmedAt ? translate(" · confirmed {{when}}", { when: formatDateTime(e.confirmedAt) }) : ""}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
@@ -130,9 +130,9 @@ export default function FamilySettingsPage() {
                         e.status === "confirmed" ? "text-primary" : e.status === "pending" ? "text-warning-fg" : e.status === "needs_action" ? "text-destructive" : "text-muted-foreground",
                       )}
                     >
-                      {label}
+                      {translate(label)}
                     </span>
-                    <Button size="sm" variant="ghost" onClick={() => copyText(e.reference, "Reference")}>
+                    <Button size="sm" variant="ghost" onClick={() => copyText(e.reference, "Reference", translate)}>
                       {translate("Copy reference")}{" "}<span className="font-mono">{e.reference}</span>
                     </Button>
                   </div>
@@ -142,8 +142,8 @@ export default function FamilySettingsPage() {
           </ul>
         )}
         {enrollments.length > 3 ? (
-          <button type="button" className="self-start font-semibold text-primary underline underline-offset-4" aria-expanded={showAll} onClick={() => setShowAll((s) => !s)}>
-            {showAll ? translate("Show fewer") : `Show all ${enrollments.length}`}
+          <button type="button" className="min-h-11 self-start font-semibold text-primary underline underline-offset-4" aria-expanded={showAll} onClick={() => setShowAll((s) => !s)}>
+            {showAll ? translate("Show fewer") : translate("Show all {{number}}", { number: enrollments.length })}
           </button>
         ) : null}
       </section>
@@ -161,7 +161,7 @@ export default function FamilySettingsPage() {
               await updateAdultName(family.id, name);
               setNameStatus("Saved");
             } catch (e) {
-              setNameStatus(e instanceof ApiError ? e.message : "Couldn’t save.");
+              setNameStatus(e instanceof ApiError ? translate(e.message) : translate("Couldn’t save."));
             }
           }}
         >

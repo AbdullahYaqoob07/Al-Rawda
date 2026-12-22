@@ -41,7 +41,7 @@ export default function FamilyGradesPage() {
   return (
     <>
       <PageHeading description={translate("Weekly reports, every mark so far, and how each grade is calculated.")}>
-        {current.l.displayName}’s grades
+        {translate("{{displayName}}’s grades", { displayName: current.l.displayName })}
       </PageHeading>
       {enrolled.length > 1 ? (
         <div role="radiogroup" aria-label={translate("Child")} className="flex flex-wrap gap-2">

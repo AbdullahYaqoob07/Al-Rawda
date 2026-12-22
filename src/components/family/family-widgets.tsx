@@ -18,13 +18,13 @@ import { feedbackReady, progressOf, quranReviews, vocabCounts } from "@/lib/sele
 import { ApiError, simulateRead } from "@/lib/store";
 import type { AppState, Learner } from "@/lib/types";
 
-export async function copyText(text: string, what: string) {
+export async function copyText(text: string, what: string, translate: (key: string, values?: Record<string, unknown>) => string) {
   try {
     await navigator.clipboard.writeText(text);
-    toast.success(`${what} copied`);
+    toast.success(translate("{{what}} copied", { what: translate(what) }));
     return true;
   } catch {
-    toast(`Couldn’t copy automatically. Select the ${what.toLowerCase()} and copy it.`);
+    toast(translate("Couldn’t copy automatically. Select it and copy it: {{what}}.", { what: translate(what) }));
     return false;
   }
 }
@@ -44,7 +44,7 @@ export function ClassroomCodePanel({ state, learner }: { state: AppState; learne
     try {
       await issueClassroomCode(learner.id);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "We couldn’t create a code. Try again.");
+      setError(e instanceof ApiError ? translate(e.message) : translate("We couldn’t create a code. Try again."));
     } finally {
       setPending(false);
     }
@@ -58,17 +58,17 @@ export function ClassroomCodePanel({ state, learner }: { state: AppState; learne
       </div>
       {current ? (
         <>
-          <p className="font-mono text-[32px] font-bold tracking-[0.18em] text-foreground" aria-label={`Code ${current.code.split("").join(" ")}`}>
+          <p className="font-mono text-[32px] font-bold tracking-[0.18em] text-foreground" aria-label={translate("Code {{code}}", { code: current.code.split("").join(" ") })}>
             {formatCode(current.code)}
           </p>
           <p className="text-sm text-muted-foreground">
-            Expires at {formatDateTime(current.expiresAt)}. Works once, on any device. Making a new code cancels this one.
+            {translate("Expires at {{when}}. Works once, on any device. Making a new code cancels this one.", { when: formatDateTime(current.expiresAt) })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
               size="sm"
-              onClick={async () => setCopied(await copyText(formatCode(current.code), "Code"))}
+              onClick={async () => setCopied(await copyText(formatCode(current.code), "Code", translate))}
             >
               <Copy aria-hidden="true" />{" "}{translate("Copy code")}
             </Button>
@@ -121,7 +121,7 @@ export function EnterClassroomButton({ learner, variant = "primary" }: { learner
             focusNextHeading();
             replace("/learn");
           }).catch((error) => {
-            setError(error instanceof ApiError ? error.message : "We couldn’t open the classroom. Try again.");
+            setError(error instanceof ApiError ? error.message : translate("We couldn’t open the classroom. Try again."));
           });
         }}
       />
@@ -209,7 +209,7 @@ export function WeeklySummary({ state, learner }: { state: AppState; learner: Le
             type="button"
             aria-expanded={details}
             onClick={() => setDetails((d) => !d)}
-            className="self-start text-[15px] font-semibold text-primary underline underline-offset-4"
+            className="min-h-11 self-start text-[15px] font-semibold text-primary underline underline-offset-4"
           >
             {details ? translate("Hide details") : translate("Show details")}
           </button>
@@ -224,7 +224,7 @@ export function WeeklySummary({ state, learner }: { state: AppState; learner: Le
               </p>
               <p className="text-muted-foreground">
                 {v.hintAssisted > 0
-                  ? `${v.hintAssisted} word${v.hintAssisted > 1 ? "s were" : " was"} answered with a hint and will come up again for independent recall.`
+                  ? translate(v.hintAssisted === 1 ? "1 word was answered with a hint and will come up again for independent recall." : "{{number}} words were answered with a hint and will come up again for independent recall.", { number: v.hintAssisted })
                   : translate("No hint-assisted words waiting for review.")}
               </p>
             </div>
@@ -235,13 +235,13 @@ export function WeeklySummary({ state, learner }: { state: AppState; learner: Le
   );
 }
 
-export function PaymentInstructions({ reference, amount, deadline }: { reference: string; amount: string; deadline?: string }) {
+export function PaymentInstructions({ enrollmentId, reference, amount, deadline }: { enrollmentId: string; reference: string; amount: string; deadline?: string }) {
   const { t: translate } = useTranslation();
   const [copied, setCopied] = React.useState(false);
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-border bg-background/60 p-4">
+    <div className="flex flex-col gap-3 rounded-[14px] border border-border bg-background/60 p-3 sm:p-4">
       <h3 className="font-sans text-[16px] font-semibold">{translate("Payment instructions")}</h3>
-      <dl className="grid grid-cols-[minmax(110px,auto)_1fr] gap-x-4 gap-y-2 text-[15px]">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 sm:gap-x-4 gap-y-2 text-[15px]">
         <dt className="text-muted-foreground">{translate("Amount")}</dt>
         <dd className="font-semibold">{amount}</dd>
         <dt className="text-muted-foreground">{translate("Method")}</dt>
@@ -252,26 +252,26 @@ export function PaymentInstructions({ reference, amount, deadline }: { reference
         <dd className="font-mono">{PILOT.bank.accountNumber}</dd>
         <dt className="text-muted-foreground">{translate("Routing no.")}</dt>
         <dd className="font-mono">{PILOT.bank.routingNumber}</dd>
-        <dt className="text-muted-foreground">{translate("Reference")}</dt>
-        <dd className="flex flex-wrap items-center gap-2">
-          <span className="font-mono font-semibold">{reference}</span>
-          <Button size="sm" variant="ghost" onClick={async () => setCopied(await copyText(reference, "Reference"))}>
-            <Copy aria-hidden="true" />{" "}{translate("Copy reference")}
-          </Button>
-        </dd>
         {deadline ? (
           <>
             <dt className="text-muted-foreground">{translate("Pay by")}</dt>
             <dd>{deadline}</dd>
           </>
         ) : null}
+        <dt className="text-muted-foreground">{translate("Reference")}</dt>
+        <dd>
+          <span className="font-mono font-semibold">{reference}</span>
+        </dd>
       </dl>
+      <Button size="sm" variant="secondary" className="min-h-11 self-start" onClick={async () => setCopied(await copyText(reference, "Reference", translate))}>
+        <Copy aria-hidden="true" />{" "}{translate("Copy reference")}
+      </Button>
       <p role="status" className="text-sm font-medium text-primary">
         {copied ? translate("Reference copied.") : ""}
       </p>
       <p className="text-sm text-muted-foreground">
         {translate("Include the reference so the instructor can match your transfer. Confirmation usually takes up to three days. Questions, or a screenshot of your transfer?")}{" "}
-        <Link href="/family/messages" className="font-medium underline">
+        <Link href={`/family/messages?enrollment=${enrollmentId}`} className="font-medium underline">
           {translate("Message the teacher")}
         </Link>
       </p>

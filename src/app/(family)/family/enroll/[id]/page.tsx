@@ -17,7 +17,7 @@ export default function EnrollmentPage() {
   const step = (enrollment && enrollment.status === "draft"
     ? Math.min(Math.max(requested || enrollment.draftStep, 1), enrollment.draftStep)
     : 1) as 1 | 2 | 3;
-  useDocumentTitle(enrollment?.status === "draft" ? `Enroll · Step ${step} of 3` : "Enrollment status");
+  useDocumentTitle(enrollment?.status === "draft" ? "Enroll · Step {{step}} of 3" : "Enrollment status", { step });
 
   if (!enrollment) {
     return (
