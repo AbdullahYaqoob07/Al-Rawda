@@ -8,8 +8,9 @@ export async function demoPassword(email: string, password: string, mode: "login
   const key = role + ":" + email;
   const stored = getState().demo.passwords?.[key];
   const denied = () => new ApiError("invalid", "Incorrect email or password.");
-  if (mode === "setup" && stored) throw new ApiError("conflict", "Password already set. Sign in or use Forgot password.");
-  if (!stored && mode !== "setup") throw denied();
+  // Teachers are invited, never self-registered. They set a first password through Forgot password.
+  if (mode === "setup" && (stored || role === "teacher")) throw new ApiError("conflict", "An account can’t be created with this email. Sign in, or use Forgot password.");
+  if (!stored && (mode === "login" || (mode === "recovery" && role !== "teacher"))) throw denied();
   const salt = mode === "login" ? stored!.salt : crypto.randomUUID();
   const encoder = new TextEncoder();
   const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);

@@ -19,9 +19,11 @@ import { ApiError } from "@/lib/store";
 
 type Mode = "login" | "setup" | "recovery";
 
-export function AdultAuthForm({ next, label, demoEmail, demoHint, auth }: {
+export function AdultAuthForm({ next, label, newHint, demoEmail, demoHint, auth }: {
   next?: string;
   label: string;
+  /** Who should create an account, shown above that button. Without it the form only signs in (teachers). */
+  newHint?: string;
   demoEmail: string;
   demoHint: ReactNode;
   auth: AuthUi;
@@ -43,7 +45,7 @@ export function AdultAuthForm({ next, label, demoEmail, demoHint, auth }: {
   const recovery = mode === "recovery";
   const showPassword = login || (recovery ? !!proof : !challenge);
   const submitLabel = login ? "Sign in" : recovery ? (proof ? "Reset password" : challenge ? "Verify code" : "Send code")
-    : challenge ? "Verify email" : "Set password";
+    : challenge ? "Verify email" : "Create account";
 
   function changeMode(value: Mode) {
     setMode(value);
@@ -60,12 +62,12 @@ export function AdultAuthForm({ next, label, demoEmail, demoHint, auth }: {
     if (pending) return;
     const resend = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "resend";
     const address = normalizeEmail(email);
-    if (!address) return setError("Enter your email address.");
-    if (!z.email().safeParse(address).success) return setError("Enter an email address like name@example.com.");
+    if (!address) return setError(t("Enter your email address."));
+    if (!z.email().safeParse(address).success) return setError(t("Enter an email address like name@example.com."));
     if (showPassword && !resend) {
-      if (login && !password) return setError("Enter your password.");
+      if (login && !password) return setError(t("Enter your password."));
       if (!login && !validPassword(password)) return setError(PASSWORD_HINT);
-      if (!login && password !== confirmPassword) return setError("Passwords do not match.");
+      if (!login && password !== confirmPassword) return setError(t("Passwords do not match."));
     }
     setPending(true);
     setError("");
@@ -79,7 +81,7 @@ export function AdultAuthForm({ next, label, demoEmail, demoHint, auth }: {
         return;
       }
       if (challenge && (code.length !== 6 || (demo && (challenge.demoCode !== code || challenge.expires <= Date.now()))))
-        return setError("Invalid or expired code. Request a new code and try again.");
+        return setError(t("Invalid or expired code. Request a new code and try again."));
       if (recovery && challenge) {
         const result = demo ? { proof: crypto.randomUUID() }
           : await run("Verifying code…", () => authenticate("recovery", address, { purpose: "recovery", code }));
@@ -101,7 +103,7 @@ export function AdultAuthForm({ next, label, demoEmail, demoHint, auth }: {
         replace(safeNext(next, home, home));
       }
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Check your connection and try again.");
+      setError(e instanceof ApiError ? t(e.message) : t("Check your connection and try again."));
     } finally {
       setPending(false);
     }
@@ -111,7 +113,7 @@ export function AdultAuthForm({ next, label, demoEmail, demoHint, auth }: {
     <form method="post" noValidate onSubmit={submit}>
       <fieldset disabled={!hydrated || pending} className="flex min-w-0 flex-col gap-3">
         {!login && <h2 className="font-display text-2xl font-semibold">
-          {t(challenge && !recovery ? "Check your email" : recovery ? "Reset password" : "Set password")}
+          {t(challenge && !recovery ? "Check your email" : recovery ? "Reset password" : "Create account")}
         </h2>}
         {error && <Alert tone="error">{t(error)}</Alert>}
         {challenge ? (
@@ -125,7 +127,7 @@ export function AdultAuthForm({ next, label, demoEmail, demoHint, auth }: {
               {t("This local server doesn’t send email. The code is printed in the terminal running the app.")}
             </DemoNote>}
             <Field>
-              <FieldLabel htmlFor="otp">{t("Six-digit code")} (OTP)</FieldLabel>
+              <FieldLabel htmlFor="otp">{t("Six-digit code (OTP)")}</FieldLabel>
               <Input id="otp" name="otp" autoFocus inputMode="numeric" autoComplete="one-time-code" dir="ltr"
                 required maxLength={6} value={code} onChange={(e) => setCode(e.target.value
                   .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632)).replace(/[^0-9]/g, ""))} />
@@ -152,12 +154,15 @@ export function AdultAuthForm({ next, label, demoEmail, demoHint, auth }: {
           </Field>}
         </>}
         {!demo && !challenge && !proof && !login && <p className="text-sm text-muted-foreground">{t("We’ll email you a six-digit verification code.")}</p>}
+        {login && <button type="button" onClick={() => changeMode("recovery")}
+          className="-my-1 min-h-11 self-start text-[15px] font-semibold text-primary underline underline-offset-4">{t("Forgot password?")}</button>}
         <Button type="submit" size="lg" pending={pending} disabled={!!challenge && code.length !== 6}>{t(submitLabel)}</Button>
-        <div className="flex flex-wrap justify-between gap-3 text-sm font-semibold text-primary underline underline-offset-4">
-          {login ? <>
-            <button type="button" onClick={() => changeMode("setup")}>{t("Set password")}</button>
-            <button type="button" onClick={() => changeMode("recovery")}>{t("Forgot password?")}</button>
-          </> : <>
+        {login && newHint && <div className="flex flex-col gap-2 border-t border-border pt-4">
+          <p className="text-[15px] text-muted-foreground">{t(newHint)}</p>
+          <Button type="button" variant="outline" size="lg" onClick={() => changeMode("setup")}>{t("Create account")}</Button>
+        </div>}
+        <div className="flex flex-wrap justify-between gap-x-4 text-[15px] font-semibold text-primary underline underline-offset-4 [&>button]:min-h-11">
+          {login ? null : <>
             <button type="button" onClick={() => changeMode("login")}>{t("Back to sign in")}</button>
             {proof && <button type="button" onClick={() => changeMode("recovery")}>{t("Request a new code")}</button>}
             {challenge && <>

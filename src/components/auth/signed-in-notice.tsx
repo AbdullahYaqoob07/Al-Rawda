@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { useSignOut } from "./sign-out";
 import { useSession } from "@/lib/session";
 import { useAppState } from "@/lib/store";
+import { safeNext } from "@/lib/utils";
 
 /** Shown on sign-in screens when a session already exists, so roles can be switched deliberately. */
-export function SignedInNotice() {
+export function SignedInNotice({ next }: { next?: string }) {
   const { t: translate } = useTranslation();
   const session = useSession();
   const state = useAppState();
@@ -34,14 +35,16 @@ export function SignedInNotice() {
     href = "/learn";
     area = "classroom";
   }
+  // Carry on to the page they were heading for when this account can open it.
+  const target = safeNext(next, href, href);
   return (
     <Alert
       tone="info"
       title={translate("You’re signed in as {{name}}", { name: who })}
       action={
         <>
-          <Button size="sm" onClick={() => router.push(href)}>
-            {translate("Go to {{area}}", { area: translate(area) })}
+          <Button size="sm" onClick={() => router.push(target)}>
+            {target.startsWith("/family/enroll") ? translate("Continue to enrollment") : target !== href ? translate("Continue") : translate("Go to {{area}}", { area: translate(area) })}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => void signOutWithFeedback()}>
             {translate("Sign out to switch")}

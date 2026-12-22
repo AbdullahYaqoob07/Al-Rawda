@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "@/components/ui/icons";
 import { StudentCodeForm } from "@/components/auth/student-code-form";
 import { SignedInNotice } from "@/components/auth/signed-in-notice";
+import { safeNext } from "@/lib/utils";
 import { authUi } from "@/server/auth";
 
 function ParentIcon() {
@@ -41,12 +42,15 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const role = sp.role === "student" ? sp.role : null;
   const next = sp.next ?? null;
+  // Each card keeps the destination only if that account can open it.
+  const studentNext = safeNext(next, "/learn", "");
+  const adultNext = safeNext(next, "/family", "") || safeNext(next, "/teach", "");
   const auth = authUi();
 
   return (
     <div className="container-marketing pt-4 lg:pt-6">
       <div className="mx-auto flex max-w-[640px] flex-col gap-4">
-        <SignedInNotice />
+        <SignedInNotice next={sp.next} />
         {!role ? (
           <>
             <div className="flex flex-col gap-2">
@@ -60,7 +64,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
               ].map(({ r, title, sub, Icon }) => (
                 <li key={r}>
                   <Link
-                    href={r === "family" ? "/family/sign-in" : `/sign-in?role=student${next ? `&next=${encodeURIComponent(next)}` : ""}`}
+                    href={r === "family" ? `/family/sign-in${adultNext ? `?next=${encodeURIComponent(adultNext)}` : ""}` : `/sign-in?role=student${studentNext ? `&next=${encodeURIComponent(studentNext)}` : ""}`}
                     className="group flex min-h-36 flex-col justify-between gap-4 rounded-[18px] border-[1.5px] border-[#cdb9a1] bg-card p-6 transition-colors duration-[var(--dur-2)] hover:border-foreground/60"
                   >
                     <span className="grid size-14 place-items-center rounded-[14px] bg-syrup text-russet">
@@ -77,6 +81,12 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
                 </li>
               ))}
             </ul>
+            <p className="text-muted-foreground">
+              {translate("Teaching at Al Rawda?")}{" "}
+              <Link href="/family/sign-in?role=teacher" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+                {translate("Go to teacher sign-in")}
+              </Link>
+            </p>
             <Link href="/" className="inline-flex min-h-11 items-center gap-2 self-start font-medium underline underline-offset-4">
               <ArrowLeft className="directional-icon size-4" aria-hidden="true" />{" "}{translate("Back to home")}
             </Link>
@@ -95,7 +105,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
                 <h1 className="font-display text-[32px] font-semibold leading-tight sm:text-[40px]">
                   {translate("Enter your classroom")}
                 </h1>
-                {next ? (
+                {studentNext ? (
                   <p className="text-[15px] text-muted-foreground">{translate("Sign in to continue to the page you opened.")}</p>
                 ) : null}
               </div>

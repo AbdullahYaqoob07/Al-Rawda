@@ -57,7 +57,7 @@ export async function authenticate<T extends keyof AuthActions>(
     body: JSON.stringify({ email, ...fields }),
   });
   if (res.status === 401) throw new ApiError("invalid", "Incorrect email or password.");
-  if (res.status === 409) throw new ApiError("conflict", "Password already set. Sign in or use Forgot password.");
+  if (res.status === 409) throw new ApiError("conflict", "An account can’t be created with this email. Sign in, or use Forgot password.");
   if (res.status === 429) throw new ApiError("rate_limited", "Too many attempts. Try again in 15 minutes.");
   if (res.status === 422) throw new ApiError("invalid", "Invalid or expired code. Request a new code and try again.");
   if (!res.ok) throw new ApiError("failed", "Sign-in isn’t available right now. Try again later.");

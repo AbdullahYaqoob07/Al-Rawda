@@ -110,9 +110,11 @@ export async function adultAuth(request: Request, action: "request" | "verify" |
   }
   const existing = await db.prepare(`SELECT a.id FROM user u JOIN account a
     ON a.userId=u.id AND a.id='password:'||u.role||':'||u.id WHERE u.email=? AND u.role=?`).bind(email, role).first();
-  if (purpose === "recovery" && !existing) return invalid();
-  const alreadySet = () => apiError(409, "conflict", "password_set", "Password already set. Sign in or use Forgot password.");
-  if (purpose === "setup" && existing) return alreadySet();
+  // The configured teacher is invited, so a verified mailbox may set the first password through recovery.
+  if (purpose === "recovery" && !existing && role !== "teacher") return invalid();
+  const alreadySet = () => apiError(409, "conflict", "password_set", "An account can’t be created with this email. Sign in, or use Forgot password.");
+  // Teachers only sign in: account creation is for families.
+  if (purpose === "setup" && (existing || role === "teacher")) return alreadySet();
   const encoded = await hashPassword(password!);
   const now = new Date().toISOString();
   // The role has been checked against the server setting. Only a verified mailbox can claim it.

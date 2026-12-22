@@ -16,7 +16,7 @@ npm run dev:cf
 
 Open http://localhost:3000/family/sign-in for email sign-in. The server selects the workspace from the verified address.
 With AUTH_EMAIL_DELIVERY=log the terminal prints the code on localhost. Use parent@example.com and teacher@alrawda.example for the seeded accounts.
-Choose **Set password** on first use. Enter and confirm a password with at least 8 characters, one uppercase letter and one special character, then verify the email address with the emailed code. Returning adults sign in with email and password. **Forgot password?** verifies a fresh OTP before showing the new password fields. The server exchanges the code for a single-use reset token valid for 10 minutes. Resetting revokes old sessions and classroom codes.
+Families choose **Create account** on first use. Teachers cannot create an account: the TEACHER_EMAIL address sets its first password with **Forgot password?**. Enter and confirm a password with at least 8 characters, one uppercase letter and one special character, then verify the email address with the emailed code. Returning adults sign in with email and password. **Forgot password?** verifies a fresh OTP before showing the new password fields. The server exchanges the code for a single-use reset token valid for 10 minutes. Resetting revokes old sessions and classroom codes.
 The server creates a family on first verification. Only the address in TEACHER_EMAIL can receive a teacher code.
 Codes are keyed by address and role, expire after ten minutes and allow five incorrect guesses. Sending another code replaces the previous one.
 A session lasts 12 hours. Handoff replaces it with a learner-scoped cookie.

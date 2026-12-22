@@ -34,6 +34,8 @@ export function DemoPanel() {
             <dd>
               {translate("Family sign-in → {{email}}. Amina is confirmed, Idris is pending payment. Any other email starts a new, empty family.", { email: DEMO.familyEmail })}
             </dd>
+            <dt className="font-semibold">{translate("Teacher")}</dt>
+            <dd>{translate("Teacher sign-in → {{email}}. The first time, choose “Forgot password?” to set a test password.", { email: DEMO.teacherEmail })}</dd>
             <dt className="font-semibold">{translate("Student")}</dt>
             <dd>
               {translate("Codes come from the family area (Create classroom code) or the demo button on the Student sign-in panel. Codes work once and expire after 30 minutes.")}
@@ -98,7 +100,7 @@ export function DemoPanel() {
                   return;
                 }
                 await setLessonSession(l.id, "open");
-                toast.success(`Started “${l.title}”. Join class is now available to students.`);
+                toast.success(translate("Started “{{title}}”. Join class is now available to students.", { title: l.title }));
               }}
             >
               {translate("Start the next class now")}

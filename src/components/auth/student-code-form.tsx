@@ -47,7 +47,7 @@ export function StudentCodeForm({ next, demo }: { next: string | null; demo:bool
       });
     } catch (e) {
       // keep the typed value; one neutral message
-      setServerError(e instanceof ApiError ? e.message : "We couldn’t check the code. Try again.");
+      setServerError(e instanceof ApiError ? translate(e.message) : translate("We couldn’t check the code. Try again."));
       setCodeProblem(e instanceof ApiError && (e.code === "invalid" || e.code === "rate_limited"));
       requestAnimationFrame(() => form.setFocus("code"));
     }

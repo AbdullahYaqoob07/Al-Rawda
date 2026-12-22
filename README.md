@@ -44,11 +44,11 @@ Open **/demo** (“Demo access” in the site footer) for credentials, guided fl
 
 | Role | How to enter |
 | --- | --- |
-| Teacher | Sign in → Parent → `teacher@alrawda.example` → **Set password** |
-| Family | Sign in → Student → “Manage family enrollment”, or `/family/sign-in` → `parent@example.com` → **Set password**. Any other email creates a new family. |
+| Teacher | Sign in → **Go to teacher sign-in** → `teacher@alrawda.example` → **Forgot password?** to set the first password. Teachers cannot create an account. |
+| Family | Sign in → Student → “Manage family enrollment”, or `/family/sign-in` → `parent@example.com` → **Create account**. Any other email creates a new family. |
 | Student | A parent creates a classroom code in the family area (or use **Issue a code for …** on the Student sign-in), then enter it. Codes are single use and expire in 30 minutes. |
 
-Choose **Set password** on first use and enter the password twice (at least 8 characters with an uppercase letter and a special character).
+Families choose **Create account** on first use and enter the password twice (at least 8 characters with an uppercase letter and a special character).
 Demo passwords stay in this browser. Use a test password only. The demo shows a recovery code on screen.
 On the Worker, verify the mailbox after entering the two passwords. Only the address configured in TEACHER_EMAIL can sign in as a teacher.
 Returning adults sign in with email and password. For recovery, choose **Forgot password?**, verify the code, then enter and confirm the new password.
