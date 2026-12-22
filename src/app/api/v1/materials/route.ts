@@ -12,7 +12,6 @@ const schema = z.object({
   cohortIds: ids,
   lessonIds: ids,
   files: z.array(z.uuid()).min(1).max(10),
-  recipients: z.array(z.tuple([z.email(), z.string().min(1).max(120)])).max(500),
 });
 const conflict = () => apiError(409, "conflict", "material", "This material changed. Refresh and try again.");
 
@@ -33,7 +32,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success || !(parsed.data.cohortIds.length + parsed.data.lessonIds.length))
     return apiError(422, "invalid", "material", "Check the material and audience.");
-  const { recipients, files, id: existing, ...details } = parsed.data;
+  const { files, id: existing, ...details } = parsed.data;
   const id = existing ?? crypto.randomUUID();
   const prior = existing
     ? await db.prepare("SELECT resource FROM materials WHERE id=? AND owner=?").bind(id, user.id).first<{ resource: string }>()
@@ -56,13 +55,12 @@ export async function POST(request: Request) {
     uploadedAt: prior ? JSON.parse(prior.resource).uploadedAt : now,
     files: files.map((fid) => JSON.parse(rows.results.find((r) => r.id === fid)!.descriptor)),
   };
-  const grants = JSON.stringify(recipients.map(([email, learner]) => JSON.stringify([email.toLowerCase(), learner])));
   const [, , removed] = await db.batch<Stored>([
     db
       .prepare(
-        "INSERT INTO materials VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET resource=excluded.resource,grants=excluded.grants WHERE owner=excluded.owner",
+        "INSERT INTO materials VALUES(?,?,?,'[]') ON CONFLICT(id) DO UPDATE SET resource=excluded.resource WHERE owner=excluded.owner",
       )
-      .bind(id, user.id, JSON.stringify(resource), grants),
+      .bind(id, user.id, JSON.stringify(resource)),
     db
       .prepare("UPDATE material_files SET material=? WHERE owner=? AND material IS NULL AND id IN (SELECT value FROM json_each(?))")
       .bind(id, user.id, list),

@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { countRequest, digestKey } from "@/server/limits";
 import { account, publicUser, resolveAuth, rotate } from "@/server/auth";
+import { confirmedLearner } from "@/server/state";
 import { apiError, isAllowedOrigin, json, noContent } from "@/server/http";
 
 export async function GET(request: Request) {
@@ -33,6 +34,8 @@ export async function DELETE(request: Request) {
   const user = learner ? await account(resolved.auth, request.headers) : null;
   if (learner && (!user || user.learner || user.role !== "family" || learner.length > 120))
     return apiError(403, "forbidden", "handoff", "Sign in as a parent first.");
+  if (learner && user && !(await confirmedLearner(resolved.auth, user, learner)))
+    return apiError(403, "forbidden", "enrollment", "This learner’s enrollment isn’t confirmed yet.");
   const cookie = await rotate(resolved.auth, request.headers, user ? { ...user, learner } : undefined);
   return noContent({ headers: { "Set-Cookie": cookie } });
 }
@@ -46,6 +49,7 @@ export async function POST(request: Request) {
   const user = await account(auth, request.headers);
   const learner = request.headers.get("x-classroom-learner");
   if (!learner || learner.length > 120 || !user || user.role !== "family" || user.learner) return new Response(null, { status: 403 });
+  if (!(await confirmedLearner(auth, user, learner))) return new Response(null, { status: 403 });
   if (!(await countRequest(auth.db, "issue:" + user.id, 60000, 10)).allowed) return new Response(null, { status: 429 });
   const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   const code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("");

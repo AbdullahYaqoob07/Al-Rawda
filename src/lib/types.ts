@@ -156,7 +156,7 @@ export interface Attempt {
   learnerId: string;
   number: number;
   text: string;
-  recording?: { name: string; source: "recorded" | "uploaded" | "in_class"; sizeKb?: number };
+  recording?: { name: string; source: "recorded" | "uploaded" | "in_class"; sizeKb?: number; file?: Asset };
   submittedAt: string;
   status: "submitted" | "reviewed";
   feedback?: Feedback;
@@ -291,7 +291,7 @@ export interface Asset {
   byteCount: number;
   uploadedBy: string;
   uploadedAt: string;
-  /** Static file shipped with the seeded data, used instead of stored bytes. */
+  /** Where to fetch the file when its bytes aren't in browser storage: a sample file, or the private files API. */
   seedUrl?: string;
 }
 

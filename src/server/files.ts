@@ -2,9 +2,8 @@
  * Private file storage in R2 (backend spec §3, "Private upload and download protocol").
  *
  * Objects are stored under `users/<userId>/<fileId>`. Every route derives the key from the signed-in user,
- * so one account can never address another account's object, and listing is a prefix scan of the
- * caller's own folder. Sharing between a family and a teacher (Messages, Materials) needs the
- * conversation and publication tables first; until then only the uploader can read a file.
+ * so one account can never address another account's object. The other side of a conversation, or the
+ * teacher marking a recording, reaches a file only through the message or attempt it is attached to.
  */
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -19,6 +18,9 @@ export const MAX_UPLOAD_BODY = MAX_FILE_BYTES + MULTIPART_SLACK;
  */
 export const MAX_FILES_PER_OWNER = 50;
 export const MAX_BYTES_PER_OWNER = 100 * 1024 * 1024;
+/** The teacher writes to every family, so they get more room. */
+export const quota = (role: "family" | "teacher") =>
+  role === "teacher" ? { files: 900, bytes: 10 * MAX_BYTES_PER_OWNER } : { files: MAX_FILES_PER_OWNER, bytes: MAX_BYTES_PER_OWNER };
 /** 15 per 15 minutes: the window must fit the counter's retention in D1 (see src/server/limits.ts). */
 export const UPLOADS_PER_WINDOW = 15;
 export const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
@@ -132,4 +134,21 @@ export function materialType(name:string,b:Uint8Array) {
   if(/\.(doc|ppt|xls)$/i.test(name)&&startsWith(b,[208,207,17,224,161,177,26,225])) return "application/octet-stream";
   if(/\.(odt|odp|ods)$/i.test(name)&&startsWith(b,ZIP)) return "application/octet-stream";
   return null;
+}
+
+/** Reading recordings. Browsers record audio-only WebM and MP4. */
+export function audioType(name: string, bytes: Uint8Array) {
+  const type = materialType(name, bytes);
+  if (type === "video/webm") return "audio/webm";
+  if (type === "video/mp4") return "audio/mp4";
+  return type?.startsWith("audio/") ? type : null;
+}
+
+/** The message or attempt a file is attached to, with the family it belongs to. */
+export async function attachedTo(db: D1Database, id: string) {
+  const row = await db
+    .prepare("SELECT type,family,data FROM records WHERE type IN ('messages','attempts','drafts') AND instr(data,?) ORDER BY type LIMIT 1")
+    .bind(`/api/v1/files/${id}"`)
+    .first<{ type: string; family: string; data: string }>();
+  return row ? { type: row.type, family: row.family, record: JSON.parse(row.data) as { author?: string; learnerId?: string } } : null;
 }

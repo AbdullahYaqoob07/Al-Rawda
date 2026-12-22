@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { ApiError } from "./api-error";
+import { knownAuthMode } from "./auth-client";
 import type { Asset } from "./types";
 
 /**
- * File storage. Bytes go to IndexedDB (shared by every tab and role in this browser) and app state
- * keeps only the Asset metadata. The production API swaps this for private object storage
- * (see docs/backend-spec.md, "Private upload and download protocol").
+ * File storage. App state keeps only the Asset metadata. On the live site the bytes go to private R2
+ * storage through /api/v1/files; on a demo host they go to IndexedDB in this browser.
  */
 const DB_NAME = "alrawda-files";
 const STORE = "blobs";
@@ -33,7 +34,22 @@ async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
 
 export const putBlob = (id: string, blob: Blob) => tx("readwrite", (s) => s.put(blob, id));
 export const getBlob = (id: string) => tx<Blob | undefined>("readonly", (s) => s.get(id) as IDBRequest<Blob | undefined>);
-export const deleteBlob = (id: string) => tx("readwrite", (s) => s.delete(id));
+export async function deleteBlob(id: string) {
+  if (knownAuthMode() === "demo") await tx("readwrite", (s) => s.delete(id));
+  else await fetch("/api/v1/files/" + id, { method: "DELETE" });
+}
+
+/** Uploads to the private files API, which checks the type and size again. */
+async function upload(file: File): Promise<Asset> {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch("/api/v1/files", { method: "POST", body }).catch(() => {
+    throw new ApiError("offline", "You’re offline. Nothing was sent. Try again when you’re connected.");
+  });
+  const { data, error } = (await res.json()) as { data?: Asset; error?: { message: string } };
+  if (!res.ok || !data) throw new ApiError("invalid", error?.message ?? "The file didn’t upload. Try again.", "files");
+  return { ...data, uploadedBy: "", seedUrl: "/api/v1/files/" + data.id };
+}
 export const clearBlobs = () => tx("readwrite", (s) => s.clear());
 
 /* ---------------- Validation ---------------- */
@@ -133,6 +149,10 @@ export async function storeFiles(files: File[], uploadedBy: string, rid: () => s
   const assets: Asset[] = [];
   try {
     for (const f of files) {
+      if (knownAuthMode() !== "demo") {
+        assets.push(await upload(f));
+        continue;
+      }
       const id = rid();
       await putBlob(id, f);
       assets.push({ id, name: f.name, mediaType: f.type || "application/octet-stream", byteCount: f.size, uploadedBy, uploadedAt: new Date().toISOString() });

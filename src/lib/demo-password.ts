@@ -1,9 +1,10 @@
 import { DEMO } from "./fixtures";
-import { ApiError, getState, mutate } from "./store";
+import { ApiError, getState, mutate, ready } from "./store";
 import type { ServerUser } from "./auth-client";
 
 // Browser-only sample accounts. These credentials never grant a server session.
 export async function demoPassword(email: string, password: string, mode: "login" | "setup" | "recovery") {
+  await ready();
   const role: ServerUser["role"] = DEMO.invitedTeachers.includes(email) ? "teacher" : "family";
   const key = role + ":" + email;
   const stored = getState().demo.passwords?.[key];
@@ -24,5 +25,5 @@ export async function demoPassword(email: string, password: string, mode: "login
       d.demo.passwords[key] = { salt, hash };
     });
   }
-  return { role, email, name: role === "teacher" ? DEMO.teacherName : "" };
+  return { id: "", role, email, name: role === "teacher" ? DEMO.teacherName : "" };
 }

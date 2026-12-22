@@ -8,12 +8,10 @@ import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/components/auth/sign-out";
 import { adoptServerUser, sessionMatchesServerUser } from "@/lib/actions";
 import { toast } from "sonner";
-import { loadMaterials } from "@/lib/remote-materials";
-import { loadCohorts } from "@/lib/remote-cohorts";
 import { fetchAuthStatus, knownAuthMode } from "@/lib/auth-client";
 import { governingEnrollment } from "@/lib/selectors";
 import { getSession, setSession, useSession } from "@/lib/session";
-import { useAppState } from "@/lib/store";
+import { refreshState, retryLoad, useAppState, useLoadError } from "@/lib/store";
 import type { AppState, Family, Learner, Session } from "@/lib/types";
 
 type Area = "learn" | "teach" | "family";
@@ -118,28 +116,23 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
   const router = useRouter();
   const signOutWithFeedback = useSignOut();
   const [serverCheck, retryServerCheck] = useServerSessionCheck(area);
+  const loadError = useLoadError();
+  const loaded = state !== null;
+  // Other people change this data too, so read it again on every page, on return to the tab and once a minute.
   React.useEffect(() => {
-    if (serverCheck !== "ok" || session?.role !== (area === "teach" ? "teacher" : area === "family" ? "family" : "student")) return;
-    const controller = new AbortController();
-    void (async () => {
-      const mode = knownAuthMode() ?? (await fetchAuthStatus()).mode;
-      if (mode === "server") await loadCohorts(controller.signal);
-    })().catch(() => {
-      if (!controller.signal.aborted) toast.error(translate("Couldn’t refresh cohorts. Reload to try again."));
-    });
-    return () => controller.abort();
-  }, [area, pathname, serverCheck, session, translate]);
-  React.useEffect(()=>{
-    if(serverCheck!=="ok" || area==="family" || !session || session.role!==(area==="teach"?"teacher":"student")) return;
-    const controller=new AbortController();
-    void (async()=>{
-      const mode=knownAuthMode()??(await fetchAuthStatus()).mode;
-      if(mode==="server") await loadMaterials(controller.signal);
-    })().catch(()=>{
-      if(!controller.signal.aborted) toast.error(translate("Couldn’t refresh materials. Reload to try again."));
-    });
-    return ()=>controller.abort();
-  },[area,pathname,serverCheck,session,translate]);
+    if (!loaded || serverCheck !== "ok" || knownAuthMode() !== "server") return;
+    const refresh = () => {
+      if (document.visibilityState === "visible")
+        refreshState().catch(() => toast.error(translate("Couldn’t refresh. Showing the last loaded information."), { id: "refresh" }));
+    };
+    refresh();
+    const timer = setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [loaded, pathname, serverCheck, translate]);
 
   const missingIdentity =
     !!session &&
@@ -158,14 +151,17 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
     }
   }, [serverCheck, session, missingIdentity, area, pathname, router]);
 
-  if (serverCheck === "error") {
+  if (serverCheck === "error" || loadError) {
     return (
       <main id="main" tabIndex={-1} className="grid min-h-dvh place-items-center p-4">
         <AccessScreen
-          title={translate("We couldn’t check your sign-in")}
+          title={translate("We couldn’t load this page")}
           actions={
             <>
-              <Button onClick={retryServerCheck}>{translate("Try again")}</Button>
+              <Button onClick={() => {
+                retryLoad();
+                retryServerCheck();
+              }}>{translate("Try again")}</Button>
               <LinkButton href="/" variant="secondary">
                 {translate("Back to home")}
               </LinkButton>
@@ -207,7 +203,7 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
         >
           <p>
             <strong>{translate(`You’re signed in with a ${session.role} account.`)}</strong>{" "}
-            {translate("Each role has its own area. To open this page, sign out and sign in with the right role.")}
+            {translate("Sign out and sign in with the right role to open this page.")}
           </p>
           {session.role === "student" && area === "family" ? (
             <p className="mt-2">{translate("The family area needs a fresh sign-in from a parent or guardian.")}</p>
@@ -236,7 +232,7 @@ export function AreaGuard({ area, children }: { area: Area; children: React.Reac
           >
             <p>
               {enr?.status === "pending"
-                ? translate("Payment confirmation is pending. A parent or guardian can check the enrollment in the family area.")
+                ? translate("Payment isn’t confirmed yet. Ask your parent to check.")
                 : translate("This learner doesn’t have a confirmed enrollment. A parent or guardian can check it in the family area.")}
             </p>
           </AccessScreen>

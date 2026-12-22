@@ -4,10 +4,10 @@ import { digestKey } from "./limits";
 export type AdultRole = "family" | "teacher";
 export type AuthMode = "server" | "demo" | "unavailable";
 export type EmailDelivery = "smtp" | "log" | "none";
-export type SessionUser = { role: AdultRole; email: string; name: string };
+export type SessionUser = { id: string; role: AdultRole; email: string; name: string };
 export type AuthSettings = { origin: string; ownOrigins: string[]; delivery: EmailDelivery };
 export type Auth = { db: D1Database; secret: string; secure: boolean; teacherEmail: string };
-export type Account = SessionUser & { id: string; learner: string | null };
+export type Account = SessionUser & { learner: string | null };
 
 export function resolveAuth(): { mode: "server"; auth: Auth; settings: AuthSettings } | { mode: "demo" | "unavailable" } {
   const env = cloudflareEnv();
@@ -69,8 +69,8 @@ export async function account(auth: Auth, headers: Headers) {
   return user;
 }
 
-export function publicUser({ role, email, name }: SessionUser) {
-  return { role, email, name };
+export function publicUser({ id, role, email, name }: SessionUser) {
+  return { id, role, email, name };
 }
 
 export async function rotate(auth: Auth, headers: Headers, user?: Pick<Account, "id" | "role" | "learner">) {

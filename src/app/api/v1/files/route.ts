@@ -1,15 +1,15 @@
 import {
   LIST_LIMIT,
-  MAX_BYTES_PER_OWNER,
-  MAX_FILES_PER_OWNER,
   MAX_FILE_BYTES,
   MAX_UPLOAD_BODY,
   UPLOADS_PER_WINDOW,
   UPLOAD_WINDOW_MS,
+  audioType,
   describe,
   detectType,
   objectKey,
   ownerUsage,
+  quota,
   sanitizeName,
   userPrefix,
 } from "@/server/files";
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
 /** Uploads one file (multipart field `file`, up to 10 MiB, chat file types). Returns its descriptor. */
 export async function POST(request: Request) {
   const requestId = newRequestId();
-  const guard = await requireSignedInAdult(request, requestId, { mutation: true });
+  const guard = await requireSignedInAdult(request, requestId, { mutation: true, learner: true });
   if (!guard.ok) return guard.response;
 
   const declared = Number(request.headers.get("content-length") ?? "NaN");
@@ -69,18 +69,20 @@ export async function POST(request: Request) {
 
   const name = sanitizeName(file.name);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const mediaType = detectType(name, bytes);
+  // A student can only upload a reading; adults can only upload chat files.
+  const mediaType = guard.learner ? audioType(name, bytes) : detectType(name, bytes);
   if (!mediaType) {
-    return apiError(415, "invalid", "unsupported_type", "Upload an image, PDF, text, Word, PowerPoint or Excel file.", { field: "file", requestId });
+    return apiError(415, "invalid", "unsupported_type", guard.learner ? "Use an MP3, M4A, WAV, WebM or OGG recording." : "Upload an image, PDF, text, Word, PowerPoint or Excel file.", { field: "file", requestId });
   }
 
+  const max = quota(guard.user.role);
   const usage = await ownerUsage(guard.bucket, userPrefix(guard.userId));
-  if (!usage.complete || usage.files >= MAX_FILES_PER_OWNER || usage.bytes + bytes.byteLength > MAX_BYTES_PER_OWNER) {
+  if (!usage.complete || usage.files >= max.files || usage.bytes + bytes.byteLength > max.bytes) {
     return apiError(
       409,
       "conflict",
       "storage_quota_exceeded",
-      `Your files are at the limit (${MAX_FILES_PER_OWNER} files or ${MAX_BYTES_PER_OWNER / (1024 * 1024)} MB). Delete files you no longer need, then try again.`,
+      `Your files are at the limit (${max.files} files or ${max.bytes / (1024 * 1024)} MB). Delete files you no longer need, then try again.`,
       { field: "file", requestId },
     );
   }

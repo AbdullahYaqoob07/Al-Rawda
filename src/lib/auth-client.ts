@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError } from "./store";
+import { ApiError } from "./api-error";
 
 /**
  * Browser side of the server sign-in (D1). See src/server/auth.ts for the modes:
@@ -10,6 +10,7 @@ export type AuthMode = "server" | "demo" | "unavailable";
 /** `log`: codes go to the local terminal. `smtp`: real email. `none`: code requests answer 503. */
 export type EmailDelivery = "log" | "none" | "smtp";
 export interface ServerUser {
+  id: string;
   role: "family" | "teacher";
   email: string;
   name: string;
@@ -65,9 +66,9 @@ export async function authenticate<T extends keyof AuthActions>(
 }
 
 const END_FAILED = {
-  sign_out: "You’re still signed in. We couldn’t end your session on the server. Check your connection, then try again.",
+  sign_out: "You’re still signed in. Check your connection, then try again.",
   handoff:
-    "The classroom didn’t open. We couldn’t sign the adult account out of this device first. Check your connection, then try again.",
+    "The classroom didn’t open. Check your connection, then try again.",
 } as const;
 
 /**
@@ -89,7 +90,7 @@ export async function endServerSession(purpose: keyof typeof END_FAILED, learner
     throw new ApiError("offline", END_FAILED[purpose]);
   }
   if (code && [422, 429].includes(res.status))
-    throw new ApiError("invalid", "This classroom code is invalid or expired. Ask your parent or guardian for a new code.");
+    throw new ApiError("invalid", "This code is invalid or expired. Ask your parent for a new one.");
   if (res.status !== 204) throw new ApiError("failed", END_FAILED[purpose]);
   return res.headers.get("x-classroom-learner");
 }
