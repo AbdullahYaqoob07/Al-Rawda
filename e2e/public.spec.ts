@@ -6,7 +6,7 @@ test("homepage hero, courses and navigation", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Live Arabic and Qur’an classes for children/);
   await expect(page.getByText(/Small groups with one teacher on Google Meet/)).toBeVisible();
-  await expect(page.getByRole("img", { name: /takes notes during an online class/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /takes notes during an online lesson/ })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Courses" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "How it works" })).toBeVisible();
@@ -23,12 +23,12 @@ test("homepage hero, courses and navigation", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "How Al Rawda works" })).toBeVisible();
 });
 
-test("sign-in offers only parent and student access, with family link in Student", async ({ page }) => {
+test("sign-in offers parent and student cards, with a teacher link below and a family link in Student", async ({ page }) => {
   await page.goto("/sign-in");
   const cards = page.locator("main ul li a");
   await expect(cards).toHaveCount(2);
   await expect(cards.nth(0)).toContainText("Parent");
-  await expect(page.locator('a[href*="role=teacher"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Go to teacher sign-in" })).toHaveAttribute("href", "/family/sign-in?role=teacher");
   await expect(cards.nth(1)).toContainText("Student");
   await cards.nth(1).click();
   await expect(page.getByLabel("Classroom code")).toBeVisible();

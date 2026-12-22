@@ -20,17 +20,14 @@ test("Arabic persists across public routes and can be changed at the bottom of t
   await expect(page).toHaveURL(/\/learn$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("السلام عليكم، Amina");
   const tabs = page.getByRole("navigation", { name: "أقسام الفصل" });
-  await tabs.getByRole("button", { name: "غيّر اللغة إلى English" }).click();
+  await expect(tabs).toBeVisible();
+  await page.getByRole("button", { name: "غيّر اللغة إلى English" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("navigation", { name: "Classroom tabs" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assalamu alaikum, Amina");
 });
 
 test("student sign-in and sign-out block the blurred page while the session request is pending", async ({ page }) => {
-  await page.goto("/sign-in?role=student", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Issue a code for Amina" }).click();
-  await expect(page.getByLabel("Classroom code")).toHaveValue(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
-
   const request: { release?: () => void } = {};
   let failRequest = false;
   function releaseRequest() {
@@ -38,10 +35,16 @@ test("student sign-in and sign-out block the blurred page while the session requ
     request.release = undefined;
   }
   await page.route("**/api/v1/session", async (route) => {
-    if (route.request().method() !== "DELETE") return route.continue();
+    // Demo mode never calls the server to end a session, so answer as a server would.
+    if (route.request().method() === "POST") return route.fulfill({ json: { data: "ABC234" } });
+    if (route.request().method() !== "DELETE") return route.fulfill({ json: { data: { mode: "server", delivery: "smtp", user: null } } });
     await new Promise<void>((resolve) => { request.release = resolve; });
-    await route.fulfill({ status: failRequest ? 503 : 204 });
+    await route.fulfill({ status: failRequest ? 503 : 204, headers: { "x-classroom-learner": "lr-amina" } });
   });
+
+  await page.goto("/sign-in?role=student", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Issue a code for Amina" }).click();
+  await expect(page.getByLabel("Classroom code")).toHaveValue(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
 
   async function checkOverlay(label: string) {
     const dialog = page.getByRole("dialog", { name: label });
@@ -83,14 +86,14 @@ test("student sign-in and sign-out block the blurred page while the session requ
 test("password setup announces progress and opens the workspace", async ({ page }) => {
   await page.goto("/family/sign-in", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
-  await page.getByLabel("Your email").fill("teacher@alrawda.example");
-  const setup = page.getByRole("button", { name: "Set password" });
+  await page.getByLabel("Your email").fill("parent@example.com");
+  const setup = page.getByRole("button", { name: "Create account" });
   await setup.click();
   await page.getByLabel("Password", { exact: true }).fill("DemoOnly!");
   await page.getByLabel("Confirm password").fill("DemoOnly!");
   let releaseNavigation = () => {};
   const navigation = new Promise<void>((resolve) => { releaseNavigation = resolve; });
-  await page.route(/\/teach(?:\?|$)/, async (route) => {
+  await page.route(/\/family(?:\?|$)/, async (route) => {
     await navigation;
     await route.continue();
   });
@@ -100,7 +103,7 @@ test("password setup announces progress and opens the workspace", async ({ page 
   } finally {
     releaseNavigation();
   }
-  await expect(page).toHaveURL(/\/teach$/);
+  await expect(page).toHaveURL(/\/family$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -109,7 +112,7 @@ test("local family setup, OTP recovery and password login", async ({ page }) => 
   const oldPassword = "Example!";
   const replacement = "Changed!";
   await page.goto("/family/sign-in");
-  const setup = page.getByRole("button", { name: "Set password" });
+  const setup = page.getByRole("button", { name: "Create account" });
   await setup.click();
   await page.getByLabel("Your email").fill(address);
   await expect(page.getByLabel("Six-digit code")).toHaveCount(0);

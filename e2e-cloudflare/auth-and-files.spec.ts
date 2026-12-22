@@ -76,12 +76,12 @@ async function sessionUser(req: APIRequestContext) {
 
 async function requestCodeInUi(page: Page, address: string) {
   await page.goto("/family/sign-in?next=%2Ffamily");
-  await page.getByRole("button", { name: "Set password" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("Your email").fill(address);
   await expect(page.getByLabel("Six-digit code")).toHaveCount(0);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
   await page.getByLabel("Confirm password").fill(credentials.confirmPassword);
-  await page.getByRole("button", { name: "Set password" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open sign-in link (demo)" })).toHaveCount(0);
 }
@@ -95,10 +95,19 @@ async function enterOtp(page: Page, code: string) {
 async function apiSignIn(baseURL: string, address: string, role: "family" | "teacher" = "family") {
   const ctx = await playwrightRequest.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL } });
   const from = logSize();
-  const res = await ctx.post("/api/v1/auth/request", { data: { email: address, role } });
+  const purpose = role === "teacher" ? "recovery" : "setup";
+  const res = await ctx.post("/api/v1/auth/request", { data: { email: address, role, purpose } });
   expect(res.status()).toBe(200);
 
   const code = await codeFor(address, role, from);
+  if (role === "teacher") {
+    // Teachers can't create an account, so recovery sets the password.
+    const checked = await ctx.post("/api/v1/auth/verify", { data: { email: address, role, code, purpose } });
+    const { data } = (await checked.json()) as { data: { proof: string } };
+    const reset = await ctx.post("/api/v1/auth/reset", { data: { email: address, role, purpose, proof: data.proof, ...credentials } });
+    expect(reset.status()).toBe(200);
+    return ctx;
+  }
   const verified = await ctx.post("/api/v1/auth/verify", { data: { email: address, role, code, ...credentials } });
   if (verified.status() === 409) {
     const login = await ctx.post("/api/v1/auth/password", { data: { email: address, role, password: credentials.password } });
@@ -197,6 +206,20 @@ test("only an invited teacher gets a teacher code; teacher addresses never open 
   let from = logSize();
   await requestCodeInUi(page, TEACHER);
   await enterOtp(page, await codeFor(TEACHER, "teacher", from));
+  await expect(page.getByText("An account can’t be created with this email.")).toBeVisible();
+  expect((await sessionUser(page.request)).user).toBeNull();
+
+  await page.goto("/family/sign-in?role=teacher");
+  await expect(page.getByRole("button", { name: "Create account" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await page.getByLabel("Your email").fill(TEACHER);
+  from = logSize();
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Six-digit code").fill(await codeFor(TEACHER, "teacher", from));
+  await page.getByRole("button", { name: "Verify code" }).click();
+  await page.getByLabel("New password").fill(credentials.password);
+  await page.getByLabel("Confirm password").fill(credentials.confirmPassword);
+  await page.getByRole("button", { name: "Reset password" }).click();
   await page.waitForURL("**/teach");
   await expect(page.getByText(/Signed in as /).first()).toBeVisible();
   expect((await sessionUser(page.request)).user).toMatchObject({ role: "teacher", email: TEACHER });
@@ -225,18 +248,21 @@ test("a server session can't be forged with the browser fixture cookie", async (
 });
 
 /** Signs the sample household in through the UI (parent@example.com: Amina is confirmed in the fixture). */
-async function signInSampleParent(page: Page) {
+async function signInSampleParent(page: Page, baseURL: string) {
   const parent = "parent@example.com";
-  const from = logSize();
-  await requestCodeInUi(page, parent);
-  await enterOtp(page, await codeFor(parent, "family", from));
+  // Creates the account the first time; later tests in the run sign in to it.
+  await (await apiSignIn(baseURL, parent)).dispose();
+  await page.goto("/family/sign-in");
+  await page.getByLabel("Your email").fill(parent);
+  await page.getByLabel("Password", { exact: true }).fill(credentials.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL("**/family");
   expect((await sessionUser(page.request)).user).toMatchObject({ role: "family", email: parent });
   return parent;
 }
 
-test("handing the device to a child waits for the server: a failed revoke keeps the family signed in", async ({ page }) => {
-  const parent = await signInSampleParent(page);
+test("handing the device to a child waits for the server: a failed revoke keeps the family signed in", async ({ page, baseURL }) => {
+  const parent = await signInSampleParent(page, baseURL!);
 
   // The server can't confirm the revoke: the classroom doesn't open and nothing changes.
   await failSessionRevocation(page, "503");
@@ -260,8 +286,8 @@ test("handing the device to a child waits for the server: a failed revoke keeps 
   await expect(page.getByRole("heading", { name: "This page is part of the family area" })).toBeVisible();
 });
 
-test("a classroom code isn't used up when the adult session can't be revoked first", async ({ page }) => {
-  const parent = await signInSampleParent(page);
+test("a classroom code isn't used up when the adult session can't be revoked first", async ({ page, baseURL }) => {
+  const parent = await signInSampleParent(page, baseURL!);
   const switcher = page.getByRole("group", { name: "Learner" });
   if (await switcher.isVisible()) await switcher.getByText("Amina", { exact: true }).click();
   await page.getByRole("button", { name: /Create classroom code|Make a new code/ }).click();
@@ -506,6 +532,7 @@ test("sign-in code requests are rate limited per client", async ({ baseURL }) =>
 });
 
 test("teacher video bytes go directly to the upload URL before publishing", async ({ page, baseURL }) => {
+  resetLocalRateLimits(); // the test above uses up the limit on purpose
   const teacher = await apiSignIn(baseURL!, TEACHER, "teacher");
   await page.context().addCookies((await teacher.storageState()).cookies);
   await teacher.dispose();

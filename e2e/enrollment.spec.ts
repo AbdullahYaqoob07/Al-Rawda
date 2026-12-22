@@ -77,6 +77,8 @@ test("role and entry gates on direct links", async ({ page }) => {
   await page.goto("/sign-in?role=teacher");
   await expect(page.getByText("Teacher", { exact: true })).toHaveCount(0);
   await page.goto("/teach");
+  await expect(page.getByRole("button", { name: "Create account" })).toHaveCount(0);
+  await page.goto("/family/sign-in");
   await page.getByLabel("Your email").fill("someone@example.org");
   await enterPassword(page, "family", "someone@example.org");
   await expect(page).toHaveURL(/\/family$/);

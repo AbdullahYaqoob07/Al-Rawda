@@ -113,13 +113,13 @@ test.describe("desktop", () => {
       ),
     );
     expect(settled).toBe(true);
-    await expect(page.getByRole("img", { name: /takes notes during an online class/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /takes notes during an online lesson/ })).toBeVisible();
   });
 
   test("sections reveal as they scroll into view, cascading and mid-flight, not at load", async ({ page }) => {
     await page.goto("/");
     await waitForRuntime(page);
-    const cards = page.locator('#main ol > li[data-reveal="tilt"]');
+    const cards = page.locator('#main ol > li[data-reveal="up"]');
     await expect(cards).toHaveCount(4);
     // Below the fold: armed and hidden, not played at page load.
     await page.waitForTimeout(1200);
@@ -127,7 +127,7 @@ test.describe("desktop", () => {
       await expect(card).toHaveAttribute("data-reveal-armed", "");
       await expect(card).not.toHaveAttribute("data-revealed", "");
     }
-    expect(await opacityOf(page, '#main ol > li[data-reveal="tilt"]')).toBe(0);
+    expect(await opacityOf(page, '#main ol > li[data-reveal="up"]')).toBe(0);
     const heading = page.locator("#week-title .split-word > span").first();
     expect(await heading.evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
 
@@ -138,7 +138,7 @@ test.describe("desktop", () => {
       () =>
         new Promise<number[]>((resolve) => {
           const out: number[] = [];
-          const el = document.querySelectorAll('#main ol > li[data-reveal="tilt"]')[3];
+          const el = document.querySelectorAll('#main ol > li[data-reveal="up"]')[3];
           const tick = () => {
             out.push(Number(getComputedStyle(el).opacity));
             if (out.length < 40) requestAnimationFrame(tick);
@@ -153,7 +153,7 @@ test.describe("desktop", () => {
     for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThan(order[i - 1]);
 
     await settleAnimations(page);
-    expect(await opacityOf(page, '#main ol > li[data-reveal="tilt"]:last-child')).toBe(1);
+    expect(await opacityOf(page, '#main ol > li[data-reveal="up"]:last-child')).toBe(1);
     expect(await heading.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
     expect(await noHorizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
@@ -326,7 +326,7 @@ test.describe("desktop", () => {
     });
     await page.goto("/", { waitUntil: "commit" });
     await page.locator("#week-title").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    const cards = '#main ol > li[data-reveal="tilt"]';
+    const cards = '#main ol > li[data-reveal="up"]';
     await expect.poll(() => opacityOf(page, cards), { timeout: 8_000 }).toBe(1);
     await waitForRuntime(page);
     // Shown by the failsafe, kept shown by the runtime: never hidden again.
@@ -450,7 +450,7 @@ test.describe("without JavaScript", () => {
 test("if the client script never loads, hidden sections still appear", async ({ page }) => {
   await page.route(/\/_next\/static\/chunks\/.*\.js/, (route) => route.abort());
   await page.goto("/");
-  const below = '#main ol > li[data-reveal="tilt"]';
+  const below = '#main ol > li[data-reveal="up"]';
   expect(await opacityOf(page, below)).toBe(0);
   await expect.poll(() => opacityOf(page, below), { timeout: 8_000 }).toBe(1);
 });

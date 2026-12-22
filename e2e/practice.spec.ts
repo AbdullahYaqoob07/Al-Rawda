@@ -69,10 +69,10 @@ test("Arabic practice: resume, hints vs independent recall, refresh, completion"
 
   await expect(page.getByRole("heading", { name: "Practice complete" })).toBeFocused();
   // q1 (fixture), q4, q5 first-try without hint → 3 independent; q3 hint; q2 second try
-  const summary = page.getByRole("list").filter({ hasText: "remembered on your own" });
-  await expect(summary.getByRole("listitem").nth(0)).toHaveText(/^3\s*remembered on your own$/);
-  await expect(summary.getByRole("listitem").nth(1)).toHaveText(/^1\s*with a hint$/);
-  await expect(summary.getByRole("listitem").nth(2)).toHaveText(/^1\s*after another try$/);
+  const summary = page.getByRole("list").filter({ hasText: "Remembered on your own" });
+  await expect(summary.getByRole("listitem").nth(0)).toHaveText("Remembered on your own: 3");
+  await expect(summary.getByRole("listitem").nth(1)).toHaveText("With a hint: 1");
+  await expect(summary.getByRole("listitem").nth(2)).toHaveText("After another try: 1");
   await page.getByRole("button", { name: "Review answers" }).click();
   await expect(page.getByText("Correct with a hint")).toBeVisible();
   await page.getByRole("button", { name: "Back to summary" }).click();

@@ -6,10 +6,21 @@ export const PARENT = "parent@example.com";
 export const TEST_PASSWORD = "DemoOnly!";
 export async function enterPassword(page: Page, role: "teacher" | "family", email: string) {
   const exists = await page.evaluate((key) => !!JSON.parse(localStorage.getItem("alrawda:state") || "{}").demo?.passwords?.[key], role + ":" + email);
-  if (!exists) await page.getByRole("button", { name: "Set password" }).click();
+  // Teachers can't create an account: they set a first password through recovery.
+  if (!exists && role === "teacher") {
+    await page.getByRole("button", { name: "Forgot password?" }).click();
+    await page.getByRole("button", { name: "Send code" }).click();
+    await page.getByLabel("Six-digit code").fill(await page.locator("aside strong[dir=ltr]").innerText());
+    await page.getByRole("button", { name: "Verify code" }).click();
+    await page.getByLabel("New password").fill(TEST_PASSWORD);
+    await page.getByLabel("Confirm password").fill(TEST_PASSWORD);
+    await page.getByRole("button", { name: "Reset password" }).click();
+    return;
+  }
+  if (!exists) await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("Password", { exact: true }).fill(TEST_PASSWORD);
   if (!exists) await page.getByLabel("Confirm password").fill(TEST_PASSWORD);
-  await page.getByRole("button", { name: exists ? "Sign in" : "Set password", exact: true }).click();
+  await page.getByRole("button", { name: exists ? "Sign in" : "Create account", exact: true }).click();
 }
 
 export async function signInTeacher(page: Page, next?: string) {
