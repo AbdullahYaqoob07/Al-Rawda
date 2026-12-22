@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordingPlayer } from "@/components/learn/recording-player";
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
@@ -31,7 +32,7 @@ const schema = z.object({
   nextStep: z
     .string()
     .trim()
-    .min(15, "Write one concrete next step the student can practice (at least 15 characters).")
+    .min(15, "Write one next step (at least 15 characters).")
     .max(400, "Keep feedback to one short next step (400 characters or fewer)."),
   revisionAllowed: z.boolean(),
 });
@@ -92,13 +93,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, onSend, headi
         ) : (
           <p className="text-muted-foreground">{translate("No written response.")}</p>
         )}
-        {attempt.recording ? (
-          <p className="text-[15px]">
-            {attempt.recording.source === "in_class"
-              ? translate("Will read in class.")
-              : `${translate("Recording: {{name}}", { name: attempt.recording.name })}. ${translate("Listen to the reading with the student in class.")}`}
-          </p>
-        ) : null}
+        {attempt.recording ? <RecordingPlayer recording={attempt.recording} /> : null}
       </section>
       {history.length ? (
         <section aria-label={translate("Earlier attempts")} className="flex flex-col gap-2">
@@ -171,7 +166,7 @@ export function ReviewDetail({ state, attempt, reviewer, nextHref, onSend, headi
                 <GradeBadge pct={(Number(scoreValue) / HOMEWORK_OUT_OF) * 100} size="sm" className="pop-in" />
               ) : null}
             </div>
-            <FieldDescription id={`mk-${attempt.id}-desc`}>{translate("Counts toward the homework part of the subject grade and appears on the weekly report.")}</FieldDescription>
+            <FieldDescription id={`mk-${attempt.id}-desc`}>{translate("Counts toward the homework grade.")}</FieldDescription>
             <FieldError id={`mk-${attempt.id}-err`}>{errors.score?.message}</FieldError>
           </Field>
           <Field>

@@ -5,11 +5,16 @@ import * as React from "react";
 import { Mic, Pause, Play, RotateCcw, Square, Trash2, Upload } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { ApiError } from "@/lib/api-error";
+import { rid } from "@/lib/commands";
+import { storeFiles, useAssetUrl } from "@/lib/files";
+import type { Asset } from "@/lib/types";
 
 export interface RecordingValue {
   name: string;
   source: "recorded" | "uploaded" | "in_class";
   sizeKb?: number;
+  file?: Asset;
 }
 
 const ACCEPT = ["audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/wav", "audio/x-wav", "audio/webm", "audio/ogg"];
@@ -18,7 +23,7 @@ const MAX_MB = 10;
 /**
  * Optional recording (spec 11): mic access only on a deliberate tap, a temporary
  * preview, explicit submit elsewhere, and an upload or in-class alternative.
- * The audio itself stays in this page's memory; only metadata is saved.
+ * The audio is stored privately as soon as it is ready, so a saved draft keeps it.
  */
 export function RecordingInput({ value, onChange }: { value: RecordingValue | null; onChange: (v: RecordingValue | null) => void }) {
   const { t: translate } = useTranslation();
@@ -27,7 +32,9 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [playing, setPlaying] = React.useState(false);
-  const [uploadPct, setUploadPct] = React.useState<number | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const stored = useAssetUrl(value?.file);
+  const audioUrl = previewUrl ?? stored.url;
   const recRef = React.useRef<MediaRecorder | null>(null);
   const chunks = React.useRef<Blob[]>([]);
   const audioRef = React.useRef<HTMLAudioElement>(null);
@@ -37,10 +44,25 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
     if (previewUrl) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
+  async function save(file: File, meta: Omit<RecordingValue, "file" | "sizeKb">) {
+    setSaving(true);
+    try {
+      const [asset] = await storeFiles([file], "", () => rid("as"));
+      onChange({ ...meta, sizeKb: Math.max(1, Math.round(file.size / 1024)), file: asset });
+      if (meta.source === "recorded") setPhase("ready");
+    } catch (e) {
+      setPhase("idle");
+      setPreviewUrl(null);
+      setFileError(translate(e instanceof ApiError ? e.message : "The recording wasn’t saved. Try again."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function start() {
     setMicError(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setMicError(translate("Recording isn’t available on this device. You can upload a recording or read in class instead."));
+      setMicError(translate("Recording isn’t available here. Upload a file or read in class."));
       return;
     }
     try {
@@ -53,14 +75,16 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
         const blob = new Blob(chunks.current, { type: rec.mimeType || "audio/webm" });
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         setPreviewUrl(URL.createObjectURL(blob));
-        setPhase("ready");
-        onChange({ name: "My reading (recorded)", source: "recorded", sizeKb: Math.max(1, Math.round(blob.size / 1024)) });
+        setPhase("idle");
+        setFileError(null);
+        const ext = /mp4/.test(blob.type) ? "m4a" : /ogg/.test(blob.type) ? "ogg" : "webm";
+        void save(new File([blob], `reading.${ext}`, { type: blob.type }), { name: "My reading (recorded)", source: "recorded" });
       };
       recRef.current = rec;
       rec.start();
       setPhase("recording");
     } catch {
-      setMicError(translate("Microphone access was blocked. You can upload a recording or read in class instead."));
+      setMicError(translate("Microphone blocked. Upload a file or read in class."));
     }
   }
 
@@ -84,17 +108,7 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(URL.createObjectURL(f));
-    setUploadPct(0);
-    let pct = 0;
-    const t = setInterval(() => {
-      pct += 25;
-      setUploadPct(pct);
-      if (pct >= 100) {
-        clearInterval(t);
-        setUploadPct(null);
-        onChange({ name: f.name, source: "uploaded", sizeKb: Math.round(f.size / 1024) });
-      }
-    }, 150);
+    void save(f, { name: f.name, source: "uploaded" });
   }
 
   function remove() {
@@ -121,7 +135,7 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
       ) : (
         <>
           <div className="flex flex-wrap gap-3">
-            {phase === "idle" && !value ? (
+            {phase === "idle" && !value && !saving ? (
               <Button size="child" variant="outline" onClick={start}>
                 <Mic aria-hidden="true" />{" "}{translate("Record")}
               </Button>
@@ -131,7 +145,7 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
                 <Square aria-hidden="true" />{" "}{translate("Stop")}
               </Button>
             ) : null}
-            {phase === "ready" && previewUrl ? (
+            {audioUrl && value ? (
               <>
                 <Button
                   size="child"
@@ -152,7 +166,7 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
             ) : null}
           </div>
           {phase === "recording" ? <p role="status" className="font-semibold text-destructive">{translate("Recording… press Stop when you finish.")}</p> : null}
-          {previewUrl ? <audio ref={audioRef} src={previewUrl} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /> : null}
+          {audioUrl ? <audio ref={audioRef} src={audioUrl} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} /> : null}
           {micError ? <Alert tone="warning">{micError}</Alert> : null}
 
           <div className="flex flex-col gap-2">
@@ -175,11 +189,6 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
               />
             </div>
             {fileError ? <Alert tone="error">{fileError}</Alert> : null}
-            {uploadPct !== null ? (
-              <p className="text-sm" aria-live="off">
-                {translate("Preparing… {{uploadPct}}%", { uploadPct })}
-              </p>
-            ) : null}
           </div>
 
           {value ? (
@@ -192,6 +201,8 @@ export function RecordingInput({ value, onChange }: { value: RecordingValue | nu
                 <Trash2 aria-hidden="true" />{" "}{translate("Remove")}
               </Button>
             </div>
+          ) : saving ? (
+            <p role="status" className="text-[15px]">{translate("Saving your recording…")}</p>
           ) : (
             <button type="button" onClick={() => onChange({ name: "Reading in class", source: "in_class" })} className="inline-flex min-h-11 items-center self-start text-[15px] font-medium text-primary underline underline-offset-4">
               {translate("I’ll read in class instead")}

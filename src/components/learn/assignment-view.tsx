@@ -13,6 +13,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { FocusHeader } from "@/components/shell/workspace-shell";
 import { ArabicAware } from "@/components/learn/lesson-view";
 import { RecordingInput, type RecordingValue } from "@/components/learn/recording-input";
+import { RecordingPlayer } from "@/components/learn/recording-player";
 import { GradeBadge } from "@/components/grades/grade-ui";
 import { LeaveGuard } from "@/components/shared/leave-guard";
 import { markFeedbackSeen, saveAssignmentDraft, submitAttempt } from "@/lib/actions";
@@ -242,12 +243,12 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
           {canEdit ? (
             closed ? (
               <Alert tone="info" title={translate("This task has closed")}>
-                {translate("The due date has passed and late work isn’t accepted for this task. Your teacher will listen in class instead.")}
+                {translate("The due date has passed. Your teacher will listen in class instead.")}
               </Alert>
             ) : previewing ? (
               <section aria-labelledby="preview-h" className="fade-in flex flex-col gap-4 rounded-[16px] border border-border bg-card p-5">
                 <h2 id="preview-h" className="font-display text-[22px] font-semibold">
-                  {translate("Check your work before sending")}
+                  {translate("Check your work")}
                 </h2>
                 {text.trim() ? (
                   <p dir="auto" className="whitespace-pre-wrap rounded-[12px] bg-background/70 p-4 text-[18px] leading-8">
@@ -328,7 +329,6 @@ export function AssignmentView({ state, assignment, lesson, learnerId, today }: 
 }
 
 function AttemptBody({ attempt }: { attempt: Attempt }) {
-  const { t: translate } = useTranslation();
   return (
     <div className="flex flex-col gap-2">
       {attempt.text ? (
@@ -336,11 +336,7 @@ function AttemptBody({ attempt }: { attempt: Attempt }) {
           {attempt.text}
         </p>
       ) : null}
-      {attempt.recording ? (
-        <p className="text-[15px] text-muted-foreground">
-          {attempt.recording.source === "in_class" ? translate("Reading in class") : translate("Recording: {{name}}", { name: attempt.recording.name })}
-        </p>
-      ) : null}
+      {attempt.recording ? <RecordingPlayer recording={attempt.recording} /> : null}
     </div>
   );
 }
