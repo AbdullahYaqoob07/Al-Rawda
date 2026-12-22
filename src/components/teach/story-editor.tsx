@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/ui/overlays";
+import { LeaveGuard } from "@/components/shared/leave-guard";
 import { saveStory } from "@/lib/actions";
 import { addDays, cohortToday, formatYmd, isValidYmd } from "@/lib/dates";
 import { isStoryLive, storySlotConflict } from "@/lib/selectors";
@@ -125,10 +126,10 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
       form.reset(toValues(saved));
       const msg =
         saved.status === "scheduled" && saved.date
-          ? `Story scheduled for ${formatYmd(saved.date)} (cohort time, ${PILOT.timezoneLabel}).`
+          ? translate("Story scheduled for {{date}} (cohort time, {{timezone}}).", { date: formatYmd(saved.date), timezone: translate(PILOT.timezoneLabel) })
           : saved.status === "reviewed"
-            ? "Saved as reviewed. Schedule it when you’re ready."
-            : "Draft saved.";
+            ? translate("Saved as reviewed. Schedule it when you’re ready.")
+            : translate("Draft saved.");
       setSuccess(msg);
       toast.success(msg);
       if (isNew) router.replace(`/teach/stories/${saved.id}`);
@@ -137,7 +138,7 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
         setConflictId(e.message);
         form.setFocus("date");
       } else {
-        setError(e instanceof ApiError ? e.message : "Save failed. Your draft is intact.");
+        setError(e instanceof ApiError ? translate(e.message) : translate("Save failed. Your draft is intact."));
       }
     } finally {
       setSaving(false);
@@ -160,16 +161,17 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit(onValid, () => setError("Some fields need attention before saving with this status."))}
-      className="grid gap-6 lg:grid-cols-[minmax(0,680px)_1fr]"
+      onSubmit={form.handleSubmit(onValid, () => setError(translate("Some fields need attention before saving with this status.")))}
+      className="grid gap-6 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)]"
     >
+      <LeaveGuard when={isDirty && !saving} />
       <div className="flex min-w-0 flex-col gap-6">
         {success ? <Alert tone="success" role="status">{success}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
         {conflict ? (
           <Alert
             tone="error"
-            title="A story is already scheduled for this date. Choose a different day or edit that story."
+            title={translate("A story is already scheduled for this date. Choose a different day or edit that story.")}
             action={
               <>
                 <Button
@@ -180,63 +182,63 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
                     setConflictId(null);
                   }}
                 >
-                  Use next free date
+                  {translate("Use next free date")}
                 </Button>
                 <Link href={`/teach/stories/${conflict.id}`} className="inline-flex h-9 items-center rounded-[10px] border border-input bg-card px-3 text-sm font-semibold">
-                  Edit “{conflict.title}”
+                  {translate("Edit “{{title}}”", { title: conflict.title })}
                 </Link>
               </>
             }
           >
-            {conflict.date ? `${formatYmd(conflict.date)} already has “${conflict.title}”.` : null} Your draft hasn’t changed.
+            {conflict.date ? translate("{{date}} already has “{{title}}”.", { date: formatYmd(conflict.date), title: conflict.title }) : null}{" "}{translate("Your draft hasn’t changed.")}
           </Alert>
         ) : null}
 
-        <FieldSet legend="Content">
+        <FieldSet legend={translate("Content")}>
           <Field>
             <FieldLabel htmlFor="st-title" required>{translate("Title")}</FieldLabel>
             <Input id="st-title" aria-invalid={errors.title ? true : undefined} {...form.register("title")} />
             <FieldError>{errors.title?.message}</FieldError>
           </Field>
           <Field>
-            <FieldLabel htmlFor="st-retelling" required>Retelling</FieldLabel>
+            <FieldLabel htmlFor="st-retelling" required>{translate("Retelling")}</FieldLabel>
             <Textarea id="st-retelling" rows={10} aria-invalid={errors.retelling ? true : undefined} aria-describedby="st-retelling-desc" {...form.register("retelling")} />
-            <FieldDescription id="st-retelling-desc">Separate paragraphs with a blank line. Aim for 3–5 minutes of reading.</FieldDescription>
+            <FieldDescription id="st-retelling-desc">{translate("Separate paragraphs with a blank line. Aim for 3–5 minutes of reading.")}</FieldDescription>
             <FieldError>{errors.retelling?.message}</FieldError>
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="st-reference" required={status !== "draft"}>Surah and verse reference</FieldLabel>
-              <Input id="st-reference" placeholder="Surah Luqman 31:12–19" aria-invalid={errors.reference ? true : undefined} aria-describedby="st-ref-desc" {...form.register("reference")} />
-              <FieldDescription id="st-ref-desc">Required before review. Format: Surah Name 00:00–00</FieldDescription>
+              <FieldLabel htmlFor="st-reference" required={status !== "draft"}>{translate("Surah and verse reference")}</FieldLabel>
+              <Input id="st-reference" placeholder={translate("Surah Luqman 31:12–19")} aria-invalid={errors.reference ? true : undefined} aria-describedby="st-ref-desc" {...form.register("reference")} />
+              <FieldDescription id="st-ref-desc">{translate("Required before review. Format: Surah Name 00:00–00")}</FieldDescription>
               <FieldError>{errors.reference?.message}</FieldError>
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="st-question" required={status !== "draft"}>“Think about it” question</FieldLabel>
+              <FieldLabel htmlFor="st-question" required={status !== "draft"}>{translate("“Think about it” question")}</FieldLabel>
               <Input id="st-question" aria-invalid={errors.question ? true : undefined} {...form.register("question")} />
               <FieldError>{errors.question?.message}</FieldError>
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="st-kw">Key words (optional)</FieldLabel>
+              <FieldLabel htmlFor="st-kw">{translate("Key words (optional)")}</FieldLabel>
               <Textarea id="st-kw" rows={2} dir="auto" aria-describedby="st-kw-desc" {...form.register("keyWords")} />
-              <FieldDescription id="st-kw-desc">One per line: Arabic = English, e.g. نَمْلَةٌ = ant</FieldDescription>
+              <FieldDescription id="st-kw-desc">{translate("One per line: Arabic = English, e.g. نَمْلَةٌ = ant")}</FieldDescription>
             </Field>
             <Field>
-              <FieldLabel htmlFor="st-series">Series (optional)</FieldLabel>
+              <FieldLabel htmlFor="st-series">{translate("Series (optional)")}</FieldLabel>
               <Input id="st-series" {...form.register("seriesName")} />
             </Field>
             <Field>
-              <FieldLabel htmlFor="st-part">Part</FieldLabel>
+              <FieldLabel htmlFor="st-part">{translate("Part")}</FieldLabel>
               <Input id="st-part" inputMode="numeric" aria-invalid={errors.seriesPart ? true : undefined} {...form.register("seriesPart")} />
               <FieldError>{errors.seriesPart?.message}</FieldError>
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="st-narr">Narration</FieldLabel>
+              <FieldLabel htmlFor="st-narr">{translate("Narration")}</FieldLabel>
               <NativeSelect id="st-narr" {...form.register("narration")}>
-                <option value="none">{base.narration?.kind === "file" ? "Keep uploaded audio file" : "No narration"}</option>
-                <option value="speech">Device read-aloud of the retelling</option>
+                <option value="none">{base.narration?.kind === "file" ? translate("Keep uploaded audio file") : translate("No narration")}</option>
+                <option value="speech">{translate("Device read-aloud of the retelling")}</option>
               </NativeSelect>
-              <FieldDescription>Narration never autoplays. The text is always shown.</FieldDescription>
+              <FieldDescription>{translate("Narration never autoplays. The text is always shown.")}</FieldDescription>
             </Field>
           </div>
         </FieldSet>
@@ -254,7 +256,7 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
             <Field>
               <FieldLabel htmlFor="st-date" required={status !== "draft"}>{translate("Date")}</FieldLabel>
               <Input id="st-date" type="date" aria-invalid={errors.date || liveConflict ? true : undefined} aria-describedby="st-date-desc" {...form.register("date")} />
-              <FieldDescription id="st-date-desc">YYYY-MM-DD · {PILOT.timezoneLabel}</FieldDescription>
+              <FieldDescription id="st-date-desc">{translate("YYYY-MM-DD · {{timezoneLabel}}", { timezoneLabel: translate(PILOT.timezoneLabel) })}</FieldDescription>
               <FieldError>{errors.date?.message}</FieldError>
             </Field>
             <Field>
@@ -268,29 +270,29 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
           </div>
           {liveConflict && !conflict ? (
             <p className="text-sm font-medium text-warning-fg" role="status">
-              Heads up: {formatYmd(date)} already has “{liveConflict.title}”.
+              {translate("Heads up: {{date}} already has “{{title}}”.", { date: formatYmd(date), title: liveConflict.title })}
             </p>
           ) : null}
-          {cohort ? <p className="text-sm text-muted-foreground">Pilot days: {formatYmd(cohort.startDate, { month: "short", day: "numeric" })} – {formatYmd(cohort.endDate, { month: "short", day: "numeric" })}</p> : null}
+          {cohort ? <p className="text-sm text-muted-foreground">{translate("Pilot days:")}{" "}{formatYmd(cohort.startDate, { month: "short", day: "numeric" })} – {formatYmd(cohort.endDate, { month: "short", day: "numeric" })}</p> : null}
         </FieldSet>
       </div>
 
-      <aside className="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
+      <aside className="flex flex-col gap-3 xl:sticky xl:top-6 xl:self-start">
         <div className="flex flex-col gap-3 rounded-[16px] border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold">Publication</span>
+            <span className="font-semibold">{translate("Publication")}</span>
             <Badge tone={wasLive ? "positive" : base.status === "scheduled" ? "russet" : "neutral"}>
               {wasLive ? translate("Live") : base.status === "scheduled" ? translate("Scheduled") : base.status === "reviewed" ? translate("Reviewed") : translate("Draft")}
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground">Draft → reviewed → scheduled → live on its date.</p>
-          <p role="status" className="text-sm">{saving ? translate("Saving…") : isDirty ? "Unsaved changes" : isNew ? "Not saved yet" : "All changes saved"}</p>
+          <p className="text-sm text-muted-foreground">{translate("Draft → reviewed → scheduled → live on its date.")}</p>
+          <p role="status" className="text-sm">{saving ? translate("Saving…") : isDirty ? translate("Unsaved changes") : isNew ? translate("Not saved yet") : translate("All changes saved")}</p>
           <Button type="submit" pending={saving} pendingLabel={translate("Saving…")}>
-            {status === "scheduled" ? "Save and schedule" : translate("Save")}
+            {status === "scheduled" ? translate("Save and schedule") : translate("Save")}
           </Button>
           {!isNew ? (
             <Link href={`/teach/stories/${base.id}/preview`} className="inline-flex h-11 items-center justify-center rounded-[12px] border border-input bg-card px-4 text-[15px] font-semibold">
-              Preview learner view
+              {translate("Preview learner view")}
             </Link>
           ) : null}
         </div>
@@ -299,10 +301,10 @@ export function StoryEditor({ state, story, isNew }: { state: AppState; story: S
       <ConfirmDialog
         open={!!confirmLive}
         onOpenChange={(o) => !o && setConfirmLive(null)}
-        title="This story is already live"
-        description={`Learners may have opened or saved “${base.title}”. Moving or unscheduling it hides it from them until its new date.`}
-        confirmLabel="Change anyway"
-        cancelLabel="Keep it live"
+        title={translate("This story is already live")}
+        description={translate("Learners may have opened or saved “{{title}}”. Moving or unscheduling it hides it from them until its new date.", { title: base.title })}
+        confirmLabel={translate("Change anyway")}
+        cancelLabel={translate("Keep it live")}
         onConfirm={() => {
           const v = confirmLive!;
           setConfirmLive(null);

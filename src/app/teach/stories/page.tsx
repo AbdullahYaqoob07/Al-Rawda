@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/icons";
+import { BookOpenText, ChevronLeft, ChevronRight, Plus } from "@/components/ui/icons";
 import { useTeacher } from "@/components/shell/guard";
 import { LinkButton, PageHeading, useDocumentTitle } from "@/components/shared/states";
 import { useUrlFilters } from "@/components/teach/use-url-filters";
@@ -57,7 +57,7 @@ export default function TeacherStoriesPage() {
     <>
       <PageHeading
         eyebrow={translate("Teacher")}
-        description={`One approved story per cohort day. Dates are cohort time (ET). Today is ${formatYmd(today, { weekday: "long", month: "long", day: "numeric" })}.`}
+        description={translate("One approved story per cohort day. Dates are cohort time (ET). Today is {{date}}.", { date: formatYmd(today) })}
         actions={
           <LinkButton href={`/teach/stories/new?cohort=${cohortId}`}>
             <Plus aria-hidden="true" />{" "}{translate("New story")}
@@ -111,7 +111,7 @@ export default function TeacherStoriesPage() {
                   <div className="min-w-0">
                     <p className="text-sm text-muted-foreground">
                       {formatYmd(d, { weekday: "short", month: "short", day: "numeric" })}
-                      {d === today ? " · Today" : ""}
+                      {d === today ? translate(" · Today") : ""}
                     </p>
                     {s ? (
                       <Link href={`/teach/stories/${s.id}`} className="font-semibold text-primary underline underline-offset-4">
@@ -122,7 +122,7 @@ export default function TeacherStoriesPage() {
                     )}
                   </div>
                   <div className="flex items-center gap-3">
-                    {st ? <Badge tone={st.tone}>{st.t}</Badge> : null}
+                    {st ? <Badge tone={st.tone}>{translate(st.t)}</Badge> : null}
                     {s ? (
                       <Link href={`/teach/stories/${s.id}/preview`} className="inline-flex min-h-11 items-center text-[15px] underline underline-offset-4">
                         {translate("Preview")}<span className="sr-only"> {s.title}</span>
@@ -148,11 +148,12 @@ export default function TeacherStoriesPage() {
               {formatYmd(`${nextMonth}-01`, { month: "short" })} <ChevronRight aria-hidden="true" />
             </Button>
           </div>
-          <div role="grid" aria-label={`Story calendar, ${formatYmd(first, { month: "long", year: "numeric" })}`} className="mt-3 grid grid-cols-7 gap-1 text-sm">
-            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+          <div role="grid" aria-label={translate("Story calendar, {{month}}", { month: formatYmd(first, { month: "long", year: "numeric" }) })} className="mt-3 grid grid-cols-7 gap-1 text-sm">
+            {/* 1 January 2024 was a Monday. */}
+            {Array.from({ length: 7 }, (_, i) => `2024-01-0${i + 1}`).map((d) => (
               <div key={d} role="columnheader" className="p-1 text-center font-semibold text-muted-foreground">
-                <span className="sm:hidden">{d[0]}</span>
-                <span className="hidden sm:inline">{d}</span>
+                <span className="sm:hidden">{formatYmd(d, { weekday: "narrow" })}</span>
+                <span className="hidden sm:inline">{formatYmd(d, { weekday: "short" })}</span>
               </div>
             ))}
             {cells.map((d, i) => {
@@ -164,18 +165,20 @@ export default function TeacherStoriesPage() {
                   key={d}
                   role="gridcell"
                   className={cn(
-                    "flex min-h-16 min-w-0 flex-col gap-1 overflow-hidden rounded-[10px] border p-1.5 sm:min-h-24",
+                    "relative flex min-h-16 min-w-0 flex-col gap-1 overflow-hidden rounded-[10px] border p-1.5 sm:min-h-24",
                     d === today ? "border-primary" : "border-border",
                     inPilot ? "bg-card" : "bg-transparent opacity-60",
                   )}
                 >
                   <span className="font-semibold">{Number(d.slice(8))}</span>
                   {s ? (
-                    <Link href={`/teach/stories/${s.id}`} className="truncate text-[12px] text-primary underline sm:text-[13px]" title={s.title}>
-                      {s.title}
+                    <Link href={`/teach/stories/${s.id}`} className="text-primary after:absolute after:inset-0 after:rounded-[9px] sm:text-[13px] sm:leading-tight sm:underline" title={s.title}>
+                      {/* Seven columns leave no room for titles on a phone: the whole day is the link instead. */}
+                      <BookOpenText className="size-5 sm:hidden" aria-hidden="true" />
+                      <span className="sr-only sm:not-sr-only sm:line-clamp-3 sm:wrap-anywhere">{s.title}</span>
                     </Link>
                   ) : inPilot ? (
-                    <Link href={`/teach/stories/new?cohort=${cohortId}&date=${d}`} className="text-[12px] font-semibold text-warning-fg underline">
+                    <Link href={`/teach/stories/new?cohort=${cohortId}&date=${d}`} className="text-[12px] font-semibold text-warning-fg underline after:absolute after:inset-0 after:rounded-[9px]">
                       {translate("Gap")}
                     </Link>
                   ) : null}
@@ -183,6 +186,9 @@ export default function TeacherStoriesPage() {
               );
             })}
           </div>
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground sm:hidden">
+            <BookOpenText className="size-4 text-primary" aria-hidden="true" /> {translate("Story scheduled. Tap a day to open it, or use Agenda to read the titles.")}
+          </p>
         </TabsContent>
       </Tabs>
 

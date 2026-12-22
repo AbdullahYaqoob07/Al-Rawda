@@ -15,7 +15,7 @@ export default function StoryPreviewPage() {
   const { id } = useParams<{ id: string }>();
   const { state } = useTeacher();
   const story = state.stories.find((s) => s.id === id);
-  useDocumentTitle(story ? `Preview: ${story.title}` : "Story not found");
+  useDocumentTitle(story ? "Preview: {{title}}" : "Story not found", { title: story?.title });
   if (!story) {
     return (
       <AccessScreen tone="missing" title={translate("Story not found")} actions={<LinkButton href="/teach/stories">{translate("All stories")}</LinkButton>}>
@@ -28,8 +28,8 @@ export default function StoryPreviewPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-2 border-dashed border-russet bg-syrup/60 p-4">
         <p className="inline-flex items-center gap-2 font-semibold text-russet">
-          <Eye className="size-5" aria-hidden="true" /> Preview · learner view ·{" "}
-          {live ? "live now" : story.date && story.status !== "draft" ? `releases ${formatYmd(story.date)}` : "not scheduled"}
+          <Eye className="size-5" aria-hidden="true" />{" "}{translate("Preview · learner view ·")}
+          {live ? translate("live now") : story.date && story.status !== "draft" ? translate("releases {{date}}", { date: formatYmd(story.date) }) : translate("not scheduled")}
         </p>
         <Link href={`/teach/stories/${story.id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
           {translate("Back to editor")}

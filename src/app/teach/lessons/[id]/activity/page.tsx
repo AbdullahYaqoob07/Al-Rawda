@@ -13,7 +13,7 @@ export default function ActivityEditorPage() {
   const { state } = useTeacher();
   const lesson = state.lessons.find((l) => l.id === id);
   const practice = lesson?.practiceId ? state.practices.find((p) => p.id === lesson.practiceId) : undefined;
-  useDocumentTitle(lesson ? `Activity: ${lesson.title}` : "Lesson not found");
+  useDocumentTitle(lesson ? "Activity: {{title}}" : "Lesson not found", { title: lesson?.title });
   if (!lesson) {
     return (
       <AccessScreen tone="missing" title={translate("Lesson not found")} actions={<LinkButton href="/teach/lessons">{translate("All lessons")}</LinkButton>}>

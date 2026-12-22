@@ -113,20 +113,20 @@ export function ActivityEditor({ practice, lessonId, lessonTitle }: { practice?:
       form.reset(v);
       setStatus("Activity saved. Learners see the change next time they open it.");
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Save failed. Your edits are still here.");
+      setError(e instanceof ApiError ? translate(e.message) : translate("Save failed. Your edits are still here."));
     }
   }
 
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit(onSubmit, () => setError("Some questions need attention. Look for the messages below."))}
+      onSubmit={form.handleSubmit(onSubmit, () => setError(translate("Some questions need attention. Look for the messages below.")))}
       className="flex max-w-[860px] flex-col gap-6"
     >
-      {status ? <Alert tone="success" role="status">{status}</Alert> : null}
+      {status ? <Alert tone="success" role="status">{translate(status)}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Field>
-        <FieldLabel htmlFor="act-title" required>Activity title</FieldLabel>
+        <FieldLabel htmlFor="act-title" required>{translate("Activity title")}</FieldLabel>
         <Input id="act-title" aria-invalid={errors.title ? true : undefined} {...form.register("title")} />
         <FieldError>{errors.title?.message}</FieldError>
       </Field>
@@ -135,15 +135,15 @@ export function ActivityEditor({ practice, lessonId, lessonTitle }: { practice?:
         {questions.fields.map((f, i) => (
           <li key={f.id} className="flex flex-col gap-4 rounded-[16px] border border-border bg-card p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-semibold">Question {i + 1}</h2>
+              <h2 className="font-display text-lg font-semibold">{translate("Question {{number}}", { number: i + 1 })}</h2>
               <div className="flex flex-wrap gap-1">
-                <Button type="button" size="sm" variant="ghost" disabled={i === 0} onClick={() => questions.move(i, i - 1)} aria-label={`Move question ${i + 1} up`}>
-                  <ArrowUp aria-hidden="true" /> Up
+                <Button type="button" size="sm" variant="ghost" disabled={i === 0} onClick={() => questions.move(i, i - 1)} aria-label={translate("Move question {{number}} up", { number: i + 1 })}>
+                  <ArrowUp aria-hidden="true" />{" "}{translate("Up")}
                 </Button>
-                <Button type="button" size="sm" variant="ghost" disabled={i === questions.fields.length - 1} onClick={() => questions.move(i, i + 1)} aria-label={`Move question ${i + 1} down`}>
-                  <ArrowDown aria-hidden="true" /> Down
+                <Button type="button" size="sm" variant="ghost" disabled={i === questions.fields.length - 1} onClick={() => questions.move(i, i + 1)} aria-label={translate("Move question {{number}} down", { number: i + 1 })}>
+                  <ArrowDown aria-hidden="true" />{" "}{translate("Down")}
                 </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => questions.remove(i)} aria-label={`Remove question ${i + 1}`}>
+                <Button type="button" size="sm" variant="ghost" onClick={() => questions.remove(i)} aria-label={translate("Remove question {{number}}", { number: i + 1 })}>
                   <Trash2 aria-hidden="true" />{" "}{translate("Remove")}
                 </Button>
               </div>
@@ -160,10 +160,10 @@ export function ActivityEditor({ practice, lessonId, lessonTitle }: { practice?:
             questions.append({ id: newId("q"), type: "picture_word", vocabId: "", prompt: "Which word matches the picture?", arabic: "", translit: "", meaning: "", picture: "", hint: "", correct: "", options: [{ id: "a", label: "", arabic: "", translit: "", picture: "" }, { id: "b", label: "", arabic: "", translit: "", picture: "" }] })
           }
         >
-          <Plus aria-hidden="true" /> Add question
+          <Plus aria-hidden="true" />{" "}{translate("Add question")}
         </Button>
         <Button type="submit" pending={isSubmitting} pendingLabel={translate("Saving…")}>
-          Save activity
+          {translate("Save activity")}
         </Button>
       </div>
     </form>
@@ -180,30 +180,30 @@ function QuestionFields({ i, register, control, errors }: { i: number; register:
     <>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field>
-          <FieldLabel htmlFor={id("type")}>Question type</FieldLabel>
+          <FieldLabel htmlFor={id("type")}>{translate("Question type")}</FieldLabel>
           <NativeSelect id={id("type")} {...register(`questions.${i}.type`)}>
-            <option value="listen_match">Listen and match (pictures)</option>
-            <option value="picture_word">Picture to word</option>
-            <option value="phrase_builder">Phrase builder</option>
+            <option value="listen_match">{translate("Listen and match (pictures)")}</option>
+            <option value="picture_word">{translate("Picture to word")}</option>
+            <option value="phrase_builder">{translate("Phrase builder")}</option>
           </NativeSelect>
         </Field>
         <Field>
-          <FieldLabel htmlFor={id("vocab")} required>Vocabulary ID</FieldLabel>
+          <FieldLabel htmlFor={id("vocab")} required>{translate("Vocabulary ID")}</FieldLabel>
           <Input id={id("vocab")} aria-invalid={qe?.vocabId ? true : undefined} {...register(`questions.${i}.vocabId`)} />
           <FieldError>{qe?.vocabId?.message}</FieldError>
         </Field>
         <Field className="sm:col-span-2">
-          <FieldLabel htmlFor={id("prompt")} required>Prompt</FieldLabel>
+          <FieldLabel htmlFor={id("prompt")} required>{translate("Prompt")}</FieldLabel>
           <Input id={id("prompt")} aria-invalid={qe?.prompt ? true : undefined} {...register(`questions.${i}.prompt`)} />
           <FieldError>{qe?.prompt?.message}</FieldError>
         </Field>
         <Field>
-          <FieldLabel htmlFor={id("arabic")} required>Arabic (with vowel marks)</FieldLabel>
+          <FieldLabel htmlFor={id("arabic")} required>{translate("Arabic (with vowel marks)")}</FieldLabel>
           <Input id={id("arabic")} lang="ar" dir="rtl" className="font-arabic text-xl" aria-invalid={qe?.arabic ? true : undefined} {...register(`questions.${i}.arabic`)} />
           <FieldError>{qe?.arabic?.message}</FieldError>
         </Field>
         <Field>
-          <FieldLabel htmlFor={id("translit")}>Transliteration</FieldLabel>
+          <FieldLabel htmlFor={id("translit")}>{translate("Transliteration")}</FieldLabel>
           <Input id={id("translit")} {...register(`questions.${i}.translit`)} />
         </Field>
         <Field>
@@ -213,9 +213,9 @@ function QuestionFields({ i, register, control, errors }: { i: number; register:
         </Field>
         {type === "picture_word" ? (
           <Field>
-            <FieldLabel htmlFor={id("picture")} required>Prompt picture</FieldLabel>
+            <FieldLabel htmlFor={id("picture")} required>{translate("Prompt picture")}</FieldLabel>
             <NativeSelect id={id("picture")} aria-invalid={qe?.picture ? true : undefined} {...register(`questions.${i}.picture`)}>
-              <option value="">Choose a picture</option>
+              <option value="">{translate("Choose a picture")}</option>
               {Object.keys(PICTURES).map((p) => (
                 <option key={p} value={p}>{p}</option>
               ))}
@@ -224,32 +224,32 @@ function QuestionFields({ i, register, control, errors }: { i: number; register:
           </Field>
         ) : null}
         <Field className="sm:col-span-2">
-          <FieldLabel htmlFor={id("hint")}>Hint (optional)</FieldLabel>
+          <FieldLabel htmlFor={id("hint")}>{translate("Hint (optional)")}</FieldLabel>
           <Input id={id("hint")} {...register(`questions.${i}.hint`)} />
         </Field>
       </div>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-semibold">Options</legend>
+        <legend className="mb-1 font-semibold">{translate("Options")}</legend>
         {options.fields.map((o, j) => {
           const oe = qe?.options?.[j];
           return (
             <div key={o.id} className="grid gap-3 rounded-[12px] border border-border bg-background/60 p-3 sm:grid-cols-[110px_1fr_1fr_auto]">
               <Field>
-                <FieldLabel htmlFor={id(`o${j}-id`)}>ID</FieldLabel>
+                <FieldLabel htmlFor={id(`o${j}-id`)}>{translate("ID")}</FieldLabel>
                 <Input id={id(`o${j}-id`)} aria-invalid={oe?.id ? true : undefined} {...register(`questions.${i}.options.${j}.id`)} />
                 <FieldError>{oe?.id?.message}</FieldError>
               </Field>
               <Field>
-                <FieldLabel htmlFor={id(`o${j}-label`)}>Accessible name</FieldLabel>
+                <FieldLabel htmlFor={id(`o${j}-label`)}>{translate("Accessible name")}</FieldLabel>
                 <Input id={id(`o${j}-label`)} aria-invalid={oe?.label ? true : undefined} {...register(`questions.${i}.options.${j}.label`)} />
                 <FieldError>{oe?.label?.message}</FieldError>
               </Field>
               {type === "listen_match" ? (
                 <Field>
-                  <FieldLabel htmlFor={id(`o${j}-pic`)}>Picture</FieldLabel>
+                  <FieldLabel htmlFor={id(`o${j}-pic`)}>{translate("Picture")}</FieldLabel>
                   <NativeSelect id={id(`o${j}-pic`)} aria-invalid={oe?.picture ? true : undefined} {...register(`questions.${i}.options.${j}.picture`)}>
-                    <option value="">Choose</option>
+                    <option value="">{translate("Choose")}</option>
                     {Object.keys(PICTURES).map((p) => (
                       <option key={p} value={p}>{p}</option>
                     ))}
@@ -264,13 +264,13 @@ function QuestionFields({ i, register, control, errors }: { i: number; register:
                 </Field>
               )}
               <div className="flex items-end gap-1">
-                <Button type="button" size="icon" variant="ghost" disabled={j === 0} onClick={() => options.move(j, j - 1)} aria-label={`Move option ${j + 1} up`}>
+                <Button type="button" size="icon" variant="ghost" disabled={j === 0} onClick={() => options.move(j, j - 1)} aria-label={translate("Move option {{number}} up", { number: j + 1 })}>
                   <ArrowUp aria-hidden="true" />
                 </Button>
-                <Button type="button" size="icon" variant="ghost" disabled={j === options.fields.length - 1} onClick={() => options.move(j, j + 1)} aria-label={`Move option ${j + 1} down`}>
+                <Button type="button" size="icon" variant="ghost" disabled={j === options.fields.length - 1} onClick={() => options.move(j, j + 1)} aria-label={translate("Move option {{number}} down", { number: j + 1 })}>
                   <ArrowDown aria-hidden="true" />
                 </Button>
-                <Button type="button" size="icon" variant="ghost" onClick={() => options.remove(j)} aria-label={`Remove option ${j + 1}`}>
+                <Button type="button" size="icon" variant="ghost" onClick={() => options.remove(j)} aria-label={translate("Remove option {{number}}", { number: j + 1 })}>
                   <Trash2 aria-hidden="true" />
                 </Button>
               </div>
@@ -279,15 +279,15 @@ function QuestionFields({ i, register, control, errors }: { i: number; register:
         })}
         {qe?.options?.root?.message || qe?.options?.message ? <FieldError>{qe?.options?.root?.message ?? qe?.options?.message}</FieldError> : null}
         <Button type="button" size="sm" variant="secondary" className="self-start" onClick={() => options.append({ id: "", label: "", arabic: "", translit: "", picture: "" })}>
-          <Plus aria-hidden="true" /> Add option
+          <Plus aria-hidden="true" />{" "}{translate("Add option")}
         </Button>
       </fieldset>
       <Field>
         <FieldLabel htmlFor={id("correct")} required>
-          {type === "phrase_builder" ? "Correct sequence (option IDs in order, comma-separated)" : "Expected answer (option ID)"}
+          {type === "phrase_builder" ? translate("Correct sequence (option IDs in order, comma-separated)") : translate("Expected answer (option ID)")}
         </FieldLabel>
         <Input id={id("correct")} aria-invalid={qe?.correct ? true : undefined} aria-describedby={id("correct-desc")} {...register(`questions.${i}.correct`)} />
-        <FieldDescription id={id("correct-desc")}>{type === "phrase_builder" ? "For example: hadha, kitab, kabir" : "For example: book"}</FieldDescription>
+        <FieldDescription id={id("correct-desc")}>{type === "phrase_builder" ? translate("For example: hadha, kitab, kabir") : translate("For example: book")}</FieldDescription>
         <FieldError>{qe?.correct?.message}</FieldError>
       </Field>
     </>

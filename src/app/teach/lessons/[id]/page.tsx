@@ -12,7 +12,7 @@ export default function EditLessonPage() {
   const { id } = useParams<{ id: string }>();
   const { state } = useTeacher();
   const lesson = state.lessons.find((l) => l.id === id);
-  useDocumentTitle(lesson ? `Edit: ${lesson.title}` : "Lesson not found");
+  useDocumentTitle(lesson ? "Edit: {{title}}" : "Lesson not found", { title: lesson?.title });
   if (!lesson) {
     return (
       <AccessScreen tone="missing" title={translate("Lesson not found")} actions={<LinkButton href="/teach/lessons">{translate("All lessons")}</LinkButton>}>

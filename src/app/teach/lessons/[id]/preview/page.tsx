@@ -15,7 +15,7 @@ export default function LessonPreviewPage() {
   const { id } = useParams<{ id: string }>();
   const { state } = useTeacher();
   const lesson = state.lessons.find((l) => l.id === id);
-  useDocumentTitle(lesson ? `Preview: ${lesson.title}` : "Lesson not found");
+  useDocumentTitle(lesson ? "Preview: {{title}}" : "Lesson not found", { title: lesson?.title });
   if (!lesson) {
     return (
       <AccessScreen tone="missing" title={translate("Lesson not found")} actions={<LinkButton href="/teach/lessons">{translate("All lessons")}</LinkButton>}>
@@ -27,7 +27,7 @@ export default function LessonPreviewPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-2 border-dashed border-russet bg-syrup/60 p-4">
         <p className="inline-flex items-center gap-2 font-semibold text-russet">
-          <Eye className="size-5" aria-hidden="true" />{" "}{translate("Preview · learner view")}{lesson.status === "draft" ? " · draft, not visible to learners" : ""}
+          <Eye className="size-5" aria-hidden="true" />{" "}{translate("Preview · learner view")}{lesson.status === "draft" ? translate(" · draft, not visible to learners") : ""}
         </p>
         <Link href={`/teach/lessons/${lesson.id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
           {translate("Back to editor")}

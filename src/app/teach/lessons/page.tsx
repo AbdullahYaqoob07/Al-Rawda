@@ -76,7 +76,7 @@ export default function LessonsPage() {
             <li key={l.id} className="flex flex-col gap-3 rounded-[14px] border border-border bg-card p-4 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
                 <p className="text-sm text-muted-foreground">
-                  {l.track === "arabic" ? translate("Arabic") : translate("Qur’an")} · Week {l.week} · {state.cohorts.find((c) => c.id === l.cohortId)?.name.split("·")[0]}
+                  {l.track === "arabic" ? translate("Arabic") : translate("Qur’an")}{" "}{translate("· Week {{week}} ·", { week: l.week })}{" "}{state.cohorts.find((c) => c.id === l.cohortId)?.name.split("·")[0]}
                 </p>
                 <Link href={`/teach/lessons/${l.id}`} className="font-semibold text-primary underline underline-offset-4">
                   {l.title}

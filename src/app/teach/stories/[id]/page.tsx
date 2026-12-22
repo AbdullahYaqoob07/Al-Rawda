@@ -19,7 +19,7 @@ export default function EditStoryPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore list filters after hydration
     setListHref(backToList("/teach/stories", "alr:teach-stories"));
   }, []);
-  useDocumentTitle(story ? `Edit: ${story.title}` : "Story not found");
+  useDocumentTitle(story ? "Edit: {{title}}" : "Story not found", { title: story?.title });
   if (!story) {
     return (
       <AccessScreen tone="missing" title={translate("Story not found")} actions={<LinkButton href="/teach/stories">{translate("All stories")}</LinkButton>}>
