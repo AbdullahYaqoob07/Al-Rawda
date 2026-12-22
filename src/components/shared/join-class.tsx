@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import { toast } from "sonner";
-import { Video } from "lucide-react";
+import { Video } from "@/components/ui/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { recordJoin } from "@/lib/actions";
 import { canJoin, joinInfo, opensLabel, relativeUntil } from "@/lib/schedule";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 /** Visibly separates demo-only helpers (sample sign-ins, shortcuts) from product UI. */

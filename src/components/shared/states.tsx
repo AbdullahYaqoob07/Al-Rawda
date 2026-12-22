@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
-import { Clock, Info, Lock, WifiOff } from "lucide-react";
+import { Clock, Info, Lock, WifiOff } from "@/components/ui/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
@@ -114,7 +114,7 @@ export function AccessScreen({
     ref.current?.focus();
   }, []);
   return (
-    <div className="mx-auto flex w-full max-w-[600px] flex-col items-start gap-4 rounded-[20px] border border-border bg-card p-6 sm:p-10">
+    <div className="mx-auto flex w-full max-w-[600px] flex-col items-start gap-4 rounded-[20px] border border-border bg-card p-5 sm:p-6">
       <span className="grid size-14 place-items-center rounded-[14px] bg-syrup text-russet">
         <Icon className="size-7" aria-hidden="true" />
       </span>

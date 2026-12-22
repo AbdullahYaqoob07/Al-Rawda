@@ -4,10 +4,15 @@ import { cn } from "@/lib/utils";
 export function ArabicCardsIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("size-12", className)} aria-hidden="true" focusable="false">
-      <rect x="10" y="16" width="30" height="36" rx="4" transform="rotate(-10 25 34)" fill="#FFF9EF" stroke="#8A4526" strokeWidth="2.4" />
-      <rect x="24" y="12" width="30" height="36" rx="4" transform="rotate(8 39 30)" fill="#FFF9EF" stroke="#8A4526" strokeWidth="2.4" />
-      <text x="40" y="38" fontSize="20" fontWeight="700" textAnchor="middle" fill="#8A4526" fontFamily="var(--font-arabic)" transform="rotate(8 39 30)">ب</text>
-      <circle cx="40" cy="42" r="1.6" fill="#8A4526" transform="rotate(8 39 30)" />
+      <g stroke="#164b34" strokeWidth="2.4" strokeLinejoin="round">
+        <rect x="7" y="10" width="36" height="46" rx="5" transform="rotate(-12 25 33)" fill="#82b899" />
+        <g transform="rotate(9 39 31)">
+          <rect x="20" y="7" width="37" height="47" rx="5" fill="#fff9ef" />
+          <path d="M27 15h12" stroke="#cc842d" strokeWidth="3" strokeLinecap="round" />
+          <path d="M29 29q-6 14 18 5 3-1 0-10" fill="none" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="38" cy="44" r="2.3" fill="#164b34" stroke="none" />
+        </g>
+      </g>
     </svg>
   );
 }
@@ -15,12 +20,17 @@ export function ArabicCardsIcon({ className }: { className?: string }) {
 export function QuranStandIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("size-12", className)} aria-hidden="true" focusable="false">
-      <path d="M14 54 L48 26 M50 54 L16 26" stroke="#8A4526" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M32 36 L10 25 V18 L32 29 Z" fill="#8A4526" />
-      <path d="M32 36 L54 25 V18 L32 29 Z" fill="#9C5530" />
-      <path d="M32 29 L12 19 C 18 14, 27 15, 32 20 Z" fill="#FFF9EF" stroke="#8A4526" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M32 29 L52 19 C 46 14, 37 15, 32 20 Z" fill="#FFF9EF" stroke="#8A4526" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M32 20 V29" stroke="#8A4526" strokeWidth="1.6" />
+      <g strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round">
+        <g stroke="#753e1c" fill="#d99d5b">
+          <path d="m8 32 5-5 42 26-5 5Z" />
+          <path d="m56 32-5-5L9 53l5 5Z" />
+        </g>
+        <g stroke="#164b34">
+          <path fill="#55976c" d="M3 17q16-2 29 7 13-9 29-7v15L32 42 3 32Z" />
+          <path fill="#fff9ef" d="M32 17Q21 8 7 10v17q14 1 25 10 11-9 25-10V10q-14-2-25 7Zm0 0v20" />
+          <path fill="none" stroke="#bd7d30" d="M13 17q6 0 13 4m-13 2q6 0 13 4m12-6q7-4 13-4m-13 10q7-4 13-4" />
+        </g>
+      </g>
     </svg>
   );
 }

@@ -3,13 +3,12 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/overlays";
 import { useSignOut } from "@/components/auth/sign-out";
-import { createExpiredLink, setDemoFailNext, setLessonSession } from "@/lib/actions";
+import { setDemoFailNext, setLessonSession } from "@/lib/actions";
 import { cohortToday } from "@/lib/dates";
 import { nextClass } from "@/lib/selectors";
 import { DEMO } from "@/lib/fixtures";
@@ -20,7 +19,6 @@ export function DemoPanel() {
   const { t: translate } = useTranslation();
   const state = useAppState();
   const session = useSession();
-  const router = useRouter();
   const signOutWithFeedback = useSignOut();
   const [confirmReset, setConfirmReset] = React.useState(false);
 
@@ -32,10 +30,6 @@ export function DemoPanel() {
         </CardHeader>
         <CardContent>
           <dl className="grid gap-4 sm:grid-cols-[180px_1fr]">
-            <dt className="font-semibold">{translate("Teacher")}</dt>
-            <dd>
-              {translate("Sign in → Teacher → {{email}}, then “Open sign-in link (demo)”. Other emails get the same neutral message but the link won’t open the workspace.", { email: DEMO.teacherEmail })}
-            </dd>
             <dt className="font-semibold">{translate("Parent / guardian")}</dt>
             <dd>
               {translate("Family sign-in → {{email}}. Amina is confirmed, Idris is pending payment. Any other email starts a new, empty family.", { email: DEMO.familyEmail })}
@@ -93,15 +87,6 @@ export function DemoPanel() {
               }}
             >
               {state?.demo.failNext ? translate("Next save will fail (on)") : translate("Make the next save fail")}
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                const t = createExpiredLink("teacher", DEMO.teacherEmail);
-                router.push(`/sign-in/verify?token=${t}`);
-              }}
-            >
-              {translate("Open an expired sign-in link")}
             </Button>
             <Button
               variant="secondary"

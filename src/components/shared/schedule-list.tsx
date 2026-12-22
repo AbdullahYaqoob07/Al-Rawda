@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock } from "@/components/ui/icons";
 import { JoinClassButton } from "@/components/shared/join-class";
 import { Badge } from "@/components/ui/badge";
 import { formatSession } from "@/lib/dates";

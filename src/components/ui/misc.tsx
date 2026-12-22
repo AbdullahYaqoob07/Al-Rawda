@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Accordion as Acc, Tabs as T } from "radix-ui";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 /* ---------------- Accordion ---------------- */
@@ -24,7 +24,7 @@ export function AccordionTrigger({
       <H className="font-sans">
         <Acc.Trigger
           className={cn(
-            "group flex min-h-12 w-full items-center justify-between gap-4 py-4 text-start text-[16px] font-semibold text-foreground hover:underline underline-offset-4",
+            "group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-start text-[16px] font-semibold text-foreground hover:underline underline-offset-4",
             className,
           )}
           {...props}

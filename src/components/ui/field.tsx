@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import * as React from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 /** shadcn/ui Field anatomy: Field, FieldLabel, control, FieldDescription, FieldError. */
